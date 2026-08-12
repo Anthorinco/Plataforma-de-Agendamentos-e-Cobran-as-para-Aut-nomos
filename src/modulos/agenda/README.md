@@ -1,3 +1,5 @@
 # Agenda
 
-Futuro módulo responsável pela interface de disponibilidade, bloqueios, reservas, conflitos de horário e mudanças de estado do atendimento.
+Responsável pela disponibilidade e pelos conflitos de horário.
+
+Nesta etapa, o módulo calcula horários dentro das janelas de atendimento e remove os períodos que cruzam bloqueios ou ocupações. Reservas e mudanças de estado serão adicionadas depois.

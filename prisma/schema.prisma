@@ -6,3 +6,87 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+enum CategoriaProfissional {
+  TATUAGEM
+  BARBEARIA
+  MAQUIAGEM
+}
+
+enum RegraCobranca {
+  PRESENCIAL
+  SINAL
+  INTEGRAL_ANTECIPADO
+}
+
+enum TipoLocal {
+  ENDERECO_FIXO
+  DOMICILIO_CLIENTE
+  LOCAL_COMBINADO
+}
+
+model PerfilProfissional {
+  id                        String                @id @default(cuid())
+  clerkUsuarioId            String                @unique
+  slug                      String                @unique
+  nomePublico               String
+  categoria                 CategoriaProfissional
+  biografia                 String?
+  telefoneWhatsapp          String
+  instagram                 String?
+  enderecoCompleto          String?
+  cidade                    String
+  estado                    String                @db.Char(2)
+  fusoHorario               String                @default("America/Maceio")
+  antecedenciaMinimaMinutos Int                   @default(120)
+  janelaAgendamentoDias     Int                   @default(60)
+  criadoEm                  DateTime              @default(now()) @db.Timestamptz(3)
+  atualizadoEm              DateTime              @updatedAt @db.Timestamptz(3)
+  servicos                  Servico[]
+  janelasAtendimento        JanelaAtendimento[]
+  bloqueiosAgenda           BloqueioAgenda[]
+}
+
+model Servico {
+  id                   String             @id @default(cuid())
+  perfilProfissionalId String
+  nome                 String
+  descricao            String?
+  duracaoMinutos       Int
+  intervaloAposMinutos Int                @default(0)
+  precoCentavos        Int
+  regraCobranca        RegraCobranca
+  valorSinalCentavos   Int?
+  tipoLocal            TipoLocal
+  ativo                Boolean            @default(true)
+  criadoEm             DateTime           @default(now()) @db.Timestamptz(3)
+  atualizadoEm         DateTime           @updatedAt @db.Timestamptz(3)
+  perfilProfissional   PerfilProfissional @relation(fields: [perfilProfissionalId], references: [id], onDelete: Cascade)
+
+  @@index([perfilProfissionalId, ativo])
+}
+
+model JanelaAtendimento {
+  id                   String             @id @default(cuid())
+  perfilProfissionalId String
+  diaDaSemana          Int
+  inicioMinutos        Int
+  fimMinutos           Int
+  criadoEm             DateTime           @default(now()) @db.Timestamptz(3)
+  atualizadoEm         DateTime           @updatedAt @db.Timestamptz(3)
+  perfilProfissional   PerfilProfissional @relation(fields: [perfilProfissionalId], references: [id], onDelete: Cascade)
+
+  @@index([perfilProfissionalId, diaDaSemana])
+}
+
+model BloqueioAgenda {
+  id                   String             @id @default(cuid())
+  perfilProfissionalId String
+  inicio               DateTime           @db.Timestamptz(3)
+  fim                  DateTime           @db.Timestamptz(3)
+  motivo               String?
+  criadoEm             DateTime           @default(now()) @db.Timestamptz(3)
+  perfilProfissional   PerfilProfissional @relation(fields: [perfilProfissionalId], references: [id], onDelete: Cascade)
+
+  @@index([perfilProfissionalId, inicio, fim])
+}
