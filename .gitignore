@@ -1,0 +1,22 @@
+# Dependências e builds
+node_modules/
+.next/
+out/
+coverage/
+*.tsbuildinfo
+
+# Testes no navegador
+playwright-report/
+test-results/
+
+# Prisma gerado
+src/gerado/prisma/
+
+# Variáveis locais e segredos
+.env
+.env.*
+!.env.example
+
+# Editores e sistema operacional
+.DS_Store
+*.log
