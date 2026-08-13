@@ -1,0 +1,63 @@
+import { z } from "zod";
+
+const textoObrigatorio = (maximo: number) => z.string().trim().min(1).max(maximo);
+const textoOpcional = (maximo: number) => z.string().trim().max(maximo).nullable();
+
+export const categoriaProfissionalSchema = z.enum([
+  "TATUAGEM",
+  "BARBEARIA",
+  "MAQUIAGEM",
+]);
+
+export const salvarPerfilProfissionalSchema = z
+  .object({
+    slug: z
+      .string()
+      .trim()
+      .min(3)
+      .max(80)
+      .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+    nomePublico: textoObrigatorio(100),
+    categoria: categoriaProfissionalSchema,
+    biografia: textoOpcional(1_000),
+    telefoneWhatsapp: z.string().trim().regex(/^\d{10,15}$/),
+    instagram: textoOpcional(100),
+    enderecoCompleto: textoOpcional(300),
+    instrucoesCobrancaExterna: textoOpcional(500),
+    cidade: textoObrigatorio(100),
+    estado: z.string().regex(/^[A-Z]{2}$/),
+    fusoHorario: textoObrigatorio(100).refine(
+      (fuso) => {
+        try {
+          new Intl.DateTimeFormat("pt-BR", { timeZone: fuso }).format();
+          return true;
+        } catch {
+          return false;
+        }
+      },
+      { message: "Fuso horário inválido." },
+    ),
+    antecedenciaMinimaMinutos: z.number().int().min(0).max(10_080),
+    janelaAgendamentoDias: z.number().int().min(1).max(365),
+  })
+  .strict();
+
+export const buscarDiretorioSchema = z
+  .object({
+    categoria: categoriaProfissionalSchema.nullable(),
+    cidade: textoOpcional(100),
+    busca: textoOpcional(100),
+    paginacao: z
+      .object({
+        pagina: z.number().int().positive(),
+        itensPorPagina: z.number().int().min(1).max(50),
+      })
+      .strict(),
+  })
+  .strict();
+
+export const obterPerfilPublicoSchema = z
+  .object({
+    slug: z.string().trim().min(3).max(80),
+  })
+  .strict();

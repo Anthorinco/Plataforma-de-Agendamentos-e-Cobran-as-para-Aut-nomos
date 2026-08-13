@@ -25,6 +25,63 @@ enum TipoLocal {
   LOCAL_COMBINADO
 }
 
+enum EstadoReserva {
+  AGUARDANDO_PAGAMENTO
+  AGUARDANDO_CONFIRMACAO
+  CONFIRMADA
+  ALTERACAO_SOLICITADA
+  RECUSADA
+  CANCELADA
+  EXPIRADA
+  CONCLUIDA
+  NAO_COMPARECEU
+}
+
+enum TipoAlteracaoReserva {
+  CANCELAMENTO
+  REMARCACAO
+}
+
+enum EstadoSolicitacaoAlteracao {
+  PENDENTE
+  APROVADA
+  RECUSADA
+}
+
+enum EstadoAssinatura {
+  TESTE_ATIVO
+  ATIVA
+  PAGAMENTO_ATRASADO
+  CANCELAMENTO_AGENDADO
+  INATIVA
+}
+
+enum TipoNotificacao {
+  LEMBRETE_24_HORAS
+}
+
+enum EstadoNotificacao {
+  AGENDADA
+  ENVIADA
+  FALHOU
+  CANCELADA
+}
+
+enum AcaoPublica {
+  BUSCAR_DIRETORIO
+  OBTER_PERFIL_PUBLICO
+  LISTAR_SERVICOS_PUBLICOS
+  CONSULTAR_DISPONIBILIDADE
+  CRIAR_RESERVA
+  CONSULTAR_RESERVA
+  INFORMAR_PAGAMENTO
+  SOLICITAR_ALTERACAO
+  LISTAR_AVALIACOES
+  ENVIAR_AVALIACAO
+  DENUNCIAR_AVALIACAO
+  OBTER_ATALHO_WHATSAPP
+}
+
 model PerfilProfissional {
   id                        String                @id @default(cuid())
   clerkUsuarioId            String                @unique
@@ -32,9 +89,11 @@ model PerfilProfissional {
   nomePublico               String
   categoria                 CategoriaProfissional
   biografia                 String?
+  fotoUrl                   String?
   telefoneWhatsapp          String
   instagram                 String?
   enderecoCompleto          String?
+  instrucoesCobrancaExterna String?
   cidade                    String
   estado                    String                @db.Char(2)
   fusoHorario               String                @default("America/Maceio")
@@ -45,23 +104,27 @@ model PerfilProfissional {
   servicos                  Servico[]
   janelasAtendimento        JanelaAtendimento[]
   bloqueiosAgenda           BloqueioAgenda[]
+  reservas                  Reserva[]
+  avaliacoes                Avaliacao[]
+  assinatura                Assinatura?
 }
 
 model Servico {
-  id                   String             @id @default(cuid())
+  id                   String               @id @default(cuid())
   perfilProfissionalId String
   nome                 String
   descricao            String?
   duracaoMinutos       Int
-  intervaloAposMinutos Int                @default(0)
+  intervaloAposMinutos Int                  @default(0)
   precoCentavos        Int
   regraCobranca        RegraCobranca
   valorSinalCentavos   Int?
   tipoLocal            TipoLocal
-  ativo                Boolean            @default(true)
-  criadoEm             DateTime           @default(now()) @db.Timestamptz(3)
-  atualizadoEm         DateTime           @updatedAt @db.Timestamptz(3)
-  perfilProfissional   PerfilProfissional @relation(fields: [perfilProfissionalId], references: [id], onDelete: Cascade)
+  ativo                Boolean              @default(true)
+  criadoEm             DateTime             @default(now()) @db.Timestamptz(3)
+  atualizadoEm         DateTime             @updatedAt @db.Timestamptz(3)
+  perfilProfissional   PerfilProfissional   @relation(fields: [perfilProfissionalId], references: [id], onDelete: Cascade)
+  itensReserva         ItemServicoReserva[]
 
   @@index([perfilProfissionalId, ativo])
 }
@@ -89,4 +152,135 @@ model BloqueioAgenda {
   perfilProfissional   PerfilProfissional @relation(fields: [perfilProfissionalId], references: [id], onDelete: Cascade)
 
   @@index([perfilProfissionalId, inicio, fim])
+}
+
+model Reserva {
+  id                            String                        @id @default(cuid())
+  tokenPublico                  String                        @unique @default(uuid())
+  perfilProfissionalId          String
+  clienteClerkUsuarioId         String?
+  clienteNome                   String
+  clienteEmail                  String
+  clienteTelefoneWhatsapp       String
+  estado                        EstadoReserva
+  inicio                        DateTime                      @db.Timestamptz(3)
+  fim                           DateTime                      @db.Timestamptz(3)
+  observacoes                   String?
+  precoTotalCentavos            Int
+  valorAntecipadoCentavos       Int
+  instrucoesCobrancaExterna     String?
+  pagamentoInformadoEm          DateTime?                     @db.Timestamptz(3)
+  pagamentoConfirmadoEm         DateTime?                     @db.Timestamptz(3)
+  pagamentoPresencialConfirmado Boolean                       @default(false)
+  expiraEm                      DateTime?                     @db.Timestamptz(3)
+  motivoRecusa                  String?
+  criadoEm                      DateTime                      @default(now()) @db.Timestamptz(3)
+  atualizadoEm                  DateTime                      @updatedAt @db.Timestamptz(3)
+  perfilProfissional            PerfilProfissional            @relation(fields: [perfilProfissionalId], references: [id], onDelete: Restrict)
+  servicos                      ItemServicoReserva[]
+  solicitacoesAlteracao         SolicitacaoAlteracaoReserva[]
+  notificacoes                  NotificacaoReserva[]
+
+  @@index([perfilProfissionalId, inicio, fim])
+  @@index([perfilProfissionalId, estado])
+  @@index([expiraEm, estado])
+}
+
+model ItemServicoReserva {
+  id                   String        @id @default(cuid())
+  reservaId            String
+  servicoId            String
+  nome                 String
+  duracaoMinutos       Int
+  intervaloAposMinutos Int
+  precoCentavos        Int
+  regraCobranca        RegraCobranca
+  valorSinalCentavos   Int?
+  tipoLocal            TipoLocal
+  ordem                Int
+  reserva              Reserva       @relation(fields: [reservaId], references: [id], onDelete: Cascade)
+  servico              Servico       @relation(fields: [servicoId], references: [id], onDelete: Restrict)
+
+  @@unique([reservaId, ordem])
+  @@index([servicoId])
+}
+
+model SolicitacaoAlteracaoReserva {
+  id             String                     @id @default(cuid())
+  reservaId      String
+  tipo           TipoAlteracaoReserva
+  motivo         String
+  novoInicio     DateTime?                  @db.Timestamptz(3)
+  estadoAnterior EstadoReserva
+  estado         EstadoSolicitacaoAlteracao @default(PENDENTE)
+  motivoDecisao  String?
+  solicitadaEm   DateTime                   @default(now()) @db.Timestamptz(3)
+  decididaEm     DateTime?                  @db.Timestamptz(3)
+  reserva        Reserva                    @relation(fields: [reservaId], references: [id], onDelete: Cascade)
+
+  @@index([reservaId, estado])
+}
+
+model Assinatura {
+  id                   String             @id @default(cuid())
+  perfilProfissionalId String             @unique
+  stripeCustomerId     String?            @unique
+  stripeSubscriptionId String?            @unique
+  estado               EstadoAssinatura   @default(TESTE_ATIVO)
+  inicioTeste          DateTime           @default(now()) @db.Timestamptz(3)
+  fimTeste             DateTime           @db.Timestamptz(3)
+  fimPeriodoAtual      DateTime?          @db.Timestamptz(3)
+  criadoEm             DateTime           @default(now()) @db.Timestamptz(3)
+  atualizadoEm         DateTime           @updatedAt @db.Timestamptz(3)
+  perfilProfissional   PerfilProfissional @relation(fields: [perfilProfissionalId], references: [id], onDelete: Cascade)
+}
+
+model Avaliacao {
+  id                   String              @id @default(cuid())
+  perfilProfissionalId String
+  nomeAutor            String
+  nota                 Int
+  comentario           String
+  publicadaEm          DateTime            @default(now()) @db.Timestamptz(3)
+  perfilProfissional   PerfilProfissional  @relation(fields: [perfilProfissionalId], references: [id], onDelete: Cascade)
+  denuncias            DenunciaAvaliacao[]
+
+  @@index([perfilProfissionalId, publicadaEm])
+}
+
+model DenunciaAvaliacao {
+  id           String    @id @default(cuid())
+  protocolo    String    @unique @default(uuid())
+  avaliacaoId  String
+  emailContato String
+  motivo       String
+  recebidaEm   DateTime  @default(now()) @db.Timestamptz(3)
+  avaliacao    Avaliacao @relation(fields: [avaliacaoId], references: [id], onDelete: Cascade)
+
+  @@index([avaliacaoId, recebidaEm])
+}
+
+model NotificacaoReserva {
+  id                   String            @id @default(cuid())
+  reservaId            String
+  tipo                 TipoNotificacao
+  estado               EstadoNotificacao @default(AGENDADA)
+  agendadaPara         DateTime          @db.Timestamptz(3)
+  identificadorExterno String?
+  enviadaEm            DateTime?         @db.Timestamptz(3)
+  erro                 String?
+  criadaEm             DateTime          @default(now()) @db.Timestamptz(3)
+  reserva              Reserva           @relation(fields: [reservaId], references: [id], onDelete: Cascade)
+
+  @@unique([reservaId, tipo])
+  @@index([estado, agendadaPara])
+}
+
+model EnvioPublico {
+  id         String      @id @default(cuid())
+  acao       AcaoPublica
+  origemHash String
+  criadoEm   DateTime    @default(now()) @db.Timestamptz(3)
+
+  @@index([acao, origemHash, criadoEm])
 }

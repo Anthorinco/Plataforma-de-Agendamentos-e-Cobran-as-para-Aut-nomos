@@ -1,0 +1,94 @@
+import type {
+  PaginaDTO,
+  PaginacaoInput,
+} from "@/compartilhado/contratos-action";
+
+export type CategoriaProfissional =
+  | "TATUAGEM"
+  | "BARBEARIA"
+  | "MAQUIAGEM";
+
+export type SalvarPerfilProfissionalInput = Readonly<{
+  slug: string;
+  nomePublico: string;
+  categoria: CategoriaProfissional;
+  biografia: string | null;
+  telefoneWhatsapp: string;
+  instagram: string | null;
+  enderecoCompleto: string | null;
+  instrucoesCobrancaExterna: string | null;
+  cidade: string;
+  estado: string;
+  fusoHorario: string;
+  antecedenciaMinimaMinutos: number;
+  janelaAgendamentoDias: number;
+}>;
+
+export type PendenciaPerfil =
+  | "NOME_PUBLICO"
+  | "CATEGORIA"
+  | "WHATSAPP"
+  | "CIDADE"
+  | "ESTADO"
+  | "INSTRUCOES_COBRANCA"
+  | "SERVICO_ATIVO"
+  | "JANELA_ATENDIMENTO"
+  | "ASSINATURA";
+
+export type PerfilProfissionalDTO = Readonly<{
+  id: string;
+  slug: string;
+  nomePublico: string;
+  categoria: CategoriaProfissional;
+  biografia: string | null;
+  fotoUrl: string | null;
+  telefoneWhatsapp: string;
+  instagram: string | null;
+  enderecoCompleto: string | null;
+  instrucoesCobrancaExterna: string | null;
+  cidade: string;
+  estado: string;
+  fusoHorario: string;
+  antecedenciaMinimaMinutos: number;
+  janelaAgendamentoDias: number;
+  visivelNoDiretorio: boolean;
+  pendencias: readonly PendenciaPerfil[];
+}>;
+
+export type BuscarDiretorioInput = Readonly<{
+  categoria: CategoriaProfissional | null;
+  cidade: string | null;
+  busca: string | null;
+  paginacao: PaginacaoInput;
+}>;
+
+export type PerfilDiretorioDTO = Readonly<{
+  slug: string;
+  nomePublico: string;
+  categoria: CategoriaProfissional;
+  fotoUrl: string | null;
+  cidade: string;
+  estado: string;
+  mediaAvaliacoes: number | null;
+  quantidadeAvaliacoes: number;
+}>;
+
+export type ObterPerfilPublicoInput = Readonly<{
+  slug: string;
+}>;
+
+export type PerfilPublicoDTO = Readonly<{
+  slug: string;
+  nomePublico: string;
+  categoria: CategoriaProfissional;
+  biografia: string | null;
+  fotoUrl: string | null;
+  telefoneWhatsapp: string;
+  instagram: string | null;
+  enderecoCompleto: string | null;
+  cidade: string;
+  estado: string;
+  fusoHorario: string;
+}>;
+
+export type PaginaPerfisDiretorioDTO = PaginaDTO<PerfilDiretorioDTO>;

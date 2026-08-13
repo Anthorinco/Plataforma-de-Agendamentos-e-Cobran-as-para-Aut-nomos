@@ -1,0 +1,275 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+
+import { exigirUsuarioAutenticado } from "@/compartilhado/autenticacao";
+import type {
+  PaginaDTO,
+  ResultadoAction,
+} from "@/compartilhado/contratos-action";
+import { ErroAplicacao } from "@/compartilhado/erro-aplicacao";
+import { registrarTentativaPublica } from "@/compartilhado/limite-publico";
+import { obterPrisma } from "@/compartilhado/prisma";
+import { executarComValidacao } from "@/compartilhado/validacao-action";
+import type { Prisma } from "@/gerado/prisma/client";
+import type {
+  BuscarDiretorioInput,
+  ObterPerfilPublicoInput,
+  PerfilDiretorioDTO,
+  PerfilProfissionalDTO,
+  PerfilPublicoDTO,
+  SalvarPerfilProfissionalInput,
+} from "@/modulos/perfis/contratos";
+import {
+  inclusaoSituacaoPerfil,
+  obterPendenciasDoRegistro,
+  obterPerfilPublicavelPorSlug,
+} from "@/modulos/perfis/consultas";
+import {
+  buscarDiretorioSchema,
+  obterPerfilPublicoSchema,
+  salvarPerfilProfissionalSchema,
+} from "@/modulos/perfis/esquemas";
+import { assinaturaPermiteReservas } from "@/modulos/perfis/regras";
+
+type PerfilComSituacao = {
+  id: string;
+  slug: string;
+  nomePublico: string;
+  categoria: "TATUAGEM" | "BARBEARIA" | "MAQUIAGEM";
+  biografia: string | null;
+  fotoUrl: string | null;
+  telefoneWhatsapp: string;
+  instagram: string | null;
+  enderecoCompleto: string | null;
+  instrucoesCobrancaExterna: string | null;
+  cidade: string;
+  estado: string;
+  fusoHorario: string;
+  antecedenciaMinimaMinutos: number;
+  janelaAgendamentoDias: number;
+  servicos: readonly { regraCobranca: string }[];
+  janelasAtendimento: readonly { id: string }[];
+  assinatura: {
+    estado:
+      | "TESTE_ATIVO"
+      | "ATIVA"
+      | "PAGAMENTO_ATRASADO"
+      | "CANCELAMENTO_AGENDADO"
+      | "INATIVA";
+    fimTeste: Date;
+    fimPeriodoAtual: Date | null;
+  } | null;
+};
+
+function paraPerfilProfissionalDTO(
+  perfil: PerfilComSituacao,
+): PerfilProfissionalDTO {
+  const pendencias = obterPendenciasDoRegistro(perfil);
+
+  return {
+    id: perfil.id,
+    slug: perfil.slug,
+    nomePublico: perfil.nomePublico,
+    categoria: perfil.categoria,
+    biografia: perfil.biografia,
+    fotoUrl: perfil.fotoUrl,
+    telefoneWhatsapp: perfil.telefoneWhatsapp,
+    instagram: perfil.instagram,
+    enderecoCompleto: perfil.enderecoCompleto,
+    instrucoesCobrancaExterna: perfil.instrucoesCobrancaExterna,
+    cidade: perfil.cidade,
+    estado: perfil.estado,
+    fusoHorario: perfil.fusoHorario,
+    antecedenciaMinimaMinutos: perfil.antecedenciaMinimaMinutos,
+    janelaAgendamentoDias: perfil.janelaAgendamentoDias,
+    visivelNoDiretorio: pendencias.length === 0,
+    pendencias,
+  };
+}
+
+export async function salvarPerfilProfissionalAction(
+  input: SalvarPerfilProfissionalInput,
+): Promise<ResultadoAction<PerfilProfissionalDTO>> {
+  return executarComValidacao(
+    salvarPerfilProfissionalSchema,
+    input,
+    async (dados) => {
+      const usuario = await exigirUsuarioAutenticado();
+      const prisma = obterPrisma();
+      const agora = new Date();
+
+      const perfil = await prisma.$transaction(async (transacao) => {
+        const existente = await transacao.perfilProfissional.findUnique({
+          where: { clerkUsuarioId: usuario.clerkUsuarioId },
+          include: { assinatura: true },
+        });
+
+        if (
+          existente?.assinatura &&
+          !assinaturaPermiteReservas(existente.assinatura, agora)
+        ) {
+          throw new ErroAplicacao(
+            "ASSINATURA_INATIVA",
+            "Seu painel está em modo somente leitura.",
+          );
+        }
+
+        const salvo = await transacao.perfilProfissional.upsert({
+          where: { clerkUsuarioId: usuario.clerkUsuarioId },
+          create: {
+            ...dados,
+            clerkUsuarioId: usuario.clerkUsuarioId,
+            fotoUrl: usuario.fotoUrl,
+          },
+          update: { ...dados, fotoUrl: usuario.fotoUrl },
+        });
+
+        await transacao.assinatura.upsert({
+          where: { perfilProfissionalId: salvo.id },
+          create: {
+            perfilProfissionalId: salvo.id,
+            inicioTeste: agora,
+            fimTeste: new Date(agora.getTime() + 14 * 24 * 60 * 60 * 1_000),
+          },
+          update: {},
+        });
+
+        return transacao.perfilProfissional.findUniqueOrThrow({
+          where: { id: salvo.id },
+          include: inclusaoSituacaoPerfil,
+        });
+      });
+
+      revalidatePath("/painel/perfil");
+      revalidatePath(`/p/${perfil.slug}`);
+      revalidatePath("/profissionais");
+
+      return paraPerfilProfissionalDTO(perfil);
+    },
+  );
+}
+
+export async function obterMeuPerfilProfissionalAction(): Promise<
+  ResultadoAction<PerfilProfissionalDTO | null>
+> {
+  return executarComValidacao(z.undefined(), undefined, async () => {
+    const usuario = await exigirUsuarioAutenticado();
+    const perfil = await obterPrisma().perfilProfissional.findUnique({
+      where: { clerkUsuarioId: usuario.clerkUsuarioId },
+      include: inclusaoSituacaoPerfil,
+    });
+
+    return perfil ? paraPerfilProfissionalDTO(perfil) : null;
+  });
+}
+
+export async function buscarDiretorioAction(
+  input: BuscarDiretorioInput,
+): Promise<ResultadoAction<PaginaDTO<PerfilDiretorioDTO>>> {
+  return executarComValidacao(buscarDiretorioSchema, input, async (dados) => {
+    await registrarTentativaPublica("BUSCAR_DIRETORIO", 120, 1);
+    const prisma = obterPrisma();
+    const agora = new Date();
+    const where: Prisma.PerfilProfissionalWhereInput = {
+      categoria: dados.categoria ?? undefined,
+      cidade: dados.cidade
+        ? { contains: dados.cidade, mode: "insensitive" }
+        : undefined,
+      OR: dados.busca
+        ? [
+            { nomePublico: { contains: dados.busca, mode: "insensitive" } },
+            { cidade: { contains: dados.busca, mode: "insensitive" } },
+          ]
+        : undefined,
+      servicos: { some: { ativo: true } },
+      janelasAtendimento: { some: {} },
+      AND: {
+        OR: [
+          {
+            servicos: {
+              none: {
+                ativo: true,
+                regraCobranca: { in: ["SINAL", "INTEGRAL_ANTECIPADO"] },
+              },
+            },
+          },
+          { instrucoesCobrancaExterna: { not: null } },
+        ],
+      },
+      assinatura: {
+        is: {
+          OR: [
+            { estado: "ATIVA" },
+            { estado: "TESTE_ATIVO", fimTeste: { gt: agora } },
+            {
+              estado: "CANCELAMENTO_AGENDADO",
+              fimPeriodoAtual: { gt: agora },
+            },
+          ],
+        },
+      },
+    };
+    const skip = (dados.paginacao.pagina - 1) * dados.paginacao.itensPorPagina;
+    const [totalItens, perfis] = await prisma.$transaction([
+      prisma.perfilProfissional.count({ where }),
+      prisma.perfilProfissional.findMany({
+        where,
+        skip,
+        take: dados.paginacao.itensPorPagina,
+        orderBy: { nomePublico: "asc" },
+        include: { avaliacoes: { select: { nota: true } } },
+      }),
+    ]);
+
+    const itens = perfis.map<PerfilDiretorioDTO>((perfil) => ({
+      slug: perfil.slug,
+      nomePublico: perfil.nomePublico,
+      categoria: perfil.categoria,
+      fotoUrl: perfil.fotoUrl,
+      cidade: perfil.cidade,
+      estado: perfil.estado,
+      mediaAvaliacoes: perfil.avaliacoes.length
+        ? perfil.avaliacoes.reduce((total, { nota }) => total + nota, 0) /
+          perfil.avaliacoes.length
+        : null,
+      quantidadeAvaliacoes: perfil.avaliacoes.length,
+    }));
+
+    return {
+      itens,
+      pagina: dados.paginacao.pagina,
+      itensPorPagina: dados.paginacao.itensPorPagina,
+      totalItens,
+      totalPaginas: Math.ceil(totalItens / dados.paginacao.itensPorPagina),
+    };
+  });
+}
+
+export async function obterPerfilPublicoAction(
+  input: ObterPerfilPublicoInput,
+): Promise<ResultadoAction<PerfilPublicoDTO>> {
+  return executarComValidacao(
+    obterPerfilPublicoSchema,
+    input,
+    async ({ slug }) => {
+      await registrarTentativaPublica("OBTER_PERFIL_PUBLICO", 120, 1);
+      const perfil = await obterPerfilPublicavelPorSlug(slug);
+
+      return {
+        slug: perfil.slug,
+        nomePublico: perfil.nomePublico,
+        categoria: perfil.categoria,
+        biografia: perfil.biografia,
+        fotoUrl: perfil.fotoUrl,
+        telefoneWhatsapp: perfil.telefoneWhatsapp,
+        instagram: perfil.instagram,
+        enderecoCompleto: perfil.enderecoCompleto,
+        cidade: perfil.cidade,
+        estado: perfil.estado,
+        fusoHorario: perfil.fusoHorario,
+      };
+    },
+  );
+}
