@@ -1,12 +1,16 @@
 "use server";
 
-import Stripe from "stripe";
 import { z } from "zod";
 
 import { exigirPerfilProfissional } from "@/compartilhado/acesso-profissional";
 import type { ResultadoAction } from "@/compartilhado/contratos-action";
 import { ErroAplicacao } from "@/compartilhado/erro-aplicacao";
 import { obterPrisma } from "@/compartilhado/prisma";
+import {
+  criarCheckoutStripe,
+  criarClienteStripe,
+  criarPortalStripe,
+} from "@/compartilhado/stripe";
 import { executarComValidacao } from "@/compartilhado/validacao-action";
 import type {
   AbrirPortalAssinaturaInput,
@@ -20,16 +24,6 @@ import {
 } from "@/modulos/assinaturas/esquemas";
 import { assinaturaPermiteReservas } from "@/modulos/perfis/regras";
 
-function obterStripe() {
-  if (!process.env.STRIPE_SECRET_KEY) {
-    throw new ErroAplicacao(
-      "INTEGRACAO_INDISPONIVEL",
-      "A assinatura ainda não está configurada.",
-    );
-  }
-  return new Stripe(process.env.STRIPE_SECRET_KEY);
-}
-
 function validarUrlRetorno(url: string) {
   const origemAplicacao = process.env.NEXT_PUBLIC_APP_URL;
   if (!origemAplicacao || new URL(url).origin !== new URL(origemAplicacao).origin) {
@@ -42,6 +36,7 @@ function paraAssinaturaDTO(assinatura: {
   inicioTeste: Date;
   fimTeste: Date;
   fimPeriodoAtual: Date | null;
+  fusoHorario: string;
 }): AssinaturaDTO {
   const receberNovasReservas = assinaturaPermiteReservas(
     assinatura,
@@ -52,6 +47,7 @@ function paraAssinaturaDTO(assinatura: {
     inicioTeste: assinatura.inicioTeste.toISOString(),
     fimTeste: assinatura.fimTeste.toISOString(),
     fimPeriodoAtual: assinatura.fimPeriodoAtual?.toISOString() ?? null,
+    fusoHorario: assinatura.fusoHorario,
     receberNovasReservas,
     somenteLeitura: !receberNovasReservas,
   };
@@ -72,7 +68,10 @@ export async function obterMinhaAssinaturaAction(): Promise<
         data: { estado: "INATIVA" },
       });
     }
-    return paraAssinaturaDTO(assinatura);
+    return paraAssinaturaDTO({
+      ...assinatura,
+      fusoHorario: perfil.fusoHorario,
+    });
   });
 }
 
@@ -93,12 +92,11 @@ export async function iniciarCheckoutAssinaturaAction(
           "O preço da assinatura não está configurado.",
         );
       }
-      const stripe = obterStripe();
       let customerId = perfil.assinatura?.stripeCustomerId ?? null;
       if (!customerId) {
-        const cliente = await stripe.customers.create({
-          name: perfil.nomePublico,
-          metadata: { perfilProfissionalId: perfil.id },
+        const cliente = await criarClienteStripe({
+          nome: perfil.nomePublico,
+          perfilProfissionalId: perfil.id,
         });
         customerId = cliente.id;
         await obterPrisma().assinatura.update({
@@ -106,21 +104,13 @@ export async function iniciarCheckoutAssinaturaAction(
           data: { stripeCustomerId: customerId },
         });
       }
-      const sessao = await stripe.checkout.sessions.create({
-        mode: "subscription",
-        customer: customerId,
-        client_reference_id: perfil.id,
-        line_items: [{ price: priceId, quantity: 1 }],
-        success_url: urlSucesso,
-        cancel_url: urlCancelamento,
+      return criarCheckoutStripe({
+        stripeCustomerId: customerId,
+        perfilProfissionalId: perfil.id,
+        stripePriceId: priceId,
+        urlSucesso,
+        urlCancelamento,
       });
-      if (!sessao.url) {
-        throw new ErroAplicacao(
-          "INTEGRACAO_INDISPONIVEL",
-          "O Stripe não devolveu a URL de checkout.",
-        );
-      }
-      return { url: sessao.url };
     },
   );
 }
@@ -141,11 +131,7 @@ export async function abrirPortalAssinaturaAction(
           "Ainda não existe uma assinatura para gerenciar.",
         );
       }
-      const sessao = await obterStripe().billingPortal.sessions.create({
-        customer: customerId,
-        return_url: urlRetorno,
-      });
-      return { url: sessao.url };
+      return criarPortalStripe(customerId, urlRetorno);
     },
   );
 }

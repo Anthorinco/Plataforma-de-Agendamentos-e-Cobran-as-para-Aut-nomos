@@ -26,6 +26,14 @@ export type ResumoCombinacaoServicos = Readonly<{
   tipoLocal: TipoLocal;
 }>;
 
+export function converterReaisParaCentavos(valor: string): number | null {
+  const normalizado = valor.trim().replace(",", ".");
+  if (!/^\d+(?:\.\d{1,2})?$/.test(normalizado)) return null;
+
+  const centavos = Math.round(Number(normalizado) * 100);
+  return Number.isSafeInteger(centavos) ? centavos : null;
+}
+
 function calcularValorAntecipado(servico: ServicoParaReserva) {
   if (servico.regraCobranca === "INTEGRAL_ANTECIPADO") {
     return servico.precoCentavos;

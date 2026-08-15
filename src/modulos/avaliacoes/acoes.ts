@@ -47,7 +47,6 @@ export async function listarAvaliacoesPublicasAction(
   input: ListarAvaliacoesInput,
 ): Promise<ResultadoAction<PaginaDTO<AvaliacaoDTO>>> {
   return executarComValidacao(listarAvaliacoesSchema, input, async (dados) => {
-    await registrarTentativaPublica("LISTAR_AVALIACOES", 120, 1);
     const perfil = await obterPerfilPublicavelPorSlug(dados.perfilSlug);
     const prisma = obterPrisma();
     const skip = (dados.paginacao.pagina - 1) * dados.paginacao.itensPorPagina;

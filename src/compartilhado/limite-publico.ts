@@ -5,16 +5,34 @@ import type { AcaoPublica } from "@/gerado/prisma/enums";
 import { ErroAplicacao } from "@/compartilhado/erro-aplicacao";
 import { obterPrisma } from "@/compartilhado/prisma";
 
+export function obterOrigemConfiavel(
+  cabecalhos: Pick<Headers, "get">,
+): string {
+  const origemDaPlataforma =
+    cabecalhos.get("x-vercel-forwarded-for") ||
+    cabecalhos.get("cf-connecting-ip") ||
+    cabecalhos.get("x-real-ip");
+
+  if (origemDaPlataforma?.trim()) {
+    return origemDaPlataforma.split(",")[0].trim();
+  }
+
+  const cadeiaDeProxies = cabecalhos
+    .get("x-forwarded-for")
+    ?.split(",")
+    .map((origem) => origem.trim())
+    .filter(Boolean);
+
+  return cadeiaDeProxies?.at(-1) || "origem-desconhecida";
+}
+
 export async function registrarTentativaPublica(
   acao: AcaoPublica,
   limite: number,
   janelaMinutos: number,
 ) {
   const cabecalhos = await headers();
-  const origem =
-    cabecalhos.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-    cabecalhos.get("x-real-ip") ||
-    "origem-desconhecida";
+  const origem = obterOrigemConfiavel(cabecalhos);
   const origemHash = createHash("sha256").update(origem).digest("hex");
   const prisma = obterPrisma();
   const inicioJanela = new Date(Date.now() - janelaMinutos * 60_000);

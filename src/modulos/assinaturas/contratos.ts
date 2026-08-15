@@ -12,6 +12,7 @@ export type AssinaturaDTO = Readonly<{
   inicioTeste: DataHoraISO;
   fimTeste: DataHoraISO;
   fimPeriodoAtual: DataHoraISO | null;
+  fusoHorario: string;
   receberNovasReservas: boolean;
   somenteLeitura: boolean;
 }>;

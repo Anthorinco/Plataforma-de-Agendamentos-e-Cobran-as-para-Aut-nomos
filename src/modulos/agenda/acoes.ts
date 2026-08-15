@@ -223,7 +223,6 @@ export async function calcularHorariosDisponiveisAction(
     calcularHorariosDisponiveisSchema,
     input,
     async ({ perfilSlug, servicoIds, dataLocal }) => {
-      await registrarTentativaPublica("CONSULTAR_DISPONIBILIDADE", 120, 1);
       return calcularHorariosDisponiveis(perfilSlug, servicoIds, dataLocal);
     },
   );
@@ -337,7 +336,6 @@ export async function obterReservaPublicaAction(
     obterReservaPublicaSchema,
     input,
     async ({ tokenReserva }) => {
-      await registrarTentativaPublica("CONSULTAR_RESERVA", 120, 1);
       return paraReservaDTO(await obterReservaPorToken(tokenReserva), "CLIENTE");
     },
   );
@@ -350,7 +348,6 @@ export async function informarPagamentoAction(
     informarPagamentoSchema,
     input,
     async ({ tokenReserva }) => {
-      await registrarTentativaPublica("INFORMAR_PAGAMENTO", 10, 15);
       const atual = await obterReservaPorToken(tokenReserva);
       if (atual.estado !== "AGUARDANDO_PAGAMENTO") {
         throw new ErroAplicacao("ESTADO_INVALIDO", "A reserva não aguarda pagamento.");
@@ -409,7 +406,6 @@ export async function solicitarAlteracaoReservaAction(
     solicitarAlteracaoReservaSchema,
     input,
     async (dados) => {
-      await registrarTentativaPublica("SOLICITAR_ALTERACAO", 10, 15);
       const atual = await obterReservaPorToken(dados.tokenReserva);
       const estadosPermitidos = [
         "AGUARDANDO_PAGAMENTO",
@@ -433,6 +429,7 @@ export async function solicitarAlteracaoReservaAction(
             new Date(dados.novoInicio),
             atual.perfilProfissional.fusoHorario,
           ),
+          atual.id,
         );
         if (!horarios.some(({ inicio }) => inicio === new Date(dados.novoInicio!).toISOString())) {
           throw new ErroAplicacao("CONFLITO", "O novo horário não está disponível.");

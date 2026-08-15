@@ -9,7 +9,6 @@ import type {
   ResultadoAction,
 } from "@/compartilhado/contratos-action";
 import { ErroAplicacao } from "@/compartilhado/erro-aplicacao";
-import { registrarTentativaPublica } from "@/compartilhado/limite-publico";
 import { obterPrisma } from "@/compartilhado/prisma";
 import { executarComValidacao } from "@/compartilhado/validacao-action";
 import type { Prisma } from "@/gerado/prisma/client";
@@ -169,7 +168,6 @@ export async function buscarDiretorioAction(
   input: BuscarDiretorioInput,
 ): Promise<ResultadoAction<PaginaDTO<PerfilDiretorioDTO>>> {
   return executarComValidacao(buscarDiretorioSchema, input, async (dados) => {
-    await registrarTentativaPublica("BUSCAR_DIRETORIO", 120, 1);
     const prisma = obterPrisma();
     const agora = new Date();
     const where: Prisma.PerfilProfissionalWhereInput = {
@@ -254,7 +252,6 @@ export async function obterPerfilPublicoAction(
     obterPerfilPublicoSchema,
     input,
     async ({ slug }) => {
-      await registrarTentativaPublica("OBTER_PERFIL_PUBLICO", 120, 1);
       const perfil = await obterPerfilPublicavelPorSlug(slug);
 
       return {

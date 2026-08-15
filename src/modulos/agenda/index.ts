@@ -1,7 +1,10 @@
-export type IntervaloDoDia = Readonly<{
-  inicioMinutos: number;
-  fimMinutos: number;
-}>;
+import {
+  intervaloEstaContidoEm,
+  intervalosSeSobrepoem,
+  type IntervaloDoDia,
+} from "@/modulos/agenda/regras";
+
+export type { IntervaloDoDia } from "@/modulos/agenda/regras";
 
 export type EntradaHorariosDisponiveis = Readonly<{
   janelas: readonly IntervaloDoDia[];
@@ -9,16 +12,6 @@ export type EntradaHorariosDisponiveis = Readonly<{
   duracaoTotalMinutos: number;
   passoMinutos?: number;
 }>;
-
-function intervalosSeCruzam(
-  primeiro: IntervaloDoDia,
-  segundo: IntervaloDoDia,
-) {
-  return (
-    primeiro.inicioMinutos < segundo.fimMinutos &&
-    segundo.inicioMinutos < primeiro.fimMinutos
-  );
-}
 
 function validarInteiroPositivo(valor: number, nome: string) {
   if (!Number.isSafeInteger(valor) || valor <= 0) {
@@ -66,8 +59,9 @@ export function gerarHorariosDisponiveis({
       };
 
       if (
+        intervaloEstaContidoEm(horario, janela) &&
         !impedimentos.some((impedimento) =>
-          intervalosSeCruzam(horario, impedimento),
+          intervalosSeSobrepoem(horario, impedimento),
         )
       ) {
         horariosPorIntervalo.set(

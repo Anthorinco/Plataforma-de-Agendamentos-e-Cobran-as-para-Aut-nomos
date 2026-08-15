@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import { gerarHorariosDisponiveis } from "../../src/modulos/agenda";
+import {
+  dataEstaNaJanelaAgendamento,
+  intervaloTerminaNoMesmoDia,
+  intervalosSeSobrepoem,
+} from "../../src/modulos/agenda/regras";
 
 describe("horários disponíveis", () => {
   it("remove horários que cruzam bloqueios ou ocupações", () => {
@@ -54,5 +59,36 @@ describe("horários disponíveis", () => {
         duracaoTotalMinutos: 60,
       }),
     ).toThrow("janela possui um intervalo inválido");
+  });
+
+  it("usa as mesmas regras temporais na consulta e na confirmação", () => {
+    expect(
+      dataEstaNaJanelaAgendamento("2026-08-15", "2026-10-14", 60),
+    ).toBe(true);
+    expect(
+      dataEstaNaJanelaAgendamento("2026-08-15", "2026-10-15", 60),
+    ).toBe(false);
+
+    expect(
+      intervaloTerminaNoMesmoDia(
+        new Date("2026-08-15T23:00:00.000Z"),
+        new Date("2026-08-16T00:00:00.000Z"),
+        "UTC",
+      ),
+    ).toBe(true);
+    expect(
+      intervaloTerminaNoMesmoDia(
+        new Date("2026-08-15T23:30:00.000Z"),
+        new Date("2026-08-16T01:00:00.000Z"),
+        "UTC",
+      ),
+    ).toBe(false);
+
+    expect(
+      intervalosSeSobrepoem(
+        { inicioMinutos: 9 * 60, fimMinutos: 10 * 60 },
+        { inicioMinutos: 9 * 60 + 30, fimMinutos: 10 * 60 + 30 },
+      ),
+    ).toBe(true);
   });
 });

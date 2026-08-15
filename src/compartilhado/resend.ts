@@ -1,4 +1,8 @@
 import { ErroAplicacao } from "@/compartilhado/erro-aplicacao";
+import {
+  lerJsonIntegracao,
+  requisitarIntegracao,
+} from "@/compartilhado/requisicao-externa";
 
 export type EnviarEmailInput = Readonly<{
   para: string;
@@ -18,7 +22,7 @@ export async function enviarEmail(input: EnviarEmailInput): Promise<string> {
     );
   }
 
-  const resposta = await fetch("https://api.resend.com/emails", {
+  const resposta = await requisitarIntegracao("https://api.resend.com/emails", {
     method: "POST",
     headers: {
       Authorization: `Bearer ${apiKey}`,
@@ -41,7 +45,7 @@ export async function enviarEmail(input: EnviarEmailInput): Promise<string> {
     );
   }
 
-  const dados = (await resposta.json()) as { id?: string };
+  const dados = await lerJsonIntegracao<{ id?: string }>(resposta);
   if (!dados.id) {
     throw new ErroAplicacao(
       "INTEGRACAO_INDISPONIVEL",

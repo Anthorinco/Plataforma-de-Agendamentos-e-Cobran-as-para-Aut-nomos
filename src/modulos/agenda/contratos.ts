@@ -125,6 +125,7 @@ export type ReservaDTO = Readonly<{
     slug: string;
     nomePublico: string;
     telefoneWhatsapp: string;
+    fusoHorario: string;
   }>;
   cliente: ClienteReservaInput;
   servicos: readonly ItemServicoReservaDTO[];

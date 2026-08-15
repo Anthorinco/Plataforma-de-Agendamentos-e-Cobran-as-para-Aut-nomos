@@ -1,4 +1,8 @@
 import { ErroAplicacao } from "@/compartilhado/erro-aplicacao";
+import {
+  lerJsonIntegracao,
+  requisitarIntegracao,
+} from "@/compartilhado/requisicao-externa";
 
 export async function validarTokenTurnstile(token: string): Promise<void> {
   const secret = process.env.TURNSTILE_SECRET_KEY;
@@ -9,7 +13,7 @@ export async function validarTokenTurnstile(token: string): Promise<void> {
     );
   }
 
-  const resposta = await fetch(
+  const resposta = await requisitarIntegracao(
     "https://challenges.cloudflare.com/turnstile/v0/siteverify",
     {
       method: "POST",
@@ -17,8 +21,15 @@ export async function validarTokenTurnstile(token: string): Promise<void> {
       body: new URLSearchParams({ secret, response: token }),
     },
   );
-  const resultado = (await resposta.json()) as { success?: boolean };
-  if (!resposta.ok || !resultado.success) {
+  if (!resposta.ok) {
+    throw new ErroAplicacao(
+      "INTEGRACAO_INDISPONIVEL",
+      "A proteção contra robôs está temporariamente indisponível.",
+    );
+  }
+
+  const resultado = await lerJsonIntegracao<{ success?: boolean }>(resposta);
+  if (!resultado.success) {
     throw new ErroAplicacao(
       "DADOS_INVALIDOS",
       "A verificação contra robôs falhou. Tente novamente.",

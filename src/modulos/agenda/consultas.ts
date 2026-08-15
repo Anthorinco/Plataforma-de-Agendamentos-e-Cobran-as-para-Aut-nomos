@@ -10,7 +10,18 @@ import type {
   HorarioDisponivelDTO,
   ReservaDTO,
 } from "@/modulos/agenda/contratos";
-import { calcularPermissoesReserva } from "@/modulos/agenda/regras";
+import {
+  calcularPermissoesReserva,
+  dataEstaNaJanelaAgendamento,
+  dataLocalDaData,
+  intervaloEstaContidoEm,
+  intervaloTerminaNoMesmoDia,
+  intervalosSeSobrepoem,
+  mascararEmail,
+  mascararTelefoneWhatsapp,
+  obterPartesNoFuso,
+  respeitaAntecedenciaMinima,
+} from "@/modulos/agenda/regras";
 import { obterPerfilPublicavelPorSlug } from "@/modulos/perfis/consultas";
 import { calcularCombinacaoServicos } from "@/modulos/servicos";
 
@@ -36,32 +47,7 @@ export const inclusaoReservaDTO = {
   },
 } as const;
 
-function partesNoFuso(data: Date, fusoHorario: string) {
-  const partes = new Intl.DateTimeFormat("en-CA", {
-    timeZone: fusoHorario,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  }).formatToParts(data);
-  const valor = (tipo: Intl.DateTimeFormatPartTypes) =>
-    Number(partes.find((parte) => parte.type === tipo)?.value);
-
-  return {
-    ano: valor("year"),
-    mes: valor("month"),
-    dia: valor("day"),
-    hora: valor("hour"),
-    minuto: valor("minute"),
-  };
-}
-
-export function dataLocalDaData(data: Date, fusoHorario: string): string {
-  const { ano, mes, dia } = partesNoFuso(data, fusoHorario);
-  return `${ano}-${String(mes).padStart(2, "0")}-${String(dia).padStart(2, "0")}`;
-}
+export { dataLocalDaData } from "@/modulos/agenda/regras";
 
 export function dataLocalParaUtc(
   dataLocal: string,
@@ -75,7 +61,7 @@ export function dataLocalParaUtc(
   let estimativa = desejadoComoUtc;
 
   for (let tentativa = 0; tentativa < 3; tentativa += 1) {
-    const local = partesNoFuso(new Date(estimativa), fusoHorario);
+    const local = obterPartesNoFuso(new Date(estimativa), fusoHorario);
     const observadoComoUtc = Date.UTC(
       local.ano,
       local.mes - 1,
@@ -93,14 +79,6 @@ function adicionarDias(dataLocal: string, dias: number): string {
   const data = new Date(`${dataLocal}T00:00:00.000Z`);
   data.setUTCDate(data.getUTCDate() + dias);
   return data.toISOString().slice(0, 10);
-}
-
-function diferencaEmDias(inicio: string, fim: string): number {
-  return Math.round(
-    (Date.parse(`${fim}T00:00:00.000Z`) -
-      Date.parse(`${inicio}T00:00:00.000Z`)) /
-      86_400_000,
-  );
 }
 
 async function carregarServicos(
@@ -154,39 +132,51 @@ export async function validarIntervaloDisponivel(
   reservaIgnoradaId: string | null = null,
 ) {
   const agora = new Date();
-  if (inicio < new Date(agora.getTime() + perfil.antecedenciaMinimaMinutos * 60_000)) {
+  if (
+    !respeitaAntecedenciaMinima(
+      agora,
+      inicio,
+      perfil.antecedenciaMinimaMinutos,
+    )
+  ) {
     throw new ErroAplicacao("CONFLITO", "O horário não respeita a antecedência mínima.");
   }
 
   const dataLocal = dataLocalDaData(inicio, perfil.fusoHorario);
   const hojeLocal = dataLocalDaData(agora, perfil.fusoHorario);
-  const diasAdiante = diferencaEmDias(hojeLocal, dataLocal);
-  if (diasAdiante < 0 || diasAdiante > perfil.janelaAgendamentoDias) {
+  if (
+    !dataEstaNaJanelaAgendamento(
+      hojeLocal,
+      dataLocal,
+      perfil.janelaAgendamentoDias,
+    )
+  ) {
     throw new ErroAplicacao("CONFLITO", "O horário está fora da janela da agenda.");
   }
 
-  const partesInicio = partesNoFuso(inicio, perfil.fusoHorario);
-  const partesFim = partesNoFuso(fim, perfil.fusoHorario);
-  if (
-    partesInicio.ano !== partesFim.ano ||
-    partesInicio.mes !== partesFim.mes ||
-    partesInicio.dia !== partesFim.dia
-  ) {
+  const partesInicio = obterPartesNoFuso(inicio, perfil.fusoHorario);
+  if (!intervaloTerminaNoMesmoDia(inicio, fim, perfil.fusoHorario)) {
     throw new ErroAplicacao("CONFLITO", "O atendimento deve terminar no mesmo dia.");
   }
 
   const diaDaSemana = new Date(`${dataLocal}T00:00:00.000Z`).getUTCDay();
   const inicioMinutos = partesInicio.hora * 60 + partesInicio.minuto;
-  const fimMinutos = partesFim.hora * 60 + partesFim.minuto;
-  const janela = await banco.janelaAtendimento.findFirst({
-    where: {
-      perfilProfissionalId: perfil.id,
-      diaDaSemana,
-      inicioMinutos: { lte: inicioMinutos },
-      fimMinutos: { gte: fimMinutos },
-    },
+  const partesFim = obterPartesNoFuso(fim, perfil.fusoHorario);
+  const fimMinutos =
+    dataLocalDaData(fim, perfil.fusoHorario) === dataLocal
+      ? partesFim.hora * 60 + partesFim.minuto
+      : 24 * 60;
+  const janelas = await banco.janelaAtendimento.findMany({
+    where: { perfilProfissionalId: perfil.id, diaDaSemana },
   });
-  if (!janela) {
+  if (
+    !janelas.some((janela) =>
+      intervaloEstaContidoEm(
+        { inicioMinutos, fimMinutos },
+        janela,
+      ),
+    )
+  ) {
     throw new ErroAplicacao("CONFLITO", "O horário está fora da grade semanal.");
   }
 
@@ -226,14 +216,19 @@ export async function calcularHorariosDisponiveis(
   perfilSlug: string,
   servicoIds: readonly string[],
   dataLocal: string,
+  reservaIgnoradaId: string | null = null,
 ): Promise<readonly HorarioDisponivelDTO[]> {
   const prisma = obterPrisma();
   const perfil = await obterPerfilPublicavelPorSlug(perfilSlug);
   const agora = new Date();
   const hojeLocal = dataLocalDaData(agora, perfil.fusoHorario);
-  const diasAdiante = diferencaEmDias(hojeLocal, dataLocal);
-
-  if (diasAdiante < 0 || diasAdiante > perfil.janelaAgendamentoDias) {
+  if (
+    !dataEstaNaJanelaAgendamento(
+      hojeLocal,
+      dataLocal,
+      perfil.janelaAgendamentoDias,
+    )
+  ) {
     return [];
   }
 
@@ -262,6 +257,7 @@ export async function calcularHorariosDisponiveis(
     prisma.reserva.findMany({
       where: {
         perfilProfissionalId: perfil.id,
+        id: reservaIgnoradaId ? { not: reservaIgnoradaId } : undefined,
         inicio: { lt: fimDia },
         fim: { gt: inicioDia },
         estado: {
@@ -285,10 +281,6 @@ export async function calcularHorariosDisponiveis(
     duracaoTotalMinutos: resumo.duracaoTotalMinutos,
     passoMinutos: 15,
   });
-  const antecedencia = new Date(
-    agora.getTime() + perfil.antecedenciaMinimaMinutos * 60_000,
-  );
-
   return intervalos.flatMap((intervalo) => {
     const inicio = dataLocalParaUtc(
       dataLocal,
@@ -296,11 +288,30 @@ export async function calcularHorariosDisponiveis(
       perfil.fusoHorario,
     );
     const fim = new Date(inicio.getTime() + resumo.duracaoTotalMinutos * 60_000);
-    const ocupado = ocupacoes.some(
-      (ocupacao) => ocupacao.inicio < fim && ocupacao.fim > inicio,
+    const ocupado = ocupacoes.some((ocupacao) =>
+      intervalosSeSobrepoem(
+        {
+          inicioMinutos: inicio.getTime(),
+          fimMinutos: fim.getTime(),
+        },
+        {
+          inicioMinutos: ocupacao.inicio.getTime(),
+          fimMinutos: ocupacao.fim.getTime(),
+        },
+      ),
     );
 
-    if (inicio < antecedencia || ocupado) return [];
+    if (
+      !respeitaAntecedenciaMinima(
+        agora,
+        inicio,
+        perfil.antecedenciaMinimaMinutos,
+      ) ||
+      !intervaloTerminaNoMesmoDia(inicio, fim, perfil.fusoHorario) ||
+      ocupado
+    ) {
+      return [];
+    }
 
     return [{
       inicio: inicio.toISOString(),
@@ -344,11 +355,18 @@ export function paraReservaDTO(
       slug: reserva.perfilProfissional.slug,
       nomePublico: reserva.perfilProfissional.nomePublico,
       telefoneWhatsapp: reserva.perfilProfissional.telefoneWhatsapp,
+      fusoHorario: reserva.perfilProfissional.fusoHorario,
     },
     cliente: {
       nome: reserva.clienteNome,
-      email: reserva.clienteEmail,
-      telefoneWhatsapp: reserva.clienteTelefoneWhatsapp,
+      email:
+        audiencia === "CLIENTE"
+          ? mascararEmail(reserva.clienteEmail)
+          : reserva.clienteEmail,
+      telefoneWhatsapp:
+        audiencia === "CLIENTE"
+          ? mascararTelefoneWhatsapp(reserva.clienteTelefoneWhatsapp)
+          : reserva.clienteTelefoneWhatsapp,
     },
     servicos: reserva.servicos.map((servico) => ({
       servicoId: servico.servicoId,

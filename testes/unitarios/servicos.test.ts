@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { calcularCombinacaoServicos } from "../../src/modulos/servicos";
+import {
+  calcularCombinacaoServicos,
+  converterReaisParaCentavos,
+} from "../../src/modulos/servicos";
 
 describe("combinação de serviços", () => {
   it("soma duração, intervalos, preços e cobranças antecipadas", () => {
@@ -75,5 +78,11 @@ describe("combinação de serviços", () => {
     ).toThrowError(
       "O sinal precisa ser maior que zero e não pode superar o preço.",
     );
+  });
+
+  it("converte valores brasileiros para centavos", () => {
+    expect(converterReaisParaCentavos("150,00")).toBe(15_000);
+    expect(converterReaisParaCentavos("49.90")).toBe(4_990);
+    expect(converterReaisParaCentavos("valor inválido")).toBeNull();
   });
 });

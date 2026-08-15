@@ -8,6 +8,8 @@ import { dataLocalParaUtc } from "../../src/modulos/agenda/consultas";
 import {
   calcularPermissoesReserva,
   decidirEstadoReserva,
+  mascararEmail,
+  mascararTelefoneWhatsapp,
 } from "../../src/modulos/agenda/regras";
 
 describe("contratos da agenda", () => {
@@ -67,5 +69,12 @@ describe("contratos da agenda", () => {
     expect(
       calcularPermissoesReserva("AGUARDANDO_CONFIRMACAO", "PROFISSIONAL"),
     ).toMatchObject({ podeConfirmar: true, podeRecusar: true });
+  });
+
+  it("mascara os dados pessoais devolvidos pelo link público", () => {
+    expect(mascararEmail("ana@example.com")).toBe("an***@example.com");
+    expect(mascararTelefoneWhatsapp("11999991234")).toBe(
+      "(11) 9****-1234",
+    );
   });
 });

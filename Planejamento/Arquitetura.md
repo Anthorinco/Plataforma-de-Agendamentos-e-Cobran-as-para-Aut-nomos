@@ -456,6 +456,7 @@ export type ReservaDTO = Readonly<{
     slug: string;
     nomePublico: string;
     telefoneWhatsapp: string;
+    fusoHorario: string;
   }>;
   cliente: ClienteReservaInput;
   servicos: readonly ItemServicoReservaDTO[];
@@ -613,6 +614,7 @@ export type AssinaturaDTO = Readonly<{
   inicioTeste: DataHoraISO;
   fimTeste: DataHoraISO;
   fimPeriodoAtual: DataHoraISO | null;
+  fusoHorario: string;
   receberNovasReservas: boolean;
   somenteLeitura: boolean;
 }>;
