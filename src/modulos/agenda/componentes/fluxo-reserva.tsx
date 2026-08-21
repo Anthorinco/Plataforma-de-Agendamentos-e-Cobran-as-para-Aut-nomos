@@ -1,0 +1,505 @@
+"use client";
+
+import {
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  CalendarDaysIcon,
+  CheckIcon,
+  Clock3Icon,
+  InfoIcon,
+  LoaderCircleIcon,
+} from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
+
+import type { ErroActionDTO, ResultadoAction } from "@/compartilhado/contratos-action";
+import { formatarDinheiro, formatarDuracao, formatarHora } from "@/compartilhado/formatacao";
+import { combinarClasses } from "@/compartilhado/utils";
+import { ErroConteudo, EstadoVazio } from "@/componentes/estado-conteudo";
+import { Alert, AlertDescription, AlertTitle } from "@/componentes/ui/alert";
+import { Button } from "@/componentes/ui/button";
+import { Input } from "@/componentes/ui/input";
+import { Label } from "@/componentes/ui/label";
+import { Skeleton } from "@/componentes/ui/skeleton";
+import { Textarea } from "@/componentes/ui/textarea";
+import {
+  calcularHorariosDisponiveisAction,
+  criarReservaAction,
+} from "@/modulos/agenda/acoes";
+import { obterHojeNoFuso } from "@/modulos/agenda/calendario";
+import type { HorarioDisponivelDTO } from "@/modulos/agenda/contratos";
+import type { ServicoDTO } from "@/modulos/servicos/contratos";
+
+type EtapaReserva = "SERVICOS" | "HORARIO" | "DADOS";
+
+type FluxoReservaProps = Readonly<{
+  perfilSlug: string;
+  fusoHorario: string;
+  servicos: readonly ServicoDTO[];
+}>;
+
+const nomesEtapas: Readonly<Record<EtapaReserva, string>> = {
+  SERVICOS: "1. Escolher Serviços",
+  HORARIO: "2. Data e Horário",
+  DADOS: "3. Seus Dados",
+};
+
+function formatarTelefoneInput(valor: string): string {
+  const digitos = valor.replace(/\D/g, "").slice(0, 11);
+  if (!digitos) return "";
+  if (digitos.length <= 2) return `(${digitos}`;
+  if (digitos.length <= 6) return `(${digitos.slice(0, 2)}) ${digitos.slice(2)}`;
+  if (digitos.length <= 10) {
+    return `(${digitos.slice(0, 2)}) ${digitos.slice(2, 6)}-${digitos.slice(6)}`;
+  }
+  return `(${digitos.slice(0, 2)}) ${digitos.slice(2, 7)}-${digitos.slice(7, 11)}`;
+}
+
+export function FluxoReserva({ perfilSlug, fusoHorario, servicos }: FluxoReservaProps) {
+  const router = useRouter();
+  const [etapa, setEtapa] = useState<EtapaReserva>("SERVICOS");
+  const [servicoIds, setServicoIds] = useState<readonly string[]>([]);
+  const [dataLocal, setDataLocal] = useState("");
+  const [resultadoHorarios, setResultadoHorarios] = useState<ResultadoAction<readonly HorarioDisponivelDTO[]> | null>(null);
+  const [horario, setHorario] = useState<HorarioDisponivelDTO | null>(null);
+  const [telefone, setTelefone] = useState("");
+  const [erroReserva, setErroReserva] = useState<ErroActionDTO | null>(null);
+  const [buscandoHorarios, iniciarBusca] = useTransition();
+  const [criandoReserva, iniciarReserva] = useTransition();
+
+  const hojeMinimo = obterHojeNoFuso(fusoHorario, new Date());
+  const selecionados = servicos.filter((servico) => servicoIds.includes(servico.id));
+  const tipoLocalSelecionado = selecionados[0]?.tipoLocal;
+
+  function alternarServico(servico: ServicoDTO) {
+    setHorario(null);
+    setResultadoHorarios(null);
+    setDataLocal("");
+    setServicoIds((atuais) =>
+      atuais.includes(servico.id)
+        ? atuais.filter((id) => id !== servico.id)
+        : [...atuais, servico.id],
+    );
+  }
+
+  function buscarHorarios(formData: FormData) {
+    const data = String(formData.get("dataLocal") ?? "");
+    setDataLocal(data);
+    setHorario(null);
+    iniciarBusca(async () => {
+      setResultadoHorarios(
+        await calcularHorariosDisponiveisAction({
+          perfilSlug,
+          servicoIds,
+          dataLocal: data,
+        }),
+      );
+    });
+  }
+
+  function criarReserva(formData: FormData) {
+    if (!horario) return;
+    setErroReserva(null);
+    iniciarReserva(async () => {
+      const observacoes = String(formData.get("observacoes") ?? "").trim();
+      const resultado = await criarReservaAction({
+        perfilSlug,
+        servicoIds,
+        inicio: horario.inicio,
+        cliente: {
+          nome: String(formData.get("nome") ?? "").trim(),
+          email: String(formData.get("email") ?? "").trim(),
+          telefoneWhatsapp: telefone.replace(/\D/g, ""),
+        },
+        observacoes: observacoes || null,
+      });
+
+      if (resultado.sucesso) {
+        router.push(`/reserva/${resultado.dados.tokenPublico}`);
+      } else {
+        setErroReserva(resultado.erro);
+      }
+    });
+  }
+
+  if (!servicos.length) {
+    return (
+      <EstadoVazio
+        titulo="Sem serviços disponíveis no momento"
+        descricao="Este profissional ainda não disponibilizou opções para agendamento online."
+      />
+    );
+  }
+
+  return (
+    <section aria-labelledby="titulo-reserva" className="rounded-xl border bg-card shadow-sm">
+      <header className="border-b px-4 py-5 sm:px-6">
+        <h2 id="titulo-reserva" className="font-display text-xl font-semibold">
+          Agendamento Online
+        </h2>
+        <ol className="mt-4 grid grid-cols-3 gap-2" aria-label="Progresso da reserva">
+          {(Object.keys(nomesEtapas) as EtapaReserva[]).map((item) => {
+            const ativa = etapa === item;
+            const concluidas =
+              (etapa === "HORARIO" && item === "SERVICOS") ||
+              (etapa === "DADOS" && item !== "DADOS");
+            return (
+              <li
+                key={item}
+                className={combinarClasses(
+                  "border-t-2 pt-2 text-xs font-medium sm:text-sm transition-colors",
+                  ativa
+                    ? "border-primary text-primary font-bold"
+                    : concluidas
+                      ? "border-primary/60 text-foreground"
+                      : "border-border text-muted-foreground",
+                )}
+                aria-current={ativa ? "step" : undefined}
+              >
+                {nomesEtapas[item]}
+              </li>
+            );
+          })}
+        </ol>
+      </header>
+
+      <div className="p-4 sm:p-6">
+        {/* ETAPA 1: SERVIÇOS */}
+        {etapa === "SERVICOS" ? (
+          <div>
+            <div>
+              <h3 className="font-display text-lg font-semibold">Selecione o serviço que deseja</h3>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Você pode escolher um ou mais atendimentos que combinem com a sua necessidade.
+              </p>
+            </div>
+            <div className="mt-5 grid gap-3">
+              {servicos.map((servico) => {
+                const selecionado = servicoIds.includes(servico.id);
+                const incompativel = Boolean(
+                  tipoLocalSelecionado &&
+                    servico.tipoLocal !== tipoLocalSelecionado &&
+                    !selecionado,
+                );
+                return (
+                  <label
+                    key={servico.id}
+                    className={combinarClasses(
+                      "flex cursor-pointer items-start gap-3 rounded-lg border p-4 transition-all",
+                      selecionado
+                        ? "border-primary bg-primary/5 ring-1 ring-primary"
+                        : "hover:bg-accent/35",
+                      incompativel && "cursor-not-allowed opacity-50 bg-muted/20",
+                    )}
+                  >
+                    <input
+                      type="checkbox"
+                      name="servicoIds"
+                      value={servico.id}
+                      checked={selecionado}
+                      disabled={incompativel}
+                      onChange={() => alternarServico(servico)}
+                      className="mt-1 size-4 rounded accent-primary"
+                    />
+                    <span className="min-w-0 flex-1">
+                      <span className="flex flex-wrap items-start justify-between gap-2">
+                        <span className="font-medium text-foreground">{servico.nome}</span>
+                        <span className="font-semibold text-foreground">
+                          {formatarDinheiro(servico.precoCentavos)}
+                        </span>
+                      </span>
+                      {servico.descricao ? (
+                        <span className="mt-1 block text-sm leading-5 text-muted-foreground">
+                          {servico.descricao}
+                        </span>
+                      ) : null}
+                      <span className="mt-2 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+                        <span className="flex items-center gap-1">
+                          <Clock3Icon className="size-3.5" aria-hidden="true" />
+                          {formatarDuracao(servico.duracaoMinutos)}
+                        </span>
+                        {servico.regraCobranca === "SINAL" && servico.valorSinalCentavos ? (
+                          <span className="rounded bg-primary/10 px-1.5 py-0.5 font-medium text-primary">
+                            Sinal Pix de {formatarDinheiro(servico.valorSinalCentavos)}
+                          </span>
+                        ) : null}
+                      </span>
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+
+            <div className="mt-6 flex items-center justify-between border-t pt-4">
+              <span className="text-sm text-muted-foreground">
+                {servicoIds.length === 0
+                  ? "Selecione ao menos um serviço para prosseguir."
+                  : `${servicoIds.length} serviço(s) selecionado(s)`}
+              </span>
+              <Button
+                type="button"
+                disabled={!servicoIds.length}
+                onClick={() => setEtapa("HORARIO")}
+              >
+                Escolher data e horário
+                <ArrowRightIcon aria-hidden="true" />
+              </Button>
+            </div>
+          </div>
+        ) : null}
+
+        {/* ETAPA 2: DATA E HORÁRIO */}
+        {etapa === "HORARIO" ? (
+          <div>
+            <h3 className="font-display text-lg font-semibold">Escolha o melhor dia e horário</h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Selecione uma data no calendário abaixo para consultar os horários livres em tempo real.
+            </p>
+
+            <form action={buscarHorarios} className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-end">
+              <div className="grid flex-1 gap-2">
+                <Label htmlFor="dataLocal">Dia do atendimento</Label>
+                <Input
+                  id="dataLocal"
+                  name="dataLocal"
+                  type="date"
+                  min={hojeMinimo}
+                  required
+                  defaultValue={dataLocal || hojeMinimo}
+                  className="h-10"
+                />
+              </div>
+              <Button type="submit" variant="default" disabled={buscandoHorarios} className="h-10">
+                <CalendarDaysIcon aria-hidden="true" />
+                {buscandoHorarios ? "Consultando…" : "Ver horários livres"}
+              </Button>
+            </form>
+
+            <div className="mt-6" aria-live="polite" aria-busy={buscandoHorarios}>
+              {buscandoHorarios ? (
+                <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+                  {Array.from({ length: 8 }, (_, indice) => (
+                    <Skeleton key={indice} className="h-11 rounded-lg" />
+                  ))}
+                </div>
+              ) : resultadoHorarios?.sucesso ? (
+                resultadoHorarios.dados.length ? (
+                  <div>
+                    <p className="mb-3 text-xs font-semibold uppercase text-muted-foreground">
+                      Horários disponíveis nesta data ({resultadoHorarios.dados.length}):
+                    </p>
+                    <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+                      {resultadoHorarios.dados.map((item) => (
+                        <Button
+                          key={item.inicio}
+                          type="button"
+                          variant={horario?.inicio === item.inicio ? "default" : "outline"}
+                          aria-pressed={horario?.inicio === item.inicio}
+                          onClick={() => setHorario(item)}
+                          className={combinarClasses(
+                            "h-11 text-base font-semibold",
+                            horario?.inicio === item.inicio
+                              ? "bg-primary text-primary-foreground shadow-sm"
+                              : "hover:border-primary hover:text-primary",
+                          )}
+                        >
+                          {formatarHora(item.inicio, fusoHorario)}
+                        </Button>
+                      ))}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="rounded-lg border border-dashed p-6 text-center">
+                    <p className="font-semibold text-foreground">Nenhum horário livre nesta data</p>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      O profissional não possui vagas disponíveis neste dia. Por favor, escolha outra data acima.
+                    </p>
+                  </div>
+                )
+              ) : resultadoHorarios ? (
+                <ErroConteudo erro={resultadoHorarios.erro} />
+              ) : (
+                <div className="rounded-lg border bg-muted/20 p-4 text-sm text-muted-foreground flex items-center gap-2">
+                  <InfoIcon className="size-4 shrink-0 text-primary" />
+                  Clique no botão &quot;Ver horários livres&quot; para exibir os horários da data escolhida.
+                </div>
+              )}
+            </div>
+
+            <div className="mt-8 flex items-center justify-between border-t pt-4">
+              <Button type="button" variant="ghost" onClick={() => setEtapa("SERVICOS")}>
+                <ArrowLeftIcon aria-hidden="true" />
+                Voltar aos serviços
+              </Button>
+              <Button type="button" disabled={!horario} onClick={() => setEtapa("DADOS")}>
+                Preencher meus dados
+                <ArrowRightIcon aria-hidden="true" />
+              </Button>
+            </div>
+          </div>
+        ) : null}
+
+        {/* ETAPA 3: DADOS DO CLIENTE */}
+        {etapa === "DADOS" && horario ? (
+          <form action={criarReserva}>
+            <h3 className="font-display text-lg font-semibold">Resumo e Seus Dados de Contato</h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Revise o resumo do agendamento e preencha suas informações para receber a confirmação.
+            </p>
+
+            {/* RESUMO DETALHADO E TRANSPARENTE */}
+            <div className="mt-4 rounded-lg border bg-muted/30 p-4 text-sm">
+              <dl className="grid gap-2.5">
+                <div className="flex justify-between gap-4">
+                  <dt className="text-muted-foreground">Serviço(s)</dt>
+                  <dd className="text-right font-medium text-foreground">
+                    {selecionados.map((item) => item.nome).join(" + ")}
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-4">
+                  <dt className="text-muted-foreground">Tempo previsto</dt>
+                  <dd className="font-medium">{formatarDuracao(horario.duracaoTotalMinutos)}</dd>
+                </div>
+                <div className="flex justify-between gap-4">
+                  <dt className="text-muted-foreground">Data e Horário</dt>
+                  <dd className="font-bold text-primary">
+                    {new Intl.DateTimeFormat("pt-BR", {
+                      dateStyle: "full",
+                      timeStyle: "short",
+                      timeZone: fusoHorario,
+                    }).format(new Date(horario.inicio))}
+                  </dd>
+                </div>
+
+                <div className="border-t pt-2.5 flex justify-between gap-4">
+                  <dt className="text-muted-foreground font-medium">Valor Total do Atendimento</dt>
+                  <dd className="font-display text-lg font-bold text-foreground">
+                    {formatarDinheiro(horario.precoTotalCentavos)}
+                  </dd>
+                </div>
+
+                {horario.valorAntecipadoCentavos > 0 ? (
+                  <div className="rounded-md border border-primary/20 bg-primary/10 p-3 mt-1 grid gap-1.5">
+                    <div className="flex justify-between gap-4 font-semibold text-primary">
+                      <dt>Sinal / Entrada para garantir a vaga (Pix):</dt>
+                      <dd>{formatarDinheiro(horario.valorAntecipadoCentavos)}</dd>
+                    </div>
+                    <div className="flex justify-between gap-4 text-xs text-muted-foreground">
+                      <dt>Restante a pagar no dia do atendimento:</dt>
+                      <dd>
+                        {formatarDinheiro(
+                          horario.precoTotalCentavos - horario.valorAntecipadoCentavos,
+                        )}
+                      </dd>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="text-xs text-emerald-600 dark:text-emerald-400 font-medium">
+                    ✓ Pagamento presencial: valor total pago diretamente no dia do atendimento.
+                  </p>
+                )}
+              </dl>
+            </div>
+
+            {/* FORMULÁRIO */}
+            <div className="mt-6 grid gap-4 sm:grid-cols-2">
+              <div className="grid gap-2 sm:col-span-2">
+                <Label htmlFor="nome">Seu Nome Completo</Label>
+                <Input
+                  id="nome"
+                  name="nome"
+                  placeholder="Ex: Carlos Silva"
+                  autoComplete="name"
+                  minLength={2}
+                  maxLength={120}
+                  required
+                />
+              </div>
+
+              <div className="grid gap-2">
+                <Label htmlFor="telefoneWhatsapp">Seu WhatsApp (com DDD)</Label>
+                <Input
+                  id="telefoneWhatsapp"
+                  name="telefoneWhatsapp"
+                  type="tel"
+                  placeholder="(79) 99999-9999"
+                  value={telefone}
+                  onChange={(e) => setTelefone(formatarTelefoneInput(e.target.value))}
+                  required
+                  aria-describedby="ajuda-whatsapp"
+                />
+                <p id="ajuda-whatsapp" className="text-xs text-muted-foreground">
+                  Você receberá o lembrete e a confirmação por este número.
+                </p>
+              </div>
+
+              <div className="grid gap-2">
+                <Label htmlFor="email">Seu E-mail</Label>
+                <Input
+                  id="email"
+                  name="email"
+                  type="email"
+                  placeholder="exemplo@gmail.com"
+                  autoComplete="email"
+                  spellCheck={false}
+                  maxLength={254}
+                  required
+                />
+              </div>
+
+              <div className="grid gap-2 sm:col-span-2">
+                <Label htmlFor="observacoes">Algum recado ou observação? (opcional)</Label>
+                <Textarea
+                  id="observacoes"
+                  name="observacoes"
+                  placeholder="Ex: Primeira vez no local, tenho preferência por atendimento rápido..."
+                  maxLength={1000}
+                  rows={3}
+                />
+              </div>
+            </div>
+
+            {erroReserva ? (
+              <div className="mt-5">
+                <Alert variant="destructive">
+                  <AlertTitle>Não foi possível concluir o agendamento</AlertTitle>
+                  <AlertDescription>
+                    {erroReserva.mensagem}
+                    <p className="mt-1 text-xs opacity-90">
+                      Dica: Se o horário foi ocupado por outro cliente, volte um passo e escolha outro horário disponível.
+                    </p>
+                  </AlertDescription>
+                </Alert>
+              </div>
+            ) : null}
+
+            <div className="mt-6 flex items-center justify-between border-t pt-4">
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => setEtapa("HORARIO")}
+                disabled={criandoReserva}
+              >
+                <ArrowLeftIcon aria-hidden="true" />
+                Trocar horário
+              </Button>
+              <Button type="submit" disabled={criandoReserva} className="font-semibold">
+                {criandoReserva ? (
+                  <>
+                    <LoaderCircleIcon className="animate-spin mr-2" />
+                    Confirmando agendamento…
+                  </>
+                ) : (
+                  <>
+                    Finalizar Agendamento
+                    <CheckIcon aria-hidden="true" />
+                  </>
+                )}
+              </Button>
+            </div>
+          </form>
+        ) : null}
+      </div>
+    </section>
+  );
+}

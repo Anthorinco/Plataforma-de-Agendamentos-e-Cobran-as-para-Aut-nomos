@@ -6,6 +6,10 @@ import {
   gerarHorariosDisponiveis,
   type IntervaloDoDia,
 } from "@/modulos/agenda";
+import {
+  adicionarDiasDataLocal,
+  dataLocalParaUtc,
+} from "@/modulos/agenda/calendario";
 import type {
   HorarioDisponivelDTO,
   ReservaDTO,
@@ -48,38 +52,7 @@ export const inclusaoReservaDTO = {
 } as const;
 
 export { dataLocalDaData } from "@/modulos/agenda/regras";
-
-export function dataLocalParaUtc(
-  dataLocal: string,
-  minutos: number,
-  fusoHorario: string,
-): Date {
-  const [ano, mes, dia] = dataLocal.split("-").map(Number);
-  const hora = Math.floor(minutos / 60);
-  const minuto = minutos % 60;
-  const desejadoComoUtc = Date.UTC(ano, mes - 1, dia, hora, minuto);
-  let estimativa = desejadoComoUtc;
-
-  for (let tentativa = 0; tentativa < 3; tentativa += 1) {
-    const local = obterPartesNoFuso(new Date(estimativa), fusoHorario);
-    const observadoComoUtc = Date.UTC(
-      local.ano,
-      local.mes - 1,
-      local.dia,
-      local.hora,
-      local.minuto,
-    );
-    estimativa += desejadoComoUtc - observadoComoUtc;
-  }
-
-  return new Date(estimativa);
-}
-
-function adicionarDias(dataLocal: string, dias: number): string {
-  const data = new Date(`${dataLocal}T00:00:00.000Z`);
-  data.setUTCDate(data.getUTCDate() + dias);
-  return data.toISOString().slice(0, 10);
-}
+export { dataLocalParaUtc } from "@/modulos/agenda/calendario";
 
 async function carregarServicos(
   banco: BancoAgenda,
@@ -237,7 +210,7 @@ export async function calcularHorariosDisponiveis(
   const diaDaSemana = new Date(`${dataLocal}T00:00:00.000Z`).getUTCDay();
   const inicioDia = dataLocalParaUtc(dataLocal, 0, perfil.fusoHorario);
   const fimDia = dataLocalParaUtc(
-    adicionarDias(dataLocal, 1),
+    adicionarDiasDataLocal(dataLocal, 1),
     0,
     perfil.fusoHorario,
   );

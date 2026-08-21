@@ -1,0 +1,129 @@
+import { AlertTriangleIcon } from "lucide-react";
+import Link from "next/link";
+
+import { CabecalhoPagina } from "@/componentes/painel/cabecalho-pagina";
+import { ErroConteudo } from "@/componentes/estado-conteudo";
+import { Alert, AlertDescription, AlertTitle } from "@/componentes/ui/alert";
+import {
+  listarMeusBloqueiosAgendaAction,
+  listarMinhaAgendaAction,
+  obterMinhaGradeSemanalAction,
+} from "@/modulos/agenda/acoes";
+import { obterIntervaloSemanaNoFuso } from "@/modulos/agenda/calendario";
+import { AgendaProfissional } from "@/modulos/agenda/componentes/agenda-profissional";
+import { obterMinhaAssinaturaAction } from "@/modulos/assinaturas/acoes";
+import { obterMeuPerfilProfissionalAction } from "@/modulos/perfis/acoes";
+
+export const dynamic = "force-dynamic";
+
+export default async function PaginaAgenda() {
+  const perfil = await obterMeuPerfilProfissionalAction();
+
+  if (!perfil.sucesso) {
+    return (
+      <>
+        <CabecalhoPagina titulo="Agenda" descricao="Organize reservas e sua disponibilidade." />
+        <ErroConteudo erro={perfil.erro} />
+      </>
+    );
+  }
+
+  if (!perfil.dados) {
+    return (
+      <>
+        <CabecalhoPagina titulo="Agenda" descricao="Organize reservas e sua disponibilidade." />
+        <Alert>
+          <AlertTriangleIcon />
+          <AlertTitle>Crie seu perfil profissional primeiro</AlertTitle>
+          <AlertDescription>
+            A agenda e a grade semanal são liberadas após o cadastro inicial do perfil.{" "}
+            <Link className="font-semibold underline" href="/painel/perfil">
+              Criar perfil agora
+            </Link>
+          </AlertDescription>
+        </Alert>
+      </>
+    );
+  }
+
+  const intervaloSemana = obterIntervaloSemanaNoFuso(
+    perfil.dados.fusoHorario,
+    new Date(),
+  );
+
+  const [resumo, grade, bloqueios, assinatura] = await Promise.all([
+    listarMinhaAgendaAction({
+      inicio: intervaloSemana.inicio.toISOString(),
+      fim: intervaloSemana.fim.toISOString(),
+      estados: [],
+    }),
+    obterMinhaGradeSemanalAction(),
+    listarMeusBloqueiosAgendaAction({
+      inicio: intervaloSemana.inicio.toISOString(),
+      fim: intervaloSemana.fim.toISOString(),
+    }),
+    obterMinhaAssinaturaAction(),
+  ]);
+
+  if (!resumo.sucesso) {
+    return (
+      <>
+        <CabecalhoPagina titulo="Agenda" descricao="Organize reservas e sua disponibilidade." />
+        <ErroConteudo erro={resumo.erro} />
+      </>
+    );
+  }
+
+  if (!grade.sucesso) {
+    return (
+      <>
+        <CabecalhoPagina titulo="Agenda" descricao="Organize reservas e sua disponibilidade." />
+        <ErroConteudo erro={grade.erro} />
+      </>
+    );
+  }
+
+  if (!bloqueios.sucesso) {
+    return (
+      <>
+        <CabecalhoPagina titulo="Agenda" descricao="Organize reservas e sua disponibilidade." />
+        <ErroConteudo erro={bloqueios.erro} />
+      </>
+    );
+  }
+
+  if (!assinatura.sucesso) {
+    return (
+      <>
+        <CabecalhoPagina titulo="Agenda" descricao="Organize reservas e sua disponibilidade." />
+        <ErroConteudo erro={assinatura.erro} />
+      </>
+    );
+  }
+
+  return (
+    <>
+      <CabecalhoPagina
+        titulo="Agenda"
+        descricao="Veja reservas por semana, responda clientes e controle sua disponibilidade."
+      />
+      {assinatura.dados.somenteLeitura ? (
+        <Alert className="mb-5" variant="destructive">
+          <AlertTriangleIcon />
+          <AlertTitle>Somente leitura</AlertTitle>
+          <AlertDescription>
+            As reservas continuam visíveis, mas alterações estão bloqueadas.
+          </AlertDescription>
+        </Alert>
+      ) : null}
+      <AgendaProfissional
+        resumoInicial={resumo.dados}
+        gradeInicial={grade.dados}
+        bloqueiosIniciais={bloqueios.dados}
+        inicioSemanaLocal={intervaloSemana.inicioLocal}
+        fusoHorario={perfil.dados.fusoHorario}
+        somenteLeitura={assinatura.dados.somenteLeitura}
+      />
+    </>
+  );
+}
