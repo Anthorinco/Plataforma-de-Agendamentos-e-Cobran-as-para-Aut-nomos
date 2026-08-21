@@ -3,6 +3,7 @@ import { useState, useTransition } from "react";
 import { toast } from "sonner";
 
 import type { ErroActionDTO } from "@/compartilhado/contratos-action";
+import { converterErrosPorCampo } from "@/compartilhado/erros-formulario";
 import { formatarDataHora } from "@/compartilhado/formatacao";
 import { Button } from "@/componentes/ui/button";
 import {
@@ -12,6 +13,14 @@ import {
   CardHeader,
   CardTitle,
 } from "@/componentes/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/componentes/ui/dialog";
 import { Input } from "@/componentes/ui/input";
 import { Label } from "@/componentes/ui/label";
 import {
@@ -20,13 +29,6 @@ import {
 } from "@/modulos/agenda/acoes";
 import { dataHoraLocalParaUtc } from "@/modulos/agenda/calendario";
 import type { BloqueioAgendaDTO } from "@/modulos/agenda/contratos";
-
-function mensagemDoCampo(
-  erro: ErroActionDTO | null,
-  campo: string,
-): string | null {
-  return erro?.campos.find((item) => item.campo === campo)?.mensagens[0] ?? null;
-}
 
 type EditorBloqueiosProps = Readonly<{
   bloqueiosIniciais: readonly BloqueioAgendaDTO[];
@@ -46,9 +48,13 @@ export function EditorBloqueios({
     ),
   );
   const [erro, setErro] = useState<ErroActionDTO | null>(null);
+  const [bloqueioParaRemover, setBloqueioParaRemover] = useState<string | null>(
+    null,
+  );
   const [pendente, iniciarTransicao] = useTransition();
-  const erroInicio = mensagemDoCampo(erro, "inicio");
-  const erroFim = mensagemDoCampo(erro, "fim");
+  const errosPorCampo = converterErrosPorCampo(erro);
+  const erroInicio = errosPorCampo.inicio?.[0] ?? null;
+  const erroFim = errosPorCampo.fim?.[0] ?? null;
 
   function criar(evento: React.FormEvent<HTMLFormElement>) {
     evento.preventDefault();
@@ -69,7 +75,10 @@ export function EditorBloqueios({
       setErro({
         codigo: "DADOS_INVALIDOS",
         mensagem: "Informe datas e horários válidos.",
-        campos: [],
+        campos: [
+          { campo: "inicio", mensagens: ["Informe um início válido."] },
+          { campo: "fim", mensagens: ["Informe um fim válido."] },
+        ],
       });
       return;
     }
@@ -77,11 +86,21 @@ export function EditorBloqueios({
     setErro(null);
 
     iniciarTransicao(async () => {
-      const resultado = await criarBloqueioAgendaAction({
-        inicio,
-        fim,
-        motivo: motivoTexto || null,
-      });
+      let resultado;
+      try {
+        resultado = await criarBloqueioAgendaAction({
+          inicio,
+          fim,
+          motivo: motivoTexto || null,
+        });
+      } catch {
+        setErro({
+          codigo: "ERRO_INTERNO",
+          mensagem: "Não foi possível criar o bloqueio. Tente novamente.",
+          campos: [],
+        });
+        return;
+      }
       if (!resultado.sucesso) {
         setErro(resultado.erro);
         return;
@@ -98,11 +117,23 @@ export function EditorBloqueios({
     });
   }
 
-  function remover(id: string) {
-    if (!window.confirm("Remover este bloqueio da agenda?")) return;
+  function remover() {
+    if (!bloqueioParaRemover) return;
     setErro(null);
     iniciarTransicao(async () => {
-      const resultado = await removerBloqueioAgendaAction({ bloqueioId: id });
+      let resultado;
+      try {
+        resultado = await removerBloqueioAgendaAction({
+          bloqueioId: bloqueioParaRemover,
+        });
+      } catch {
+        setErro({
+          codigo: "ERRO_INTERNO",
+          mensagem: "Não foi possível remover o bloqueio. Tente novamente.",
+          campos: [],
+        });
+        return;
+      }
       if (!resultado.sucesso) {
         setErro(resultado.erro);
         return;
@@ -110,12 +141,14 @@ export function EditorBloqueios({
       setBloqueios((atuais) =>
         atuais.filter((item) => item.id !== resultado.dados.bloqueioId),
       );
+      setBloqueioParaRemover(null);
       toast.success("Bloqueio removido.");
     });
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[22rem_1fr]">
+    <>
+      <div className="grid gap-6 lg:grid-cols-[22rem_1fr]">
       <Card>
         <CardHeader>
           <CardTitle>Novo bloqueio</CardTitle>
@@ -195,7 +228,7 @@ export function EditorBloqueios({
             bloqueios.map((bloqueio) => (
               <div
                 key={bloqueio.id}
-                className="flex items-center justify-between gap-3 border-b pb-3"
+                className="flex flex-col items-start justify-between gap-3 border-b pb-3 sm:flex-row sm:items-center"
               >
                 <div>
                   <p className="font-semibold">
@@ -210,16 +243,48 @@ export function EditorBloqueios({
                   variant="ghost"
                   size="icon"
                   disabled={somenteLeitura || pendente}
-                  onClick={() => remover(bloqueio.id)}
+                  onClick={() => setBloqueioParaRemover(bloqueio.id)}
                   aria-label="Remover bloqueio"
                 >
-                  <Trash2Icon />
+                  <Trash2Icon aria-hidden="true" />
                 </Button>
               </div>
             ))
           )}
         </CardContent>
       </Card>
-    </div>
+      </div>
+
+      <Dialog
+        open={Boolean(bloqueioParaRemover)}
+        onOpenChange={(aberto) => {
+          if (!aberto && !pendente) setBloqueioParaRemover(null);
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Remover bloqueio?</DialogTitle>
+            <DialogDescription>
+              O período voltará a participar do cálculo de horários disponíveis.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              disabled={pendente}
+              onClick={() => setBloqueioParaRemover(null)}
+            >
+              Manter bloqueio
+            </Button>
+            <Button variant="destructive" disabled={pendente} onClick={remover}>
+              {pendente ? (
+                <LoaderCircleIcon className="animate-spin" aria-hidden="true" />
+              ) : null}
+              Remover bloqueio
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }

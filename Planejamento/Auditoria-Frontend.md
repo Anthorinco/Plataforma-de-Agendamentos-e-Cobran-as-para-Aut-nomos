@@ -95,12 +95,12 @@ Registro inicial em 21/08/2026. Os hashes são SHA-256 e permitem perceber quand
 | FE-002 | crítica | `/painel/agenda` | abrir reserva confirmada antes do início | concluir/falta aparecem habilitados | comandos derivados do DTO, público, permissões, relógio e somente leitura | Vitest: 21 casos de apresentação | validado |
 | FE-003 | crítica | `/reserva/[token]` | aguardar contagem Pix zerar | DTO e botões ficam antigos | consultar novamente a reserva | Playwright/componente | em correção |
 | FE-004 | alta | reserva e agenda | clicar no WhatsApp e aguardar a Action | popup pode ser bloqueado | abrir janela no clique e preencher após retorno | Playwright | em correção |
-| FE-005 | crítica | painel | simular erro de perfil/assinatura | algumas páginas habilitam alterações ou usam fallback | contexto `ERRO`, `SEM_PERFIL`, `PRONTO`; erro bloqueia | Vitest + componente | aberto |
-| FE-006 | alta | `/profissionais` | trocar filtros enquanto a busca anterior demora | resposta antiga pode vencer | última resposta vence, retry e URL sincronizada | Vitest + Playwright | aberto |
-| FE-007 | alta | `/painel/perfil` | ViaCEP lento ou JSON inválido | resposta atrasada pode sobrescrever endereço | timeout, cancelamento e validação | Vitest | aberto |
-| FE-008 | alta | `/painel/servicos` | alternar um serviço | todos os controles ficam pendentes | pendência por serviço e erros por campo | componente | aberto |
-| FE-009 | alta | `/painel/agenda` | deixar hora vazia ou remover linha | `NaN`/chaves instáveis/erro global | chaves estáveis e erros por linha | componente | aberto |
-| FE-010 | alta | `/painel/agenda` | criar/remover bloqueio fora do fuso local | horário deslocado e `window.confirm` | fuso profissional, lista ordenada e Dialog | componente | em correção |
+| FE-005 | crítica | painel | simular erro de perfil/assinatura | algumas páginas habilitam alterações ou usam fallback | contexto `ERRO`, `SEM_PERFIL`, `PRONTO`; erro bloqueia | Vitest + componente | validado |
+| FE-006 | alta | `/profissionais` | trocar filtros enquanto a busca anterior demora | resposta antiga pode vencer | última resposta vence, retry e URL sincronizada | Vitest + Playwright | em correção — falta validar a URL no navegador |
+| FE-007 | alta | `/painel/perfil` | ViaCEP lento ou JSON inválido | resposta atrasada pode sobrescrever endereço | timeout, cancelamento e validação | Vitest | validado |
+| FE-008 | alta | `/painel/servicos` | alternar um serviço | todos os controles ficam pendentes | pendência por serviço e erros por campo | componente | validado |
+| FE-009 | alta | `/painel/agenda` | deixar hora vazia ou remover linha | `NaN`/chaves instáveis/erro global | chaves estáveis e erros por linha | componente | validado |
+| FE-010 | alta | `/painel/agenda` | criar/remover bloqueio fora do fuso local | horário deslocado e `window.confirm` | fuso profissional, lista ordenada e Dialog | componente | validado |
 | FE-011 | média | painel móvel | abrir em 320 px | seis destinos competem por largura | exatamente cinco destinos principais | Playwright visual | aberto |
 | FE-012 | alta | todas | navegar por teclado e enviar formulário inválido | foco global oculto e erros pouco associados | foco visível, ARIA e foco no primeiro erro | axe + Playwright | aberto |
 | FE-013 | crítica | landing/plano/integrações | ler promessas comerciais | copy afirma automação fora do MVP | cobrança externa/manual e integrações opcionais | E2E de copy | aberto |

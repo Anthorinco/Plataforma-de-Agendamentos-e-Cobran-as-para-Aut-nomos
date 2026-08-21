@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { CabecalhoPagina } from "@/componentes/painel/cabecalho-pagina";
 import { ErroConteudo } from "@/componentes/estado-conteudo";
+import { resolverContextoPainel } from "@/componentes/painel/contexto-painel";
 import { Alert, AlertDescription, AlertTitle } from "@/componentes/ui/alert";
 import {
   listarMeusBloqueiosAgendaAction,
@@ -18,17 +19,18 @@ export const dynamic = "force-dynamic";
 
 export default async function PaginaAgenda() {
   const perfil = await obterMeuPerfilProfissionalAction();
+  const contextoInicial = resolverContextoPainel({ perfil });
 
-  if (!perfil.sucesso) {
+  if (contextoInicial.estado === "ERRO") {
     return (
       <>
         <CabecalhoPagina titulo="Agenda" descricao="Organize reservas e sua disponibilidade." />
-        <ErroConteudo erro={perfil.erro} />
+        <ErroConteudo erro={contextoInicial.erro} />
       </>
     );
   }
 
-  if (!perfil.dados) {
+  if (contextoInicial.estado === "SEM_PERFIL") {
     return (
       <>
         <CabecalhoPagina titulo="Agenda" descricao="Organize reservas e sua disponibilidade." />
@@ -47,7 +49,7 @@ export default async function PaginaAgenda() {
   }
 
   const intervaloSemana = obterIntervaloSemanaNoFuso(
-    perfil.dados.fusoHorario,
+    contextoInicial.perfil.fusoHorario,
     new Date(),
   );
 
@@ -101,13 +103,18 @@ export default async function PaginaAgenda() {
     );
   }
 
+  const contexto = resolverContextoPainel({ perfil, assinatura });
+  if (contexto.estado !== "PRONTO") {
+    return null;
+  }
+
   return (
     <>
       <CabecalhoPagina
         titulo="Agenda"
         descricao="Veja reservas por semana, responda clientes e controle sua disponibilidade."
       />
-      {assinatura.dados.somenteLeitura ? (
+      {contexto.somenteLeitura ? (
         <Alert className="mb-5" variant="destructive">
           <AlertTriangleIcon />
           <AlertTitle>Somente leitura</AlertTitle>
@@ -121,8 +128,8 @@ export default async function PaginaAgenda() {
         gradeInicial={grade.dados}
         bloqueiosIniciais={bloqueios.dados}
         inicioSemanaLocal={intervaloSemana.inicioLocal}
-        fusoHorario={perfil.dados.fusoHorario}
-        somenteLeitura={assinatura.dados.somenteLeitura}
+        fusoHorario={contexto.perfil.fusoHorario}
+        somenteLeitura={contexto.somenteLeitura}
       />
     </>
   );

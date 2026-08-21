@@ -1,0 +1,73 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  criarEstadoInicialReserva,
+  reduzirFluxoReserva,
+} from "@/modulos/agenda/fluxo-reserva";
+import type { HorarioDisponivelDTO } from "@/modulos/agenda/contratos";
+
+const horario: HorarioDisponivelDTO = {
+  inicio: "2026-08-21T13:00:00.000Z",
+  fim: "2026-08-21T14:00:00.000Z",
+  duracaoTotalMinutos: 60,
+  precoTotalCentavos: 5_000,
+  valorAntecipadoCentavos: 1_000,
+};
+
+describe("etapas da reserva pública", () => {
+  it("não avança sem serviço ou horário selecionado", () => {
+    const inicial = criarEstadoInicialReserva();
+    expect(reduzirFluxoReserva(inicial, { tipo: "AVANCAR_HORARIO" })).toBe(inicial);
+
+    const comServico = reduzirFluxoReserva(inicial, {
+      tipo: "ALTERNAR_SERVICO",
+      servicoId: "servico-1",
+    });
+    const etapaHorario = reduzirFluxoReserva(comServico, {
+      tipo: "AVANCAR_HORARIO",
+    });
+
+    expect(etapaHorario.etapa).toBe("HORARIO");
+    expect(reduzirFluxoReserva(etapaHorario, { tipo: "AVANCAR_DADOS" })).toBe(
+      etapaHorario,
+    );
+  });
+
+  it("só cria a etapa de dados depois de escolher um horário", () => {
+    const comServico = reduzirFluxoReserva(criarEstadoInicialReserva(), {
+      tipo: "ALTERNAR_SERVICO",
+      servicoId: "servico-1",
+    });
+    const etapaHorario = reduzirFluxoReserva(comServico, {
+      tipo: "AVANCAR_HORARIO",
+    });
+    const comHorario = reduzirFluxoReserva(etapaHorario, {
+      tipo: "SELECIONAR_HORARIO",
+      horario,
+    });
+    const etapaDados = reduzirFluxoReserva(comHorario, {
+      tipo: "AVANCAR_DADOS",
+    });
+
+    expect(etapaDados).toMatchObject({
+      etapa: "DADOS",
+      servicoIds: ["servico-1"],
+      horario,
+    });
+  });
+
+  it("voltar aos serviços descarta data e horário impossíveis", () => {
+    const estado = {
+      etapa: "HORARIO" as const,
+      servicoIds: ["servico-1"],
+      dataLocal: "2026-08-21",
+      resultadoHorarios: { sucesso: true as const, dados: [horario] },
+      horario,
+    };
+
+    expect(reduzirFluxoReserva(estado, { tipo: "VOLTAR_SERVICOS" })).toEqual({
+      etapa: "SERVICOS",
+      servicoIds: ["servico-1"],
+    });
+  });
+});

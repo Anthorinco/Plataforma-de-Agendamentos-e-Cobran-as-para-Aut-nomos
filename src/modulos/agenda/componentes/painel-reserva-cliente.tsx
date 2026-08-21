@@ -16,6 +16,7 @@ import { toast } from "sonner";
 
 import type { ErroActionDTO, ResultadoAction } from "@/compartilhado/contratos-action";
 import { formatarDataHora, formatarDinheiro } from "@/compartilhado/formatacao";
+import { criarControleUltimaResposta } from "@/compartilhado/ultima-resposta";
 import { combinarClasses } from "@/compartilhado/utils";
 import { Alert, AlertDescription, AlertTitle } from "@/componentes/ui/alert";
 import { Button } from "@/componentes/ui/button";
@@ -110,6 +111,7 @@ function DialogoAlteracao({ reserva, tipo, aoAtualizar }: DialogoAlteracaoProps)
   const [horarios, setHorarios] = useState<ResultadoAction<readonly HorarioDisponivelDTO[]> | null>(null);
   const [novoInicio, setNovoInicio] = useState<string | null>(null);
   const [erro, setErro] = useState<ErroActionDTO | null>(null);
+  const [controleUltimaResposta] = useState(criarControleUltimaResposta);
   const [pendente, iniciarTransicao] = useTransition();
   const remarcacao = tipo === "REMARCACAO";
 
@@ -117,14 +119,14 @@ function DialogoAlteracao({ reserva, tipo, aoAtualizar }: DialogoAlteracaoProps)
     const data = String(formData.get("dataLocal") ?? "");
     setDataLocal(data);
     setNovoInicio(null);
+    const aplicarSeAtual = controleUltimaResposta.iniciar();
     iniciarTransicao(async () => {
-      setHorarios(
-        await calcularHorariosDisponiveisAction({
+      const resultado = await calcularHorariosDisponiveisAction({
           perfilSlug: reserva.profissional.slug,
           servicoIds: reserva.servicos.map((servico) => servico.servicoId),
           dataLocal: data,
-        }),
-      );
+        });
+      aplicarSeAtual(() => setHorarios(resultado));
     });
   }
 

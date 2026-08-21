@@ -10,10 +10,11 @@ import {
   LoaderCircleIcon,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useReducer, useState, useTransition } from "react";
 
-import type { ErroActionDTO, ResultadoAction } from "@/compartilhado/contratos-action";
+import type { ErroActionDTO } from "@/compartilhado/contratos-action";
 import { formatarDinheiro, formatarDuracao, formatarHora } from "@/compartilhado/formatacao";
+import { criarControleUltimaResposta } from "@/compartilhado/ultima-resposta";
 import { combinarClasses } from "@/compartilhado/utils";
 import { ErroConteudo, EstadoVazio } from "@/componentes/estado-conteudo";
 import { Alert, AlertDescription, AlertTitle } from "@/componentes/ui/alert";
@@ -27,7 +28,10 @@ import {
   criarReservaAction,
 } from "@/modulos/agenda/acoes";
 import { obterHojeNoFuso } from "@/modulos/agenda/calendario";
-import type { HorarioDisponivelDTO } from "@/modulos/agenda/contratos";
+import {
+  criarEstadoInicialReserva,
+  reduzirFluxoReserva,
+} from "@/modulos/agenda/fluxo-reserva";
 import type { ServicoDTO } from "@/modulos/servicos/contratos";
 
 type EtapaReserva = "SERVICOS" | "HORARIO" | "DADOS";
@@ -57,55 +61,73 @@ function formatarTelefoneInput(valor: string): string {
 
 export function FluxoReserva({ perfilSlug, fusoHorario, servicos }: FluxoReservaProps) {
   const router = useRouter();
-  const [etapa, setEtapa] = useState<EtapaReserva>("SERVICOS");
-  const [servicoIds, setServicoIds] = useState<readonly string[]>([]);
-  const [dataLocal, setDataLocal] = useState("");
-  const [resultadoHorarios, setResultadoHorarios] = useState<ResultadoAction<readonly HorarioDisponivelDTO[]> | null>(null);
-  const [horario, setHorario] = useState<HorarioDisponivelDTO | null>(null);
+  const [estadoFluxo, despachar] = useReducer(
+    reduzirFluxoReserva,
+    undefined,
+    criarEstadoInicialReserva,
+  );
+  const [controleUltimaResposta] = useState(criarControleUltimaResposta);
   const [telefone, setTelefone] = useState("");
   const [erroReserva, setErroReserva] = useState<ErroActionDTO | null>(null);
   const [buscandoHorarios, iniciarBusca] = useTransition();
   const [criandoReserva, iniciarReserva] = useTransition();
 
+  const etapa = estadoFluxo.etapa;
+  const servicoIds = estadoFluxo.servicoIds;
+  const dataLocal = estadoFluxo.etapa === "SERVICOS" ? "" : estadoFluxo.dataLocal;
+  const resultadoHorarios =
+    estadoFluxo.etapa === "SERVICOS" ? null : estadoFluxo.resultadoHorarios;
+  const horario = estadoFluxo.etapa === "SERVICOS" ? null : estadoFluxo.horario;
   const hojeMinimo = obterHojeNoFuso(fusoHorario, new Date());
   const selecionados = servicos.filter((servico) => servicoIds.includes(servico.id));
   const tipoLocalSelecionado = selecionados[0]?.tipoLocal;
 
   function alternarServico(servico: ServicoDTO) {
-    setHorario(null);
-    setResultadoHorarios(null);
-    setDataLocal("");
-    setServicoIds((atuais) =>
-      atuais.includes(servico.id)
-        ? atuais.filter((id) => id !== servico.id)
-        : [...atuais, servico.id],
-    );
+    despachar({ tipo: "ALTERNAR_SERVICO", servicoId: servico.id });
   }
 
   function buscarHorarios(formData: FormData) {
     const data = String(formData.get("dataLocal") ?? "");
-    setDataLocal(data);
-    setHorario(null);
+    despachar({ tipo: "BUSCAR_HORARIOS", dataLocal: data });
+    const aplicarSeAtual = controleUltimaResposta.iniciar();
     iniciarBusca(async () => {
-      setResultadoHorarios(
-        await calcularHorariosDisponiveisAction({
+      let resultado;
+      try {
+        resultado = await calcularHorariosDisponiveisAction({
           perfilSlug,
           servicoIds,
           dataLocal: data,
+        });
+      } catch {
+        resultado = {
+          sucesso: false as const,
+          erro: {
+            codigo: "ERRO_INTERNO" as const,
+            mensagem: "Não foi possível consultar os horários. Tente novamente.",
+            campos: [],
+          },
+        };
+      }
+      aplicarSeAtual(() =>
+        despachar({
+          tipo: "RECEBER_HORARIOS",
+          dataLocal: data,
+          resultado,
         }),
       );
     });
   }
 
   function criarReserva(formData: FormData) {
-    if (!horario) return;
+    if (estadoFluxo.etapa !== "DADOS") return;
+    const horarioSelecionado = estadoFluxo.horario;
     setErroReserva(null);
     iniciarReserva(async () => {
       const observacoes = String(formData.get("observacoes") ?? "").trim();
       const resultado = await criarReservaAction({
         perfilSlug,
         servicoIds,
-        inicio: horario.inicio,
+        inicio: horarioSelecionado.inicio,
         cliente: {
           nome: String(formData.get("nome") ?? "").trim(),
           email: String(formData.get("email") ?? "").trim(),
@@ -239,7 +261,7 @@ export function FluxoReserva({ perfilSlug, fusoHorario, servicos }: FluxoReserva
               <Button
                 type="button"
                 disabled={!servicoIds.length}
-                onClick={() => setEtapa("HORARIO")}
+                onClick={() => despachar({ tipo: "AVANCAR_HORARIO" })}
               >
                 Escolher data e horário
                 <ArrowRightIcon aria-hidden="true" />
@@ -295,7 +317,9 @@ export function FluxoReserva({ perfilSlug, fusoHorario, servicos }: FluxoReserva
                           type="button"
                           variant={horario?.inicio === item.inicio ? "default" : "outline"}
                           aria-pressed={horario?.inicio === item.inicio}
-                          onClick={() => setHorario(item)}
+                          onClick={() =>
+                            despachar({ tipo: "SELECIONAR_HORARIO", horario: item })
+                          }
                           className={combinarClasses(
                             "h-11 text-base font-semibold",
                             horario?.inicio === item.inicio
@@ -327,11 +351,19 @@ export function FluxoReserva({ perfilSlug, fusoHorario, servicos }: FluxoReserva
             </div>
 
             <div className="mt-8 flex items-center justify-between border-t pt-4">
-              <Button type="button" variant="ghost" onClick={() => setEtapa("SERVICOS")}>
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => despachar({ tipo: "VOLTAR_SERVICOS" })}
+              >
                 <ArrowLeftIcon aria-hidden="true" />
                 Voltar aos serviços
               </Button>
-              <Button type="button" disabled={!horario} onClick={() => setEtapa("DADOS")}>
+              <Button
+                type="button"
+                disabled={!horario}
+                onClick={() => despachar({ tipo: "AVANCAR_DADOS" })}
+              >
                 Preencher meus dados
                 <ArrowRightIcon aria-hidden="true" />
               </Button>
@@ -477,7 +509,7 @@ export function FluxoReserva({ perfilSlug, fusoHorario, servicos }: FluxoReserva
               <Button
                 type="button"
                 variant="ghost"
-                onClick={() => setEtapa("HORARIO")}
+                onClick={() => despachar({ tipo: "VOLTAR_HORARIO" })}
                 disabled={criandoReserva}
               >
                 <ArrowLeftIcon aria-hidden="true" />
