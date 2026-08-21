@@ -14,9 +14,13 @@ src/gerado/prisma/
 
 # Variáveis locais e segredos
 .env
+.keys
 .env.*
 !.env.example
 
 # Editores e sistema operacional
 .DS_Store
 *.log
+
+# clerk configuration (can include secrets)
+/.clerk/
