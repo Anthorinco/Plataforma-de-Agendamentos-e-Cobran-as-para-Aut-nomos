@@ -2,9 +2,9 @@
 
 import * as React from "react"
 import { XIcon } from "lucide-react"
-import { Dialog as SheetPrimitive } from "radix-ui"
+import * as SheetPrimitive from "radix-ui/dialog"
 
-import { cn } from "@/compartilhado/utils"
+import { combinarClasses as cn } from "@/compartilhado/utils"
 
 function Sheet({ ...props }: React.ComponentProps<typeof SheetPrimitive.Root>) {
   return <SheetPrimitive.Root data-slot="sheet" {...props} />

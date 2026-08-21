@@ -155,7 +155,7 @@ describe("estados iniciais dos módulos visuais", () => {
     expect(html).toContain(rotulo);
   });
 
-  it("exibe preços em centavos sem prometer cobrança ou WhatsApp automáticos", () => {
+  it("exibe o preço mensal em centavos sem prometer automações", () => {
     const html = renderToStaticMarkup(
       createElement(PainelAssinatura, {
         assinatura: criarAssinatura("INATIVA"),
@@ -163,7 +163,9 @@ describe("estados iniciais dos módulos visuais", () => {
     );
 
     expect(html).toContain("R$\u00a039,90");
-    expect(html).toContain('aria-pressed="true"');
+    expect(html).toContain("Plano mensal");
+    expect(html).not.toContain("Trimestral");
+    expect(html).not.toContain("Anual");
     expect(html).toContain("conferência do profissional");
     expect(html).not.toContain("Cobrança automática");
     expect(html).not.toContain("Bot oficial");

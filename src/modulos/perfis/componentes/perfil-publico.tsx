@@ -4,18 +4,8 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/componentes/ui/avatar";
 import { Badge } from "@/componentes/ui/badge";
 import { DenunciarAvaliacao } from "@/modulos/avaliacoes/componentes/denunciar-avaliacao";
 import type { AvaliacaoDTO } from "@/modulos/avaliacoes/contratos";
-import {
-  CATEGORIAS_PADRAO,
-  type PerfilPublicoDTO,
-} from "@/modulos/perfis/contratos";
-
-function obterRotuloCategoria(cat: string): string {
-  const padrao = CATEGORIAS_PADRAO.find(
-    (c) => c.id.toUpperCase() === cat.toUpperCase(),
-  );
-  if (padrao) return padrao.rotulo;
-  return cat.charAt(0).toUpperCase() + cat.slice(1);
-}
+import { obterRotuloCategoriaProfissional } from "@/modulos/perfis/categorias";
+import type { PerfilPublicoDTO } from "@/modulos/perfis/contratos";
 
 function iniciais(nome: string) {
   return nome
@@ -41,7 +31,9 @@ export function ResumoPerfilPublico({ perfil, avaliacoes, turnstileSiteKey }: Re
           <AvatarFallback className="text-lg">{iniciais(perfil.nomePublico)}</AvatarFallback>
         </Avatar>
         <div className="min-w-0">
-          <Badge variant="secondary">{obterRotuloCategoria(perfil.categoria)}</Badge>
+          <Badge variant="secondary">
+            {obterRotuloCategoriaProfissional(perfil.categoria)}
+          </Badge>
           <h1 className="mt-2 truncate font-display text-2xl font-semibold tracking-tight sm:text-3xl">
             {perfil.nomePublico}
           </h1>

@@ -2,9 +2,9 @@
 
 import * as React from "react"
 import { CheckIcon, ChevronRightIcon, CircleIcon } from "lucide-react"
-import { DropdownMenu as DropdownMenuPrimitive } from "radix-ui"
+import * as DropdownMenuPrimitive from "radix-ui/dropdown-menu"
 
-import { cn } from "@/compartilhado/utils"
+import { combinarClasses as cn } from "@/compartilhado/utils"
 
 function DropdownMenu({
   ...props

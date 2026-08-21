@@ -2,9 +2,9 @@
 
 import * as React from "react"
 import { cva, type VariantProps } from "class-variance-authority"
-import { Tabs as TabsPrimitive } from "radix-ui"
+import * as TabsPrimitive from "radix-ui/tabs"
 
-import { cn } from "@/compartilhado/utils"
+import { combinarClasses as cn } from "@/compartilhado/utils"
 
 function Tabs({
   className,

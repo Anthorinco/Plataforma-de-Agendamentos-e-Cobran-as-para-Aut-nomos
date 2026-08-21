@@ -203,7 +203,7 @@ export default function PaginaInicial() {
                   key={etapa.passo}
                   className="relative flex flex-col rounded-2xl border bg-card p-6 shadow-xs"
                 >
-                  <span className="font-display text-3xl font-extrabold text-primary/40 mb-3">
+                  <span className="mb-3 font-display text-3xl font-extrabold text-primary/70">
                     {etapa.passo}
                   </span>
                   <h3 className="font-display text-base font-bold text-foreground">

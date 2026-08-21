@@ -2,9 +2,9 @@
 
 import * as React from "react"
 import { XIcon } from "lucide-react"
-import { Dialog as DialogPrimitive } from "radix-ui"
+import * as DialogPrimitive from "radix-ui/dialog"
 
-import { cn } from "@/compartilhado/utils"
+import { combinarClasses as cn } from "@/compartilhado/utils"
 import { Button } from "@/componentes/ui/button"
 
 function Dialog({

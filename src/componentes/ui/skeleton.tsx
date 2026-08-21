@@ -1,4 +1,4 @@
-import { cn } from "@/compartilhado/utils"
+import { combinarClasses as cn } from "@/compartilhado/utils"
 
 function Skeleton({ className, ...props }: React.ComponentProps<"div">) {
   return (

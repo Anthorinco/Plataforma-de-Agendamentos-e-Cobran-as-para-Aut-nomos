@@ -33,7 +33,11 @@ import { Label } from "@/componentes/ui/label";
 import { Textarea } from "@/componentes/ui/textarea";
 import { salvarPerfilProfissionalAction } from "@/modulos/perfis/acoes";
 import {
-  CATEGORIAS_PADRAO,
+  OPCOES_CATEGORIA_PROFISSIONAL,
+  ehCategoriaProfissional,
+} from "@/modulos/perfis/categorias";
+import {
+  type CategoriaProfissional,
   type PendenciaPerfil,
   type PerfilProfissionalDTO,
   type SalvarPerfilProfissionalInput,
@@ -144,19 +148,12 @@ export function FormularioPerfil({
   const [slug, setSlug] = useState(perfil?.slug ?? "");
   const [slugCustomizado, setSlugCustomizado] = useState(Boolean(perfil?.slug));
 
-  const categoriaPadraoExiste = CATEGORIAS_PADRAO.some(
-    (c) => c.id === perfil?.categoria,
-  );
-  const [categoriaSelecionada, setCategoriaSelecionada] = useState<string>(
-    perfil?.categoria
-      ? categoriaPadraoExiste
+  const [categoriaSelecionada, setCategoriaSelecionada] =
+    useState<CategoriaProfissional>(
+      perfil && ehCategoriaProfissional(perfil.categoria)
         ? perfil.categoria
-        : "OUTRO"
-      : "TATUAGEM",
-  );
-  const [categoriaPersonalizada, setCategoriaPersonalizada] = useState<string>(
-    perfil?.categoria && !categoriaPadraoExiste ? perfil.categoria : "",
-  );
+        : "TATUAGEM",
+    );
 
   const [telefoneWhatsapp, setTelefoneWhatsapp] = useState(() =>
     formatarTelefone(perfil?.telefoneWhatsapp ?? ""),
@@ -307,23 +304,10 @@ export function FormularioPerfil({
       return;
     }
 
-    const categoriaFinal =
-      categoriaSelecionada === "OUTRO"
-        ? categoriaPersonalizada.trim()
-        : categoriaSelecionada;
-
-    if (!categoriaFinal) {
-      definirErroCampo(
-        "categoria",
-        "Selecione ou digite sua profissão ou área de atuação.",
-      );
-      return;
-    }
-
     const input: SalvarPerfilProfissionalInput = {
       slug,
       nomePublico: nomePublico.trim(),
-      categoria: categoriaFinal,
+      categoria: categoriaSelecionada,
       biografia: String(form.get("biografia") ?? "").trim() || null,
       telefoneWhatsapp: digitosWhatsapp,
       instagram: String(form.get("instagram") ?? "").trim() || null,
@@ -430,55 +414,29 @@ export function FormularioPerfil({
               <Campo
                 id="categoria"
                 rotulo="Profissão / Área de Atuação"
-                ajuda="Selecione sua profissão ou escolha 'Outro' para digitar uma nova."
+                ajuda="Selecione uma das áreas atendidas nesta versão."
                 erro={errosPorCampo.categoria?.[0]}
               >
                 <select
                   id="categoria"
                   name="categoriaSelect"
                   value={categoriaSelecionada}
-                  onChange={(e) => setCategoriaSelecionada(e.target.value)}
+                  onChange={(evento) => {
+                    if (ehCategoriaProfissional(evento.target.value)) {
+                      setCategoriaSelecionada(evento.target.value);
+                    }
+                  }}
                   className="h-9 w-full rounded-md border bg-background px-3 text-sm text-foreground focus-visible:ring-2 focus-visible:ring-ring"
                   aria-invalid={Boolean(errosPorCampo.categoria)}
                   aria-describedby={`categoria-ajuda${errosPorCampo.categoria ? " categoria-erro" : ""}`}
                 >
-                  <optgroup label="Profissões Populares">
-                    {CATEGORIAS_PADRAO.map((cat) => (
-                      <option key={cat.id} value={cat.id}>
-                        {cat.rotulo}
-                      </option>
-                    ))}
-                  </optgroup>
-                  <optgroup label="Personalizado">
-                    <option value="OUTRO">Outro (escreva o nome da sua profissão…)</option>
-                  </optgroup>
+                  {OPCOES_CATEGORIA_PROFISSIONAL.map((categoria) => (
+                    <option key={categoria.id} value={categoria.id}>
+                      {categoria.rotulo}
+                    </option>
+                  ))}
                 </select>
               </Campo>
-
-              {categoriaSelecionada === "OUTRO" ? (
-                <div className="rounded-lg border border-primary/40 bg-primary/5 p-3.5 shadow-sm animate-in fade-in slide-in-from-top-2 duration-200">
-                  <Label
-                    htmlFor="categoriaPersonalizada"
-                    className="text-xs font-semibold text-foreground flex items-center justify-between"
-                  >
-                    <span>Nome da sua profissão <span className="text-rose-500">*</span></span>
-                    <span className="text-[11px] font-normal text-muted-foreground">Ex.: Body Piercing ou Nutricionista…</span>
-                  </Label>
-                  <Input
-                    id="categoriaPersonalizada"
-                    name="categoriaPersonalizada"
-                    value={categoriaPersonalizada}
-                    onChange={(e) => setCategoriaPersonalizada(e.target.value)}
-                    placeholder="Digite sua profissão (ex: Designer de Sobrancelhas)"
-                    className="mt-1.5 bg-background text-sm"
-                    maxLength={60}
-                    required
-                  />
-                  <p className="mt-1.5 text-[11px] text-muted-foreground">
-                    💡 Esta nova profissão será gravada no seu perfil e aparecerá automaticamente nos filtros de busca do site.
-                  </p>
-                </div>
-              ) : null}
             </div>
 
             <Campo

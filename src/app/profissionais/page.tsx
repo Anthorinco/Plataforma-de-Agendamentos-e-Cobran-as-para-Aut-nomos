@@ -1,10 +1,8 @@
 import type { Metadata } from "next";
 
 import { CabecalhoPublico } from "@/componentes/cabecalho-publico";
-import {
-  buscarDiretorioAction,
-  obterCategoriasDiretorioAction,
-} from "@/modulos/perfis/acoes";
+import { buscarDiretorioAction } from "@/modulos/perfis/acoes";
+import { ehCategoriaProfissional } from "@/modulos/perfis/categorias";
 import {
   DiretorioProfissionais,
   type FiltrosIniciaisDiretorio,
@@ -31,29 +29,25 @@ export default async function PaginaProfissionais({
 }: PaginaProfissionaisProps) {
   const parametros = await searchParams;
   const paginaInformada = Number.parseInt(primeiroValor(parametros.pagina), 10);
+  const categoriaInformada = primeiroValor(parametros.categoria);
   const filtrosIniciais: FiltrosIniciaisDiretorio = {
     busca: primeiroValor(parametros.busca),
     cidade: primeiroValor(parametros.cidade),
-    categoria: primeiroValor(parametros.categoria) || null,
+    categoria: ehCategoriaProfissional(categoriaInformada)
+      ? categoriaInformada
+      : null,
     pagina:
       Number.isInteger(paginaInformada) && paginaInformada > 0
         ? paginaInformada
         : 1,
   };
 
-  const [resultado, categoriasResultado] = await Promise.all([
-    buscarDiretorioAction({
-      categoria: filtrosIniciais.categoria,
-      cidade: filtrosIniciais.cidade || null,
-      busca: filtrosIniciais.busca || null,
-      paginacao: { pagina: filtrosIniciais.pagina, itensPorPagina: 12 },
-    }),
-    obterCategoriasDiretorioAction(),
-  ]);
-
-  const categoriasDisponiveis = categoriasResultado.sucesso
-    ? categoriasResultado.dados
-    : undefined;
+  const resultado = await buscarDiretorioAction({
+    categoria: filtrosIniciais.categoria,
+    cidade: filtrosIniciais.cidade || null,
+    busca: filtrosIniciais.busca || null,
+    paginacao: { pagina: filtrosIniciais.pagina, itensPorPagina: 12 },
+  });
 
   return (
     <div className="min-h-[100dvh]">
@@ -72,7 +66,6 @@ export default async function PaginaProfissionais({
         </div>
         <DiretorioProfissionais
           resultadoInicial={resultado}
-          categoriasDisponiveis={categoriasDisponiveis}
           filtrosIniciais={filtrosIniciais}
         />
       </main>

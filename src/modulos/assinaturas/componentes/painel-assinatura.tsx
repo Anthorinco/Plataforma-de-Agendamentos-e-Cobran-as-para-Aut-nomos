@@ -14,7 +14,6 @@ import {
 import { useState, useTransition } from "react";
 
 import { formatarDataHora, formatarDinheiro } from "@/compartilhado/formatacao";
-import { combinarClasses } from "@/compartilhado/utils";
 import { Alert, AlertDescription, AlertTitle } from "@/componentes/ui/alert";
 import { Badge } from "@/componentes/ui/badge";
 import { Button } from "@/componentes/ui/button";
@@ -32,8 +31,6 @@ import {
 import type {
   AssinaturaDTO,
   EstadoAssinatura,
-  PlanoAssinaturaDetalhes,
-  PeriodicidadePlano,
 } from "@/modulos/assinaturas/contratos";
 
 const estados: Readonly<
@@ -82,44 +79,11 @@ const estados: Readonly<
   },
 };
 
-const planos = [
-  {
-    periodicidade: "MENSAL",
-    nome: "Mensal",
-    precoCentavos: 3_990,
-    descricaoPreco: "por mês",
-  },
-  {
-    periodicidade: "TRIMESTRAL",
-    nome: "Trimestral",
-    precoCentavos: 10_990,
-    descricaoPreco: "a cada 3 meses",
-    descontoDescricao: "Economize cerca de 8%",
-  },
-  {
-    periodicidade: "ANUAL",
-    nome: "Anual",
-    precoCentavos: 39_900,
-    descricaoPreco: "por ano, à vista",
-    descontoDescricao: "Equivale a cerca de 2 meses grátis",
-    popular: true,
-  },
-] satisfies readonly PlanoAssinaturaDetalhes[];
-
-const mesesPorPlano: Readonly<Record<PeriodicidadePlano, number>> = {
-  MENSAL: 1,
-  TRIMESTRAL: 3,
-  ANUAL: 12,
-};
-
-function formatarEquivalenteMensal(plano: PlanoAssinaturaDetalhes): string {
-  const equivalente = Math.round(
-    plano.precoCentavos / mesesPorPlano[plano.periodicidade],
-  );
-  return plano.periodicidade === "MENSAL"
-    ? `${formatarDinheiro(equivalente)} por mês`
-    : `Equivale a ${formatarDinheiro(equivalente)} por mês`;
-}
+const planoMensal = {
+  nome: "Mensal",
+  precoCentavos: 3_990,
+  descricaoPreco: "por mês",
+} as const;
 
 const beneficiosInclusos = [
   "Página de agendamentos online 24/7 com link exclusivo na bio",
@@ -134,8 +98,6 @@ const beneficiosInclusos = [
 export function PainelAssinatura({
   assinatura,
 }: Readonly<{ assinatura: AssinaturaDTO }>) {
-  const [periodicidadeSelecionada, setPeriodicidadeSelecionada] =
-    useState<PeriodicidadePlano>("ANUAL");
   const [pendente, iniciarTransicao] = useTransition();
   const [erro, setErro] = useState<string | null>(null);
   const estado = estados[assinatura.estado];
@@ -148,7 +110,6 @@ export function PainelAssinatura({
         const resultado =
           tipo === "CHECKOUT"
             ? await iniciarCheckoutAssinaturaAction({
-                periodicidade: periodicidadeSelecionada,
                 urlSucesso: `${origem}/painel/assinatura?resultado=sucesso`,
                 urlCancelamento: `${origem}/painel/assinatura?resultado=cancelado`,
               })
@@ -165,10 +126,6 @@ export function PainelAssinatura({
       }
     });
   }
-
-  const planoEscolhido =
-    planos.find((plano) => plano.periodicidade === periodicidadeSelecionada) ??
-    planos[0];
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
@@ -217,7 +174,7 @@ export function PainelAssinatura({
                 <AlertTitle>Painel em modo somente leitura</AlertTitle>
                 <AlertDescription>
                   Seus dados continuam salvos, mas para voltar a receber novos
-                  agendamentos escolha um dos planos abaixo.
+                  agendamentos, assine o plano mensal abaixo.
                 </AlertDescription>
               </Alert>
             ) : null}
@@ -232,80 +189,38 @@ export function PainelAssinatura({
           </CardContent>
         </Card>
 
-        {/* SELETOR DE PERIODICIDADE DE PLANO */}
+        {/* PLANO COMERCIAL DISPONÍVEL */}
         <Card className="shadow-sm">
           <CardHeader>
-            <CardTitle className="text-lg">
-              Escolha a periodicidade do seu plano
-            </CardTitle>
+            <CardTitle className="text-lg">Plano mensal</CardTitle>
             <CardDescription>
-              Todos os planos incluem 100% dos recursos do sistema sem nenhuma
-              taxa oculta.
+              Uma opção simples, com todos os recursos do sistema e sem taxa
+              oculta.
             </CardDescription>
           </CardHeader>
 
           <CardContent className="space-y-6">
-            {/* CARDS DE ESCOLHA */}
-            <div className="grid gap-3 sm:grid-cols-3">
-              {planos.map((plano) => {
-                const selecionado = periodicidadeSelecionada === plano.periodicidade;
-                return (
-                  <button
-                    key={plano.periodicidade}
-                    type="button"
-                    aria-pressed={selecionado}
-                    onClick={() => setPeriodicidadeSelecionada(plano.periodicidade)}
-                    className={combinarClasses(
-                      "relative flex min-h-32 flex-col justify-between rounded-xl border p-4 text-left transition-[color,background-color,border-color,box-shadow]",
-                      selecionado
-                        ? "border-primary bg-primary/5 ring-2 ring-primary shadow-sm"
-                        : "hover:border-primary/50 hover:bg-accent/30",
-                    )}
-                  >
-                    {plano.descontoDescricao ? (
-                      <span
-                        className={combinarClasses(
-                          "absolute -top-2.5 right-3 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider",
-                          plano.popular
-                            ? "bg-primary text-primary-foreground shadow-sm"
-                            : "bg-emerald-600 text-white",
-                        )}
-                      >
-                        {plano.descontoDescricao}
-                      </span>
-                    ) : null}
-
-                    <div>
-                      <div className="flex items-center justify-between">
-                        <span className="font-semibold text-sm text-foreground">
-                          {plano.nome}
-                        </span>
-                        {selecionado ? (
-                          <CheckCircle2Icon className="size-4 text-primary" aria-hidden="true" />
-                        ) : (
-                          <span className="size-4 rounded-full border border-muted-foreground/30" aria-hidden="true" />
-                        )}
-                      </div>
-                      <p className="mt-3 font-display text-2xl font-bold text-foreground">
-                        {formatarDinheiro(plano.precoCentavos)}
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        {plano.descricaoPreco}
-                      </p>
-                    </div>
-
-                    <p className="mt-3 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
-                      {formatarEquivalenteMensal(plano)}
-                    </p>
-                  </button>
-                );
-              })}
+            <div className="flex min-h-32 max-w-sm flex-col justify-between rounded-xl border border-primary bg-primary/5 p-4 shadow-sm">
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-sm font-semibold text-foreground">
+                  {planoMensal.nome}
+                </span>
+                <Badge variant="secondary">Plano disponível</Badge>
+              </div>
+              <div>
+                <p className="mt-3 font-display text-2xl font-bold text-foreground">
+                  {formatarDinheiro(planoMensal.precoCentavos)}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {planoMensal.descricaoPreco}
+                </p>
+              </div>
             </div>
 
             {/* LISTA DE BENEFÍCIOS */}
             <div className="rounded-xl border bg-muted/20 p-4">
               <p className="font-semibold text-xs uppercase tracking-wider text-muted-foreground mb-3">
-                Incluído no plano {planoEscolhido.nome}:
+                Incluído no plano {planoMensal.nome}:
               </p>
               <ul className="grid gap-2 text-xs sm:grid-cols-2">
                 {beneficiosInclusos.map((beneficio) => (
@@ -334,8 +249,8 @@ export function PainelAssinatura({
                   <CreditCardIcon aria-hidden="true" />
                 )}
                 {assinatura.estado === "ATIVA"
-                  ? `Mudar para plano ${planoEscolhido.nome}`
-                  : `Assinar plano ${planoEscolhido.nome} (${formatarDinheiro(planoEscolhido.precoCentavos)})`}
+                  ? "Abrir checkout mensal"
+                  : `Assinar plano ${planoMensal.nome} (${formatarDinheiro(planoMensal.precoCentavos)})`}
               </Button>
 
               <Button

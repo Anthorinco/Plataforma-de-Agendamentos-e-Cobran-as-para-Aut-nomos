@@ -21,10 +21,13 @@ import { Label } from "@/componentes/ui/label";
 import { Skeleton } from "@/componentes/ui/skeleton";
 import { buscarDiretorioAction } from "@/modulos/perfis/acoes";
 import {
-  CATEGORIAS_PADRAO,
+  OPCOES_CATEGORIA_PROFISSIONAL,
+  ehCategoriaProfissional,
+  obterRotuloCategoriaProfissional,
+} from "@/modulos/perfis/categorias";
+import {
   type BuscarDiretorioInput,
   type CategoriaProfissional,
-  type ItemCategoriaDTO,
   type PaginaPerfisDiretorioDTO,
   type PerfilDiretorioDTO,
 } from "@/modulos/perfis/contratos";
@@ -35,14 +38,6 @@ export type FiltrosIniciaisDiretorio = Readonly<{
   categoria: CategoriaProfissional | null;
   pagina: number;
 }>;
-
-function formatarRotuloCategoria(categoria: string): string {
-  const padrao = CATEGORIAS_PADRAO.find(
-    (item) => item.id.toUpperCase() === categoria.toUpperCase(),
-  );
-  if (padrao) return padrao.rotulo;
-  return categoria.charAt(0).toUpperCase() + categoria.slice(1);
-}
 
 function obterIniciais(nome: string) {
   return nome
@@ -94,7 +89,7 @@ function CartaoProfissional({
             {perfil.nomePublico}
           </h2>
           <Badge variant="secondary" className="text-xs">
-            {formatarRotuloCategoria(perfil.categoria)}
+            {obterRotuloCategoriaProfissional(perfil.categoria)}
           </Badge>
         </div>
         <p className="mt-1 flex items-center gap-1 text-sm text-muted-foreground">
@@ -130,11 +125,9 @@ function CartaoProfissional({
 export function DiretorioProfissionais({
   resultadoInicial,
   filtrosIniciais,
-  categoriasDisponiveis = CATEGORIAS_PADRAO,
 }: Readonly<{
   resultadoInicial: ResultadoAction<PaginaPerfisDiretorioDTO>;
   filtrosIniciais: FiltrosIniciaisDiretorio;
-  categoriasDisponiveis?: readonly ItemCategoriaDTO[];
 }>) {
   const [resultado, setResultado] = useState(resultadoInicial);
   const [busca, setBusca] = useState(filtrosIniciais.busca);
@@ -227,13 +220,16 @@ export function DiretorioProfissionais({
               id="categoria-diretorio"
               name="categoria"
               value={categoria ?? ""}
-              onChange={(evento) =>
-                alterarCategoria(evento.target.value || null)
-              }
+              onChange={(evento) => {
+                const valor = evento.target.value;
+                alterarCategoria(
+                  ehCategoriaProfissional(valor) ? valor : null,
+                );
+              }}
               className="min-h-11 w-full rounded-md border border-input bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <option value="">Todas as categorias</option>
-              {categoriasDisponiveis.map((item) => (
+              {OPCOES_CATEGORIA_PROFISSIONAL.map((item) => (
                 <option key={item.id} value={item.id}>
                   {item.rotulo}
                 </option>
