@@ -1,0 +1,79 @@
+"use client";
+
+import { Show, UserButton } from "@clerk/nextjs";
+import { MenuIcon } from "lucide-react";
+import Link from "next/link";
+
+import { BotaoTema } from "@/componentes/botao-tema";
+import { Marca } from "@/componentes/marca";
+import { Button } from "@/componentes/ui/button";
+import {
+  Sheet,
+  SheetClose,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/componentes/ui/sheet";
+
+const links = [{ href: "/profissionais", rotulo: "Profissionais" }] as const;
+
+export function CabecalhoPublico() {
+  return (
+    <header className="sticky top-0 z-30 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/85">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+        <Marca />
+
+        <nav className="hidden items-center gap-1 md:flex" aria-label="Principal">
+          {links.map((link) => (
+            <Button key={link.href} asChild variant="ghost">
+              <Link href={link.href}>{link.rotulo}</Link>
+            </Button>
+          ))}
+          <BotaoTema />
+          <Show when="signed-out">
+            <Button asChild variant="ghost"><Link href="/entrar">Entrar</Link></Button>
+            <Button asChild><Link href="/cadastro">Criar perfil</Link></Button>
+          </Show>
+          <Show when="signed-in">
+            <Button asChild><Link href="/painel">Abrir painel</Link></Button>
+            <UserButton />
+          </Show>
+        </nav>
+
+        <div className="flex items-center gap-1 md:hidden">
+          <BotaoTema />
+          <Sheet>
+            <SheetTrigger asChild>
+              <Button variant="ghost" size="icon" aria-label="Abrir menu">
+                <MenuIcon aria-hidden="true" />
+              </Button>
+            </SheetTrigger>
+            <SheetContent className="w-[min(22rem,88vw)]">
+              <SheetHeader>
+                <SheetTitle>Menu</SheetTitle>
+              </SheetHeader>
+              <nav className="grid gap-1 px-4" aria-label="Menu móvel">
+                {links.map((link) => (
+                  <SheetClose asChild key={link.href}>
+                    <Button asChild variant="ghost" className="justify-start">
+                      <Link href={link.href}>{link.rotulo}</Link>
+                    </Button>
+                  </SheetClose>
+                ))}
+                <Show when="signed-out">
+                  <SheetClose asChild><Button asChild variant="ghost" className="justify-start"><Link href="/entrar">Entrar</Link></Button></SheetClose>
+                  <SheetClose asChild><Button asChild className="mt-2"><Link href="/cadastro">Criar perfil</Link></Button></SheetClose>
+                </Show>
+                <Show when="signed-in">
+                  <SheetClose asChild><Button asChild className="mt-2"><Link href="/painel">Abrir painel</Link></Button></SheetClose>
+                  <div className="mt-3 px-3"><UserButton showName /></div>
+                </Show>
+              </nav>
+            </SheetContent>
+          </Sheet>
+        </div>
+      </div>
+    </header>
+  );
+}

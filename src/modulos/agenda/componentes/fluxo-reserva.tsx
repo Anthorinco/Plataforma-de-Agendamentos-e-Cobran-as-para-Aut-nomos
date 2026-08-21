@@ -13,6 +13,7 @@ import { useRouter } from "next/navigation";
 import { useReducer, useState, useTransition } from "react";
 
 import type { ErroActionDTO } from "@/compartilhado/contratos-action";
+import { converterErrosPorCampo } from "@/compartilhado/erros-formulario";
 import { formatarDinheiro, formatarDuracao, formatarHora } from "@/compartilhado/formatacao";
 import { criarControleUltimaResposta } from "@/compartilhado/ultima-resposta";
 import { combinarClasses } from "@/compartilhado/utils";
@@ -71,6 +72,7 @@ export function FluxoReserva({ perfilSlug, fusoHorario, servicos }: FluxoReserva
   const [erroReserva, setErroReserva] = useState<ErroActionDTO | null>(null);
   const [buscandoHorarios, iniciarBusca] = useTransition();
   const [criandoReserva, iniciarReserva] = useTransition();
+  const errosPorCampo = converterErrosPorCampo(erroReserva);
 
   const etapa = estadoFluxo.etapa;
   const servicoIds = estadoFluxo.servicoIds;
@@ -124,22 +126,39 @@ export function FluxoReserva({ perfilSlug, fusoHorario, servicos }: FluxoReserva
     setErroReserva(null);
     iniciarReserva(async () => {
       const observacoes = String(formData.get("observacoes") ?? "").trim();
-      const resultado = await criarReservaAction({
-        perfilSlug,
-        servicoIds,
-        inicio: horarioSelecionado.inicio,
-        cliente: {
-          nome: String(formData.get("nome") ?? "").trim(),
-          email: String(formData.get("email") ?? "").trim(),
-          telefoneWhatsapp: telefone.replace(/\D/g, ""),
-        },
-        observacoes: observacoes || null,
-      });
+      let resultado;
+      try {
+        resultado = await criarReservaAction({
+          perfilSlug,
+          servicoIds,
+          inicio: horarioSelecionado.inicio,
+          cliente: {
+            nome: String(formData.get("nome") ?? "").trim(),
+            email: String(formData.get("email") ?? "").trim(),
+            telefoneWhatsapp: telefone.replace(/\D/g, ""),
+          },
+          observacoes: observacoes || null,
+        });
+      } catch {
+        setErroReserva({
+          codigo: "ERRO_INTERNO",
+          mensagem: "Não foi possível solicitar a reserva. Tente novamente.",
+          campos: [],
+        });
+        return;
+      }
 
       if (resultado.sucesso) {
         router.push(`/reserva/${resultado.dados.tokenPublico}`);
       } else {
         setErroReserva(resultado.erro);
+        const primeiroCampo = resultado.erro.campos[0]?.campo;
+        const id = primeiroCampo === "cliente" ? "nome" : primeiroCampo;
+        if (id) {
+          window.requestAnimationFrame(() =>
+            document.getElementById(id)?.focus(),
+          );
+        }
       }
     });
   }
@@ -157,7 +176,7 @@ export function FluxoReserva({ perfilSlug, fusoHorario, servicos }: FluxoReserva
     <section aria-labelledby="titulo-reserva" className="rounded-xl border bg-card shadow-sm">
       <header className="border-b px-4 py-5 sm:px-6">
         <h2 id="titulo-reserva" className="font-display text-xl font-semibold">
-          Agendamento Online
+          Agendamento online
         </h2>
         <ol className="mt-4 grid grid-cols-3 gap-2" aria-label="Progresso da reserva">
           {(Object.keys(nomesEtapas) as EtapaReserva[]).map((item) => {
@@ -207,7 +226,7 @@ export function FluxoReserva({ perfilSlug, fusoHorario, servicos }: FluxoReserva
                   <label
                     key={servico.id}
                     className={combinarClasses(
-                      "flex cursor-pointer items-start gap-3 rounded-lg border p-4 transition-all",
+                      "flex cursor-pointer items-start gap-3 rounded-lg border p-4 transition-[color,background-color,border-color,box-shadow,opacity]",
                       selecionado
                         ? "border-primary bg-primary/5 ring-1 ring-primary"
                         : "hover:bg-accent/35",
@@ -344,7 +363,7 @@ export function FluxoReserva({ perfilSlug, fusoHorario, servicos }: FluxoReserva
                 <ErroConteudo erro={resultadoHorarios.erro} />
               ) : (
                 <div className="rounded-lg border bg-muted/20 p-4 text-sm text-muted-foreground flex items-center gap-2">
-                  <InfoIcon className="size-4 shrink-0 text-primary" />
+                  <InfoIcon className="size-4 shrink-0 text-primary" aria-hidden="true" />
                   Clique no botão &quot;Ver horários livres&quot; para exibir os horários da data escolhida.
                 </div>
               )}
@@ -436,15 +455,17 @@ export function FluxoReserva({ perfilSlug, fusoHorario, servicos }: FluxoReserva
             {/* FORMULÁRIO */}
             <div className="mt-6 grid gap-4 sm:grid-cols-2">
               <div className="grid gap-2 sm:col-span-2">
-                <Label htmlFor="nome">Seu Nome Completo</Label>
+                <Label htmlFor="nome">Seu nome completo</Label>
                 <Input
                   id="nome"
                   name="nome"
-                  placeholder="Ex: Carlos Silva"
+                  placeholder="Ex.: Carlos Silva…"
                   autoComplete="name"
                   minLength={2}
                   maxLength={120}
                   required
+                  aria-invalid={Boolean(errosPorCampo.cliente)}
+                  aria-describedby={errosPorCampo.cliente ? "erro-cliente" : undefined}
                 />
               </div>
 
@@ -457,16 +478,18 @@ export function FluxoReserva({ perfilSlug, fusoHorario, servicos }: FluxoReserva
                   placeholder="(79) 99999-9999"
                   value={telefone}
                   onChange={(e) => setTelefone(formatarTelefoneInput(e.target.value))}
+                  autoComplete="tel"
                   required
-                  aria-describedby="ajuda-whatsapp"
+                  aria-invalid={Boolean(errosPorCampo.cliente)}
+                  aria-describedby={`ajuda-whatsapp${errosPorCampo.cliente ? " erro-cliente" : ""}`}
                 />
                 <p id="ajuda-whatsapp" className="text-xs text-muted-foreground">
-                  Você receberá o lembrete e a confirmação por este número.
+                  O profissional poderá entrar em contato por este número.
                 </p>
               </div>
 
               <div className="grid gap-2">
-                <Label htmlFor="email">Seu E-mail</Label>
+                <Label htmlFor="email">Seu e-mail</Label>
                 <Input
                   id="email"
                   name="email"
@@ -476,6 +499,8 @@ export function FluxoReserva({ perfilSlug, fusoHorario, servicos }: FluxoReserva
                   spellCheck={false}
                   maxLength={254}
                   required
+                  aria-invalid={Boolean(errosPorCampo.cliente)}
+                  aria-describedby={errosPorCampo.cliente ? "erro-cliente" : undefined}
                 />
               </div>
 
@@ -484,16 +509,28 @@ export function FluxoReserva({ perfilSlug, fusoHorario, servicos }: FluxoReserva
                 <Textarea
                   id="observacoes"
                   name="observacoes"
-                  placeholder="Ex: Primeira vez no local, tenho preferência por atendimento rápido..."
+                  placeholder="Ex.: É a primeira vez que vou ao local…"
                   maxLength={1000}
                   rows={3}
+                  aria-invalid={Boolean(errosPorCampo.observacoes)}
+                  aria-describedby={errosPorCampo.observacoes ? "erro-observacoes" : undefined}
                 />
+                {errosPorCampo.observacoes?.[0] ? (
+                  <p id="erro-observacoes" className="text-xs text-destructive">
+                    {errosPorCampo.observacoes[0]}
+                  </p>
+                ) : null}
               </div>
+              {errosPorCampo.cliente?.[0] ? (
+                <p id="erro-cliente" className="text-xs text-destructive sm:col-span-2">
+                  {errosPorCampo.cliente[0]}
+                </p>
+              ) : null}
             </div>
 
             {erroReserva ? (
               <div className="mt-5">
-                <Alert variant="destructive">
+                <Alert variant="destructive" aria-live="polite">
                   <AlertTitle>Não foi possível concluir o agendamento</AlertTitle>
                   <AlertDescription>
                     {erroReserva.mensagem}
@@ -518,7 +555,7 @@ export function FluxoReserva({ perfilSlug, fusoHorario, servicos }: FluxoReserva
               <Button type="submit" disabled={criandoReserva} className="font-semibold">
                 {criandoReserva ? (
                   <>
-                    <LoaderCircleIcon className="animate-spin mr-2" />
+                    <LoaderCircleIcon className="mr-2 animate-spin" aria-hidden="true" />
                     Confirmando agendamento…
                   </>
                 ) : (

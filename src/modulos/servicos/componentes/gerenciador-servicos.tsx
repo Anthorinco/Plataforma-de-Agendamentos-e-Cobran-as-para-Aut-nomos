@@ -129,7 +129,7 @@ export function GerenciadorServicos({
           disabled={somenteLeitura}
           onClick={() => abrirFormulario(null)}
         >
-          <PlusIcon /> Novo serviço
+          <PlusIcon aria-hidden="true" /> Novo serviço
         </Button>
       </div>
 
@@ -169,21 +169,21 @@ export function GerenciadorServicos({
                   {formatarDinheiro(servico.precoCentavos)}
                 </p>
                 <p className="flex items-center gap-2 text-muted-foreground">
-                  <Clock3Icon className="size-4 shrink-0" />
+                  <Clock3Icon className="size-4 shrink-0" aria-hidden="true" />
                   {formatarDuracao(servico.duracaoMinutos)}
                   {servico.intervaloAposMinutos > 0
                     ? ` (+ ${formatarDuracao(servico.intervaloAposMinutos)} de pausa)`
                     : ""}
                 </p>
                 <p className="flex items-center gap-2 text-muted-foreground">
-                  <WalletCardsIcon className="size-4 shrink-0" />
+                  <WalletCardsIcon className="size-4 shrink-0" aria-hidden="true" />
                   {cobranca[servico.regraCobranca]}
                   {servico.regraCobranca === "SINAL" && servico.valorSinalCentavos
                     ? ` (${formatarDinheiro(servico.valorSinalCentavos)})`
                     : ""}
                 </p>
                 <p className="flex items-center gap-2 text-muted-foreground">
-                  <MapPinIcon className="size-4 shrink-0" />
+                  <MapPinIcon className="size-4 shrink-0" aria-hidden="true" />
                   {local[servico.tipoLocal]}
                 </p>
               </CardContent>
@@ -195,7 +195,7 @@ export function GerenciadorServicos({
                   disabled={somenteLeitura}
                   onClick={() => abrirFormulario(servico)}
                 >
-                  <PencilIcon /> Editar
+                  <PencilIcon aria-hidden="true" /> Editar
                 </Button>
                 <div className="flex items-center gap-2">
                   <Label htmlFor={`ativo-${servico.id}`} className="text-xs font-medium cursor-pointer">
@@ -400,12 +400,12 @@ function FormularioServico({
         <Input
           id="nome"
           name="nome"
-          placeholder="Ex: Corte Degradê, Tatuagem Flash, Consultoria..."
+          placeholder="Ex.: Corte degradê ou consultoria…"
           defaultValue={servico?.nome ?? ""}
           required
           maxLength={120}
           aria-invalid={Boolean(errosPorCampo.nome)}
-          aria-describedby="nome-ajuda nome-erro"
+          aria-describedby={`nome-ajuda${errosPorCampo.nome ? " nome-erro" : ""}`}
         />
         <p id="nome-ajuda" className="text-xs text-muted-foreground">
           Esse é o nome que seu cliente verá ao escolher o atendimento.
@@ -422,11 +422,18 @@ function FormularioServico({
         <Textarea
           id="descricao"
           name="descricao"
-          placeholder="Ex: Inclui lavagem, finalização e hidratação rápida..."
+          placeholder="Ex.: Inclui lavagem e finalização…"
           defaultValue={servico?.descricao ?? ""}
           maxLength={1000}
           rows={3}
+          aria-invalid={Boolean(errosPorCampo.descricao)}
+          aria-describedby={errosPorCampo.descricao ? "descricao-erro" : undefined}
         />
+        {errosPorCampo.descricao?.[0] ? (
+          <p id="descricao-erro" className="text-xs text-destructive">
+            {errosPorCampo.descricao[0]}
+          </p>
+        ) : null}
       </div>
 
       <div className="grid gap-4 sm:grid-cols-3">
@@ -463,19 +470,25 @@ function FormularioServico({
             name="regraCobranca"
             value={regra}
             onChange={(e) => setRegra(e.target.value as RegraCobranca)}
-            className="h-10 rounded-md border bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+            className="h-10 rounded-md border bg-background px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring"
             aria-invalid={Boolean(errosPorCampo.regraCobranca)}
+            aria-describedby={`regraCobranca-ajuda${errosPorCampo.regraCobranca ? " regraCobranca-erro" : ""}`}
           >
             <option value="PRESENCIAL">1. Pagamento presencial (no local)</option>
             <option value="SINAL">2. Sinal antecipado via Pix (garante a vaga)</option>
             <option value="INTEGRAL_ANTECIPADO">3. 100% antecipado no agendamento</option>
           </select>
-          <p className="text-xs text-muted-foreground flex items-center gap-1">
-            <HelpCircleIcon className="size-3.5 shrink-0 text-muted-foreground" />
+          <p id="regraCobranca-ajuda" className="flex items-center gap-1 text-xs text-muted-foreground">
+            <HelpCircleIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
             {regra === "PRESENCIAL" && "O cliente paga o valor total no dia do atendimento."}
             {regra === "SINAL" && "O cliente transfere uma entrada por Pix para confirmar e o restante no dia."}
             {regra === "INTEGRAL_ANTECIPADO" && "O cliente paga o valor total antecipadamente."}
           </p>
+          {errosPorCampo.regraCobranca?.[0] ? (
+            <p id="regraCobranca-erro" className="text-xs text-destructive">
+              {errosPorCampo.regraCobranca[0]}
+            </p>
+          ) : null}
         </div>
 
         <div className="grid gap-2">
@@ -484,15 +497,22 @@ function FormularioServico({
             id="tipoLocal"
             name="tipoLocal"
             defaultValue={servico?.tipoLocal ?? "ENDERECO_FIXO"}
-            className="h-10 rounded-md border bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+            className="h-10 rounded-md border bg-background px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring"
+            aria-invalid={Boolean(errosPorCampo.tipoLocal)}
+            aria-describedby={`tipoLocal-ajuda${errosPorCampo.tipoLocal ? " tipoLocal-erro" : ""}`}
           >
             <option value="ENDERECO_FIXO">No meu endereço fixo (salão / estúdio)</option>
             <option value="DOMICILIO_CLIENTE">A domicílio (vou até a casa do cliente)</option>
             <option value="LOCAL_COMBINADO">Local a combinar com o cliente</option>
           </select>
-          <p className="text-xs text-muted-foreground">
+          <p id="tipoLocal-ajuda" className="text-xs text-muted-foreground">
             Ajuda o cliente a saber se precisa se deslocar até você.
           </p>
+          {errosPorCampo.tipoLocal?.[0] ? (
+            <p id="tipoLocal-erro" className="text-xs text-destructive">
+              {errosPorCampo.tipoLocal[0]}
+            </p>
+          ) : null}
         </div>
       </div>
 
@@ -509,14 +529,14 @@ function FormularioServico({
       ) : null}
 
       {erro ? (
-        <div className="rounded-md border border-destructive/50 bg-destructive/10 p-3 text-sm text-destructive font-medium">
+        <div role="alert" aria-live="polite" className="rounded-md border border-destructive/50 bg-destructive/10 p-3 text-sm font-medium text-destructive">
           {erro.mensagem}
         </div>
       ) : null}
 
       <DialogFooter className="mt-2">
         <Button type="submit" disabled={pendente}>
-          {pendente ? <LoaderCircleIcon className="animate-spin" /> : null}
+          {pendente ? <LoaderCircleIcon className="animate-spin" aria-hidden="true" /> : null}
           {servico ? "Salvar alterações" : "Criar serviço"}
         </Button>
       </DialogFooter>
@@ -553,7 +573,7 @@ function CampoNumero({
         step={step}
         required
         aria-invalid={Boolean(erro)}
-        aria-describedby={`${id}-ajuda ${id}-erro`}
+        aria-describedby={`${id}-ajuda${erro ? ` ${id}-erro` : ""}`}
       />
       {ajuda ? (
         <p id={`${id}-ajuda`} className="text-xs text-muted-foreground">
@@ -599,7 +619,7 @@ function CampoDinheiro({
         }
         required
         aria-invalid={Boolean(erro)}
-        aria-describedby={`${id}-ajuda ${id}-erro`}
+        aria-describedby={`${id}-ajuda${erro ? ` ${id}-erro` : ""}`}
       />
       <p id={`${id}-ajuda`} className="text-xs text-muted-foreground">
         {ajuda || "Digite o valor em reais (ex: 50,00 ou 100)."}

@@ -56,6 +56,13 @@ export function EditorBloqueios({
   const erroInicio = errosPorCampo.inicio?.[0] ?? null;
   const erroFim = errosPorCampo.fim?.[0] ?? null;
 
+  function focarPrimeiroErro(erroAction: ErroActionDTO) {
+    const campo = erroAction.campos[0]?.campo;
+    if (!campo) return;
+    const id = campo === "fim" ? "fim-bloqueio" : "inicio-bloqueio";
+    window.requestAnimationFrame(() => document.getElementById(id)?.focus());
+  }
+
   function criar(evento: React.FormEvent<HTMLFormElement>) {
     evento.preventDefault();
     const formularioElemento = evento.currentTarget;
@@ -72,14 +79,31 @@ export function EditorBloqueios({
         fusoHorario,
       ).toISOString();
     } catch {
-      setErro({
+      const erroDatas: ErroActionDTO = {
         codigo: "DADOS_INVALIDOS",
         mensagem: "Informe datas e horários válidos.",
         campos: [
           { campo: "inicio", mensagens: ["Informe um início válido."] },
           { campo: "fim", mensagens: ["Informe um fim válido."] },
         ],
-      });
+      };
+      setErro(erroDatas);
+      focarPrimeiroErro(erroDatas);
+      return;
+    }
+    if (new Date(inicio).getTime() >= new Date(fim).getTime()) {
+      const erroPeriodo: ErroActionDTO = {
+        codigo: "DADOS_INVALIDOS",
+        mensagem: "O fim do bloqueio deve ser depois do início.",
+        campos: [
+          {
+            campo: "fim",
+            mensagens: ["Escolha um horário posterior ao início."],
+          },
+        ],
+      };
+      setErro(erroPeriodo);
+      focarPrimeiroErro(erroPeriodo);
       return;
     }
     const motivoTexto = String(formulario.get("motivo") ?? "").trim();
@@ -103,6 +127,7 @@ export function EditorBloqueios({
       }
       if (!resultado.sucesso) {
         setErro(resultado.erro);
+        focarPrimeiroErro(resultado.erro);
         return;
       }
       setBloqueios((atuais) =>
@@ -149,7 +174,7 @@ export function EditorBloqueios({
   return (
     <>
       <div className="grid gap-6 lg:grid-cols-[22rem_1fr]">
-      <Card>
+        <Card>
         <CardHeader>
           <CardTitle>Novo bloqueio</CardTitle>
           <CardDescription>Feche um período específico da agenda.</CardDescription>
@@ -206,16 +231,16 @@ export function EditorBloqueios({
             ) : null}
             <Button type="submit" disabled={pendente || somenteLeitura}>
               {pendente ? (
-                <LoaderCircleIcon className="animate-spin" />
+                <LoaderCircleIcon className="animate-spin" aria-hidden="true" />
               ) : (
-                <CalendarOffIcon />
+                <CalendarOffIcon aria-hidden="true" />
               )}
               Bloquear período
             </Button>
           </form>
         </CardContent>
-      </Card>
-      <Card>
+        </Card>
+        <Card>
         <CardHeader>
           <CardTitle>Períodos bloqueados</CardTitle>
         </CardHeader>
@@ -252,7 +277,7 @@ export function EditorBloqueios({
             ))
           )}
         </CardContent>
-      </Card>
+        </Card>
       </div>
 
       <Dialog

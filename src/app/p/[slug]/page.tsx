@@ -1,0 +1,65 @@
+import type { Metadata } from "next";
+
+import { CabecalhoPublico } from "@/componentes/cabecalho-publico";
+import { ErroConteudo } from "@/componentes/estado-conteudo";
+import { listarAvaliacoesPublicasAction } from "@/modulos/avaliacoes/acoes";
+import { FluxoReserva } from "@/modulos/agenda/componentes/fluxo-reserva";
+import { obterPerfilPublicoAction } from "@/modulos/perfis/acoes";
+import { ResumoPerfilPublico } from "@/modulos/perfis/componentes/perfil-publico";
+import { listarServicosPublicosAction } from "@/modulos/servicos/acoes";
+
+export const dynamic = "force-dynamic";
+
+type PaginaPerfilProps = Readonly<{
+  params: Promise<{ slug: string }>;
+}>;
+
+export async function generateMetadata({ params }: PaginaPerfilProps): Promise<Metadata> {
+  const { slug } = await params;
+  return { title: slug };
+}
+
+export default async function PaginaPerfil({ params }: PaginaPerfilProps) {
+  const { slug } = await params;
+  const [perfil, servicos, avaliacoes] = await Promise.all([
+    obterPerfilPublicoAction({ slug }),
+    listarServicosPublicosAction({ perfilSlug: slug }),
+    listarAvaliacoesPublicasAction({
+      perfilSlug: slug,
+      paginacao: { pagina: 1, itensPorPagina: 3 },
+    }),
+  ]);
+
+  if (!perfil.sucesso) {
+    return (
+      <div className="min-h-[100dvh]">
+        <CabecalhoPublico />
+        <main id="conteudo-principal" className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
+          <ErroConteudo erro={perfil.erro} />
+        </main>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-[100dvh]">
+      <CabecalhoPublico />
+      <main id="conteudo-principal" className="mx-auto grid max-w-7xl gap-10 px-4 py-10 sm:px-6 lg:grid-cols-[minmax(0,0.75fr)_minmax(32rem,1.25fr)] lg:px-8 lg:py-14">
+        <ResumoPerfilPublico
+          perfil={perfil.dados}
+          avaliacoes={avaliacoes.sucesso ? avaliacoes.dados.itens : []}
+          turnstileSiteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || null}
+        />
+        {servicos.sucesso ? (
+          <FluxoReserva
+            perfilSlug={perfil.dados.slug}
+            fusoHorario={perfil.dados.fusoHorario}
+            servicos={servicos.dados}
+          />
+        ) : (
+          <ErroConteudo erro={servicos.erro} />
+        )}
+      </main>
+    </div>
+  );
+}

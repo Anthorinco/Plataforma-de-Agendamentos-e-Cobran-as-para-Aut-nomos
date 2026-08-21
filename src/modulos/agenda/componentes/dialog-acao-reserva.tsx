@@ -44,7 +44,7 @@ export function DialogAcaoReserva({
 
   const { reserva, tipo } = acao;
   const pedeMotivo = tipo === "RECUSAR";
-  const pedePagamento = tipo === "CONCLUIDA" || tipo === "NAO_COMPARECEU";
+  const pedePagamento = tipo === "CONCLUIDA";
   const pagamentoAntecipadoInformado = Boolean(
     reserva.pagamentoInformadoEm || reserva.pagamentoConfirmadoEm,
   );
@@ -63,21 +63,21 @@ export function DialogAcaoReserva({
       variante: "default",
     },
     RECUSAR: {
-      titulo: "Recusar Agendamento",
+      titulo: "Recusar agendamento",
       descricao: `Ao recusar, o horário na sua agenda será liberado imediatamente para outros clientes. Por favor, informe o motivo para avisarmos o cliente com transparência.`,
-      botao: "Recusar Agendamento",
+      botao: "Recusar agendamento",
       variante: "destructive",
     },
     CONCLUIDA: {
-      titulo: "Finalizar Atendimento",
+      titulo: "Finalizar atendimento",
       descricao: `Marque como concluído se o atendimento de ${reserva.cliente.nome} já foi finalizado.`,
-      botao: "Concluir Atendimento",
+      botao: "Concluir atendimento",
       variante: "default",
     },
     NAO_COMPARECEU: {
-      titulo: "Registrar que o Cliente Faltou",
+      titulo: "Registrar que o cliente faltou",
       descricao: `O cliente ${reserva.cliente.nome} não compareceu ao horário agendado? Isso ficará registrado no seu histórico.`,
-      botao: "Confirmar Falta",
+      botao: "Confirmar falta",
       variante: "destructive",
     },
     APROVAR_ALTERACAO: {
@@ -87,9 +87,9 @@ export function DialogAcaoReserva({
       variante: "default",
     },
     RECUSAR_ALTERACAO: {
-      titulo: "Recusar Pedido de Mudança",
+      titulo: "Recusar pedido de mudança",
       descricao: `O agendamento original de ${reserva.cliente.nome} será mantido.`,
-      botao: "Recusar Pedido",
+      botao: "Recusar pedido",
       variante: "outline",
     },
   };
@@ -161,8 +161,8 @@ export function DialogAcaoReserva({
                 name="motivo"
                 placeholder={
                   pedeMotivo
-                    ? "Ex: Tive um imprevisto médico, Não recebi o comprovante do sinal..."
-                    : "Ex: Horário incompatível..."
+                    ? "Ex.: Tive um imprevisto e não poderei atender…"
+                    : "Ex.: O horário solicitado não está disponível…"
                 }
                 required={pedeMotivo}
                 maxLength={500}
@@ -193,7 +193,7 @@ export function DialogAcaoReserva({
               Cancelar
             </Button>
             <Button type="submit" variant={config.variante} disabled={pendente}>
-              {pendente ? <LoaderCircleIcon className="animate-spin mr-2" /> : null}
+              {pendente ? <LoaderCircleIcon className="mr-2 animate-spin" aria-hidden="true" /> : null}
               {config.botao}
             </Button>
           </DialogFooter>

@@ -164,6 +164,7 @@ export function FormularioPerfil({
 
   const [cep, setCep] = useState("");
   const [buscandoCep, setBuscandoCep] = useState(false);
+  const [erroCep, setErroCep] = useState<string | null>(null);
   const [cidade, setCidade] = useState(perfil?.cidade ?? "");
   const [estado, setEstado] = useState(perfil?.estado ?? "");
   const [enderecoCompleto, setEnderecoCompleto] = useState(
@@ -247,6 +248,7 @@ export function FormularioPerfil({
     consultaCepAtual.current?.abort();
     const controlador = new AbortController();
     consultaCepAtual.current = controlador;
+    setErroCep(null);
     setBuscandoCep(true);
     try {
       const endereco = await adaptadorViaCep.consultar(
@@ -270,11 +272,12 @@ export function FormularioPerfil({
       if (erroCep instanceof ErroConsultaCep && erroCep.codigo === "CANCELADA") {
         return;
       }
-      toast.error(
+      const mensagem =
         erroCep instanceof ErroConsultaCep
           ? `${erroCep.message} Preencha o endereço manualmente.`
-          : "Não foi possível consultar o CEP. Preencha o endereço manualmente.",
-      );
+          : "Não foi possível consultar o CEP. Preencha o endereço manualmente.";
+      setErroCep(mensagem);
+      toast.error(mensagem);
     } finally {
       if (consultaCepAtual.current === controlador) {
         consultaCepAtual.current = null;
@@ -361,8 +364,8 @@ export function FormularioPerfil({
     <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_19rem]">
       <form onSubmit={enviar} className="space-y-6">
         {erro ? (
-          <Alert variant="destructive">
-            <AlertCircleIcon />
+          <Alert variant="destructive" aria-live="polite">
+            <AlertCircleIcon aria-hidden="true" />
             <AlertTitle>Não foi possível salvar</AlertTitle>
             <AlertDescription className="space-y-2">
               <p>{erro.mensagem}</p>
@@ -375,7 +378,7 @@ export function FormularioPerfil({
         <Card>
           <CardHeader>
             <div className="flex items-center gap-2">
-              <GlobeIcon className="size-5 text-primary" />
+              <GlobeIcon className="size-5 text-primary" aria-hidden="true" />
               <CardTitle>1. Identidade e Apresentação</CardTitle>
             </div>
             <CardDescription>
@@ -394,12 +397,12 @@ export function FormularioPerfil({
                 name="nomePublico"
                 value={nomePublico}
                 onChange={(e) => atualizarNomePublico(e.target.value)}
-                placeholder="Ex.: Studio João Silva, Barbearia Vintage..."
+                placeholder="Ex.: Studio João Silva ou Barbearia Vintage…"
                 required
                 maxLength={80}
                 autoComplete="organization"
                 aria-invalid={Boolean(errosPorCampo.nomePublico)}
-                aria-describedby="nomePublico-ajuda nomePublico-erro"
+                aria-describedby={`nomePublico-ajuda${errosPorCampo.nomePublico ? " nomePublico-erro" : ""}`}
               />
             </Campo>
 
@@ -419,7 +422,7 @@ export function FormularioPerfil({
                 pattern="[a-z0-9-]+"
                 autoComplete="username"
                 aria-invalid={Boolean(errosPorCampo.slug)}
-                aria-describedby="slug-ajuda slug-erro"
+                aria-describedby={`slug-ajuda${errosPorCampo.slug ? " slug-erro" : ""}`}
               />
             </Campo>
 
@@ -437,7 +440,7 @@ export function FormularioPerfil({
                   onChange={(e) => setCategoriaSelecionada(e.target.value)}
                   className="h-9 w-full rounded-md border bg-background px-3 text-sm text-foreground focus-visible:ring-2 focus-visible:ring-ring"
                   aria-invalid={Boolean(errosPorCampo.categoria)}
-                  aria-describedby="categoria-ajuda categoria-erro"
+                  aria-describedby={`categoria-ajuda${errosPorCampo.categoria ? " categoria-erro" : ""}`}
                 >
                   <optgroup label="Profissões Populares">
                     {CATEGORIAS_PADRAO.map((cat) => (
@@ -447,7 +450,7 @@ export function FormularioPerfil({
                     ))}
                   </optgroup>
                   <optgroup label="Personalizado">
-                    <option value="OUTRO">➕ Outro (escreva o nome da sua profissão...)</option>
+                    <option value="OUTRO">Outro (escreva o nome da sua profissão…)</option>
                   </optgroup>
                 </select>
               </Campo>
@@ -459,7 +462,7 @@ export function FormularioPerfil({
                     className="text-xs font-semibold text-foreground flex items-center justify-between"
                   >
                     <span>Nome da sua profissão <span className="text-rose-500">*</span></span>
-                    <span className="text-[11px] font-normal text-muted-foreground">Ex.: Body Piercing, Nutricionista...</span>
+                    <span className="text-[11px] font-normal text-muted-foreground">Ex.: Body Piercing ou Nutricionista…</span>
                   </Label>
                   <Input
                     id="categoriaPersonalizada"
@@ -503,7 +506,7 @@ export function FormularioPerfil({
                   id="biografia"
                   name="biografia"
                   defaultValue={perfil?.biografia ?? ""}
-                  placeholder="Ex.: Tatuador especialista em Realismo Preto e Cinza com mais de 7 anos de experiência..."
+                  placeholder="Ex.: Especialista com mais de 7 anos de experiência…"
                   maxLength={1000}
                   rows={3}
                 />
@@ -516,7 +519,7 @@ export function FormularioPerfil({
         <Card>
           <CardHeader>
             <div className="flex items-center gap-2">
-              <PhoneIcon className="size-5 text-primary" />
+              <PhoneIcon className="size-5 text-primary" aria-hidden="true" />
               <CardTitle>2. Contato, Localização e Pagamento</CardTitle>
             </div>
             <CardDescription>
@@ -542,7 +545,7 @@ export function FormularioPerfil({
                 required
                 autoComplete="tel"
                 aria-invalid={Boolean(errosPorCampo.telefoneWhatsapp)}
-                aria-describedby="telefoneWhatsapp-ajuda telefoneWhatsapp-erro"
+                aria-describedby={`telefoneWhatsapp-ajuda${errosPorCampo.telefoneWhatsapp ? " telefoneWhatsapp-erro" : ""}`}
               />
             </Campo>
 
@@ -568,6 +571,9 @@ export function FormularioPerfil({
                   placeholder="00000-000"
                   maxLength={9}
                   autoComplete="postal-code"
+                  inputMode="numeric"
+                  aria-invalid={Boolean(erroCep)}
+                  aria-describedby={`cep-ajuda${erroCep ? " cep-erro" : ""}`}
                 />
                 <Button
                   type="button"
@@ -577,13 +583,18 @@ export function FormularioPerfil({
                   disabled={buscandoCep || cep.replace(/\D/g, "").length !== 8}
                 >
                   {buscandoCep ? (
-                    <LoaderCircleIcon className="size-4 animate-spin" />
+                    <LoaderCircleIcon className="size-4 animate-spin" aria-hidden="true" />
                   ) : (
-                    <SearchIcon className="size-4" />
+                    <SearchIcon className="size-4" aria-hidden="true" />
                   )}
                   Buscar
                 </Button>
               </div>
+              {erroCep ? (
+                <p id="cep-erro" className="text-xs font-medium text-destructive" aria-live="polite">
+                  {erroCep}
+                </p>
+              ) : null}
             </Campo>
 
             <Campo
@@ -596,11 +607,11 @@ export function FormularioPerfil({
                 name="cidade"
                 value={cidade}
                 onChange={(e) => setCidade(e.target.value)}
-                placeholder="Ex.: São Paulo, Maceió..."
+                placeholder="Ex.: São Paulo ou Maceió…"
                 required
                 autoComplete="address-level2"
                 aria-invalid={Boolean(errosPorCampo.cidade)}
-                aria-describedby="cidade-erro"
+                aria-describedby={errosPorCampo.cidade ? "cidade-erro" : undefined}
               />
             </Campo>
 
@@ -621,7 +632,7 @@ export function FormularioPerfil({
                 maxLength={2}
                 autoComplete="address-level1"
                 aria-invalid={Boolean(errosPorCampo.estado)}
-                aria-describedby="estado-ajuda estado-erro"
+                aria-describedby={`estado-ajuda${errosPorCampo.estado ? " estado-erro" : ""}`}
               />
             </Campo>
 
@@ -639,7 +650,7 @@ export function FormularioPerfil({
                     onChange={(e) => setEnderecoCompleto(e.target.value)}
                     placeholder="Ex.: Rua das Flores, 123, Sala 4 - Centro"
                   />
-                  <MapPinIcon className="pointer-events-none absolute right-3 top-2.5 size-4 text-muted-foreground" />
+                  <MapPinIcon className="pointer-events-none absolute right-3 top-2.5 size-4 text-muted-foreground" aria-hidden="true" />
                 </div>
               </Campo>
             </div>
@@ -660,7 +671,7 @@ export function FormularioPerfil({
                   aria-invalid={Boolean(
                     errosPorCampo.instrucoesCobrancaExterna,
                   )}
-                  aria-describedby="instrucoesCobrancaExterna-ajuda instrucoesCobrancaExterna-erro"
+                  aria-describedby={`instrucoesCobrancaExterna-ajuda${errosPorCampo.instrucoesCobrancaExterna ? " instrucoesCobrancaExterna-erro" : ""}`}
                 />
               </Campo>
             </div>
@@ -671,7 +682,7 @@ export function FormularioPerfil({
         <Card>
           <CardHeader>
             <div className="flex items-center gap-2">
-              <ClockIcon className="size-5 text-primary" />
+              <ClockIcon className="size-5 text-primary" aria-hidden="true" />
               <CardTitle>3. Regras da Agenda e Horários</CardTitle>
             </div>
             <CardDescription>
@@ -682,7 +693,7 @@ export function FormularioPerfil({
             {/* Explicação Didática */}
             <div className="rounded-lg border bg-muted/40 p-4 text-sm text-muted-foreground">
               <div className="flex items-start gap-2.5">
-                <InfoIcon className="mt-0.5 size-4 shrink-0 text-primary" />
+                <InfoIcon className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
                 <div className="space-y-1">
                   <p className="font-semibold text-foreground">
                     Como o sistema calcula os horários disponíveis?
@@ -711,7 +722,7 @@ export function FormularioPerfil({
                     className="h-10 w-full rounded-md border bg-background px-3 text-sm text-foreground focus-visible:ring-2 focus-visible:ring-ring"
                     required
                     aria-invalid={Boolean(errosPorCampo.fusoHorario)}
-                    aria-describedby="fusoHorario-ajuda fusoHorario-erro"
+                  aria-describedby={`fusoHorario-ajuda${errosPorCampo.fusoHorario ? " fusoHorario-erro" : ""}`}
                   >
                     {fusosHorariosBrasil.map((item) => (
                       <option key={item.valor} value={item.valor}>
@@ -726,12 +737,14 @@ export function FormularioPerfil({
               <div className="space-y-2">
                 <Campo
                   id="antecedenciaMinimaMinutos"
+                  controleId={antecedenciaPersonalizada ? "antecedenciaMinimaMinutos" : "antecedencia-seletor"}
                   rotulo="Antecedência mínima para agendar"
                   ajuda="Quanto tempo de aviso você precisa antes de um atendimento."
                   erro={errosPorCampo.antecedenciaMinimaMinutos?.[0]}
                 >
                   <select
                     id="antecedencia-seletor"
+                    name="antecedenciaSeletor"
                     value={antecedenciaPersonalizada ? "personalizado" : antecedenciaMinutos}
                     onChange={(e) => {
                       if (e.target.value === "personalizado") {
@@ -745,14 +758,14 @@ export function FormularioPerfil({
                     aria-invalid={Boolean(
                       errosPorCampo.antecedenciaMinimaMinutos,
                     )}
-                    aria-describedby="antecedenciaMinimaMinutos-ajuda antecedenciaMinimaMinutos-erro"
+                    aria-describedby={`antecedenciaMinimaMinutos-ajuda${errosPorCampo.antecedenciaMinimaMinutos ? " antecedenciaMinimaMinutos-erro" : ""}`}
                   >
                     {opcoesAntecedencia.map((item) => (
                       <option key={item.minutos} value={item.minutos}>
                         {item.rotulo}
                       </option>
                     ))}
-                    <option value="personalizado">Personalizado (digitar em minutos)...</option>
+                    <option value="personalizado">Personalizado (digitar em minutos)…</option>
                   </select>
                 </Campo>
 
@@ -768,6 +781,8 @@ export function FormularioPerfil({
                       value={antecedenciaMinutos}
                       onChange={(e) => setAntecedenciaMinutos(Number(e.target.value))}
                       required
+                      aria-invalid={Boolean(errosPorCampo.antecedenciaMinimaMinutos)}
+                      aria-describedby={`antecedenciaMinimaMinutos-ajuda${errosPorCampo.antecedenciaMinimaMinutos ? " antecedenciaMinimaMinutos-erro" : ""}`}
                     />
                     <span className="text-xs text-muted-foreground">minutos</span>
                   </div>
@@ -782,12 +797,14 @@ export function FormularioPerfil({
               <div className="space-y-2">
                 <Campo
                   id="janelaAgendamentoDias"
+                  controleId={janelaPersonalizada ? "janelaAgendamentoDias" : "janela-seletor"}
                   rotulo="Agenda aberta para os próximos"
                   ajuda="Quantos dias no futuro os clientes conseguem visualizar e reservar."
                   erro={errosPorCampo.janelaAgendamentoDias?.[0]}
                 >
                   <select
                     id="janela-seletor"
+                    name="janelaSeletor"
                     value={janelaPersonalizada ? "personalizado" : janelaDias}
                     onChange={(e) => {
                       if (e.target.value === "personalizado") {
@@ -799,14 +816,14 @@ export function FormularioPerfil({
                     }}
                     className="h-10 w-full rounded-md border bg-background px-3 text-sm text-foreground focus-visible:ring-2 focus-visible:ring-ring"
                     aria-invalid={Boolean(errosPorCampo.janelaAgendamentoDias)}
-                    aria-describedby="janelaAgendamentoDias-ajuda janelaAgendamentoDias-erro"
+                    aria-describedby={`janelaAgendamentoDias-ajuda${errosPorCampo.janelaAgendamentoDias ? " janelaAgendamentoDias-erro" : ""}`}
                   >
                     {opcoesJanelaDias.map((item) => (
                       <option key={item.dias} value={item.dias}>
                         {item.rotulo}
                       </option>
                     ))}
-                    <option value="personalizado">Personalizado (digitar em dias)...</option>
+                    <option value="personalizado">Personalizado (digitar em dias)…</option>
                   </select>
                 </Campo>
 
@@ -822,6 +839,8 @@ export function FormularioPerfil({
                       value={janelaDias}
                       onChange={(e) => setJanelaDias(Number(e.target.value))}
                       required
+                      aria-invalid={Boolean(errosPorCampo.janelaAgendamentoDias)}
+                      aria-describedby={`janelaAgendamentoDias-ajuda${errosPorCampo.janelaAgendamentoDias ? " janelaAgendamentoDias-erro" : ""}`}
                     />
                     <span className="text-xs text-muted-foreground">dias</span>
                   </div>
@@ -839,9 +858,9 @@ export function FormularioPerfil({
         <div className="flex items-center justify-between gap-4 pt-2">
           <Button type="submit" size="lg" disabled={carregando}>
             {carregando ? (
-              <LoaderCircleIcon className="size-4 animate-spin" />
+              <LoaderCircleIcon className="size-4 animate-spin" aria-hidden="true" />
             ) : (
-              <CheckCircle2Icon className="size-4" />
+              <CheckCircle2Icon className="size-4" aria-hidden="true" />
             )}
             Salvar perfil profissional
           </Button>
@@ -853,7 +872,7 @@ export function FormularioPerfil({
         <Card className="sticky top-24">
           <CardHeader>
             <div className="flex items-center gap-2">
-              <SparklesIcon className="size-5 text-amber-500" />
+              <SparklesIcon className="size-5 text-amber-500" aria-hidden="true" />
               <CardTitle>Status do perfil</CardTitle>
             </div>
             <CardDescription>
@@ -909,12 +928,14 @@ export function FormularioPerfil({
 
 function Campo({
   id,
+  controleId = id,
   rotulo,
   ajuda,
   erro,
   children,
 }: Readonly<{
   id: string;
+  controleId?: string;
   rotulo: string;
   ajuda?: string;
   erro?: string;
@@ -922,7 +943,7 @@ function Campo({
 }>) {
   return (
     <div className="grid gap-2">
-      <Label htmlFor={id} className="text-sm font-semibold leading-tight">
+      <Label htmlFor={controleId} className="text-sm font-semibold leading-tight">
         {rotulo}
       </Label>
       {children}

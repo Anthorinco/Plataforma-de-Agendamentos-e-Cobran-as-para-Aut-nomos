@@ -255,7 +255,7 @@ export function DiretorioProfissionais({
                 onChange={(evento) => alterarBusca(evento.target.value)}
                 autoComplete="off"
                 className="min-h-11 pl-9 pr-11"
-                placeholder="Ex.: João ou Fine Line"
+                placeholder="Ex.: João ou Fine Line…"
               />
               {busca ? (
                 <button
@@ -284,7 +284,7 @@ export function DiretorioProfissionais({
                 onChange={(evento) => alterarCidade(evento.target.value)}
                 autoComplete="address-level2"
                 className="min-h-11 pl-9 pr-11"
-                placeholder="Ex.: Maceió"
+                placeholder="Ex.: Maceió…"
               />
               {cidade ? (
                 <button

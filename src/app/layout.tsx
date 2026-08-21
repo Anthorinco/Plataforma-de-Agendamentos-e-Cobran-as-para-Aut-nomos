@@ -1,11 +1,38 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
+import { ClerkProvider } from "@clerk/nextjs";
+import { ptBR } from "@clerk/localizations";
+import { Archivo, Source_Sans_3 } from "next/font/google";
 import type { ReactNode } from "react";
+
+import { ProvedorTema } from "@/componentes/provedor-tema";
+import { Toaster } from "@/componentes/ui/sonner";
 
 import "./globals.css";
 
+const fonteDisplay = Archivo({
+  subsets: ["latin"],
+  variable: "--font-display",
+});
+
+const fonteCorpo = Source_Sans_3({
+  subsets: ["latin"],
+  variable: "--font-corpo",
+});
+
 export const metadata: Metadata = {
-  title: "SaaS Agendamentos",
-  description: "Estrutura inicial da plataforma de agendamentos.",
+  title: {
+    default: "agendaJá",
+    template: "%s | agendaJá",
+  },
+  description:
+    "Agendamentos e registro de cobranças para profissionais autônomos.",
+};
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#171511" },
+  ],
 };
 
 type LayoutRaizProps = Readonly<{
@@ -14,8 +41,20 @@ type LayoutRaizProps = Readonly<{
 
 export default function LayoutRaiz({ children }: LayoutRaizProps) {
   return (
-    <html lang="pt-BR">
-      <body>{children}</body>
+    <html lang="pt-BR" suppressHydrationWarning>
+      <body className={`${fonteDisplay.variable} ${fonteCorpo.variable}`}>
+        <ClerkProvider
+          localization={ptBR}
+          signInUrl="/entrar"
+          signUpUrl="/cadastro"
+        >
+          <ProvedorTema>
+            <a href="#conteudo-principal" className="sr-only z-50 rounded-md bg-primary px-4 py-2 text-primary-foreground focus:not-sr-only focus:fixed focus:left-4 focus:top-4">Pular para o conteúdo</a>
+            {children}
+            <Toaster richColors position="top-right" />
+          </ProvedorTema>
+        </ClerkProvider>
+      </body>
     </html>
   );
 }

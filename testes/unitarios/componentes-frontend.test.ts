@@ -1,9 +1,14 @@
-import { createElement } from "react";
+import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
+  usePathname: () => "/painel",
+}));
+vi.mock("@clerk/nextjs", () => ({
+  Show: ({ children }: { children: ReactNode }) => children,
+  UserButton: () => createElement("span", null, "Conta"),
 }));
 vi.mock("@/modulos/perfis/acoes", () => ({
   salvarPerfilProfissionalAction: vi.fn(),
@@ -35,6 +40,9 @@ import type {
 import { FormularioPerfil } from "@/modulos/perfis/componentes/formulario-perfil";
 import { GerenciadorServicos } from "@/modulos/servicos/componentes/gerenciador-servicos";
 import type { ServicoDTO } from "@/modulos/servicos/contratos";
+import { Marca } from "@/componentes/marca";
+import { NavegacaoPainel } from "@/componentes/painel/navegacao-painel";
+import { GerenciarIntegracoes } from "@/modulos/integracoes/componentes/gerenciar-integracoes";
 
 const servico: ServicoDTO = {
   id: "servico-1",
@@ -145,5 +153,53 @@ describe("estados iniciais dos módulos visuais", () => {
     );
 
     expect(html).toContain(rotulo);
+  });
+
+  it("exibe preços em centavos sem prometer cobrança ou WhatsApp automáticos", () => {
+    const html = renderToStaticMarkup(
+      createElement(PainelAssinatura, {
+        assinatura: criarAssinatura("INATIVA"),
+      }),
+    );
+
+    expect(html).toContain("R$\u00a039,90");
+    expect(html).toContain('aria-pressed="true"');
+    expect(html).toContain("conferência do profissional");
+    expect(html).not.toContain("Cobrança automática");
+    expect(html).not.toContain("Bot oficial");
+  });
+
+  it("mantém exatamente cinco destinos na navegação móvel", () => {
+    const html = renderToStaticMarkup(createElement(NavegacaoPainel));
+    const conteudoMovel = html.match(
+      /<nav[^>]+aria-label="Painel móvel"[^>]*>([\s\S]*?)<\/nav>/,
+    )?.[1];
+
+    expect(conteudoMovel).toBeDefined();
+    expect(conteudoMovel?.match(/<a /g)).toHaveLength(5);
+    expect(conteudoMovel).not.toContain("Integrações");
+  });
+
+  it("expõe um único nome acessível e exato para a marca", () => {
+    const html = renderToStaticMarkup(createElement(Marca));
+
+    expect(html).toContain('aria-label="agendaJá"');
+    expect(html).toContain('translate="no"');
+    expect(html).toContain('alt=""');
+    expect(html).not.toContain("AgendaJá");
+  });
+
+  it("descreve integrações como opcionais e sem bot conectado", () => {
+    const html = renderToStaticMarkup(
+      createElement(GerenciarIntegracoes, {
+        telefoneProfissional: "82999999999",
+        nomeProfissional: "Joana",
+      }),
+    );
+
+    expect(html).toContain("Configurações opcionais");
+    expect(html).toContain("Não há bot automático neste MVP");
+    expect(html).not.toContain("100% Automático");
+    expect(html).not.toContain("Conectado");
   });
 });

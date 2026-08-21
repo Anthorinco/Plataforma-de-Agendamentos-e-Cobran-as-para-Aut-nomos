@@ -24,7 +24,7 @@ Registro inicial em 21/08/2026. Os hashes são SHA-256 e permitem perceber quand
 | `src/modulos/agenda/acoes.ts` | `e904455750c47c6294c6822a2b3319c2777659acb6fb3a911a2acee28e7c344c` |
 | `src/modulos/agenda/contratos.ts` | `f80bffba75e032bcdcce3a2e63f7d8824434cb4816a62ac4faf1b534b7ded1aa` |
 | `src/modulos/assinaturas/acoes.ts` | `1bff6070b922bef7be219072fcd59a82f74b83f5c0a0a56be4a6331ccd6f7e52` |
-| `src/modulos/assinaturas/contratos.ts` | `506510d574cc84e572cf60573df84edba81af384324d547a0dc1a17b988` |
+| `src/modulos/assinaturas/contratos.ts` | `506510d574cc84e57200ac4407c965bf49c80cc1b946d336bc3703a40c1e1902` |
 | `src/modulos/avaliacoes/acoes.ts` | `508ae8c9ba10837d9089f12dd42bcd0b0d08faafa833050dbb933278d7824ed9` |
 | `src/modulos/avaliacoes/contratos.ts` | `b1dd4aac8a926f1a46fc970d130880ab08363d33173c3df5305e51f92ef5a4a3` |
 | `src/modulos/notificacoes/acoes.ts` | `f5c782c0765e3254fff7a1948ae175aa56669dcb6e5b18e3779e0447dfe21f4e` |
@@ -35,6 +35,11 @@ Registro inicial em 21/08/2026. Os hashes são SHA-256 e permitem perceber quand
 | `src/modulos/servicos/contratos.ts` | `52b7b2350697bf7a9aca5e40241241177be8c3c0fa44537aa9001eaa0ffaad66` |
 
 > Ao detectar um hash diferente, revisar o diff do arquivo e atualizar primeiro os testes e a matriz. Uma mudança de hash não autoriza alterar o contrato pelo front-end.
+
+### Conferências durante a refatoração
+
+- Em 21/08/2026, antes da etapa de UX, `Arquitetura.md` e todos os contratos públicos permaneceram iguais aos hashes registrados. O hash de `src/modulos/assinaturas/contratos.ts` acima corrige um erro de transcrição do registro inicial.
+- Durante essa etapa, `src/modulos/perfis/acoes.ts` mudou de `458fb1c2a390eba4c809329c837d3c8d11c37214daaa0fcee4e14e6252f05c2c` para `620bad9cf58767179191f33ca2ae1aeb955829e84a04c4ec3b9546061edf5ae6`. O diff concorrente adicionou categorias dinâmicas e ampliou os campos da busca, mas preservou `BuscarDiretorioInput`, `SalvarPerfilProfissionalInput` e os retornos já consumidos. O front-end foi novamente validado com `typecheck` sem editar a Action.
 
 ## Matriz interação → Server Action → input → retorno → interface
 
@@ -96,15 +101,15 @@ Registro inicial em 21/08/2026. Os hashes são SHA-256 e permitem perceber quand
 | FE-003 | crítica | `/reserva/[token]` | aguardar contagem Pix zerar | DTO e botões ficam antigos | consultar novamente a reserva | Playwright/componente | em correção |
 | FE-004 | alta | reserva e agenda | clicar no WhatsApp e aguardar a Action | popup pode ser bloqueado | abrir janela no clique e preencher após retorno | Playwright | em correção |
 | FE-005 | crítica | painel | simular erro de perfil/assinatura | algumas páginas habilitam alterações ou usam fallback | contexto `ERRO`, `SEM_PERFIL`, `PRONTO`; erro bloqueia | Vitest + componente | validado |
-| FE-006 | alta | `/profissionais` | trocar filtros enquanto a busca anterior demora | resposta antiga pode vencer | última resposta vence, retry e URL sincronizada | Vitest + Playwright | em correção — falta validar a URL no navegador |
+| FE-006 | alta | `/profissionais` | trocar filtros enquanto a busca anterior demora | resposta antiga pode vencer | última resposta vence, retry e URL sincronizada | Vitest + Playwright | validado |
 | FE-007 | alta | `/painel/perfil` | ViaCEP lento ou JSON inválido | resposta atrasada pode sobrescrever endereço | timeout, cancelamento e validação | Vitest | validado |
 | FE-008 | alta | `/painel/servicos` | alternar um serviço | todos os controles ficam pendentes | pendência por serviço e erros por campo | componente | validado |
 | FE-009 | alta | `/painel/agenda` | deixar hora vazia ou remover linha | `NaN`/chaves instáveis/erro global | chaves estáveis e erros por linha | componente | validado |
 | FE-010 | alta | `/painel/agenda` | criar/remover bloqueio fora do fuso local | horário deslocado e `window.confirm` | fuso profissional, lista ordenada e Dialog | componente | validado |
-| FE-011 | média | painel móvel | abrir em 320 px | seis destinos competem por largura | exatamente cinco destinos principais | Playwright visual | aberto |
-| FE-012 | alta | todas | navegar por teclado e enviar formulário inválido | foco global oculto e erros pouco associados | foco visível, ARIA e foco no primeiro erro | axe + Playwright | aberto |
-| FE-013 | crítica | landing/plano/integrações | ler promessas comerciais | copy afirma automação fora do MVP | cobrança externa/manual e integrações opcionais | E2E de copy | aberto |
-| FE-014 | média | rotas públicas dinâmicas | navegar em conexão lenta ou causar erro inesperado | faltam estados próprios | `loading.tsx` e `error.tsx` úteis | Playwright | aberto |
+| FE-011 | média | painel móvel | abrir em 320 px | seis destinos competem por largura | exatamente cinco destinos principais | Playwright visual | em correção — teste unitário passou; falta sessão autenticada no navegador |
+| FE-012 | alta | todas | navegar por teclado e enviar formulário inválido | foco global oculto e erros pouco associados | foco visível, ARIA e foco no primeiro erro | axe + Playwright | em correção — revisão estática, lint e componentes passaram |
+| FE-013 | crítica | landing/plano/integrações | ler promessas comerciais | copy afirma automação fora do MVP | cobrança externa/manual e integrações opcionais | E2E de copy | validado |
+| FE-014 | média | rotas públicas dinâmicas | navegar em conexão lenta ou causar erro inesperado | faltam estados próprios | `loading.tsx` e `error.tsx` úteis | Playwright | em correção — arquivos adicionados e build aprovado |
 | FE-015 | média | todas | comparar bundles antes/depois | medição ainda não registrada | orçamento por rota e variação máxima de 10% | script de medição | aberto |
 | FE-016 | alta | E2E | executar suíte atual | teste dependia da landing anterior | usar elementos semânticos e copy vigente | Playwright: 2/2 | validado |
 
@@ -151,6 +156,12 @@ Status aceitos: `aberto`, `em correção`, `validado` e `bloqueado`, sempre com 
 - [ ] `usePathname` é calculado uma vez na navegação.
 - [ ] Cada `router.refresh()` possui justificativa; usar DTO retornado quando suficiente.
 - [ ] Medir logo e imagem principal antes de reencodar.
+
+### Conferência manual antes do lançamento
+
+- [ ] Comparar `MENSAL` (`3990` centavos), `TRIMESTRAL` (`10990` centavos) e `ANUAL` (`39900` centavos) com os preços exibidos no painel da Stripe.
+- [ ] Confirmar que cada `STRIPE_PLANO_*_PRICE_ID` aponta para a periodicidade e o valor corretos no ambiente de produção.
+- [ ] Fazer um checkout de teste de cada periodicidade e confirmar que o webhook atualiza o estado mostrado no painel.
 
 ## Gate de entrega
 

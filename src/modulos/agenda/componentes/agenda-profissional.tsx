@@ -31,6 +31,7 @@ import {
   dataLocalParaUtc,
   obterIntervaloSemanaNoFuso,
 } from "@/modulos/agenda/calendario";
+import { normalizarAbaAgenda, type AbaAgenda } from "@/modulos/agenda/abas";
 import { CartaoReserva } from "@/modulos/agenda/componentes/cartao-reserva";
 import {
   DialogAcaoReserva,
@@ -60,6 +61,7 @@ type AgendaProfissionalProps = Readonly<{
   inicioSemanaLocal: string;
   fusoHorario: string;
   somenteLeitura: boolean;
+  abaInicial?: AbaAgenda;
 }>;
 
 export function AgendaProfissional({
@@ -69,6 +71,7 @@ export function AgendaProfissional({
   inicioSemanaLocal,
   fusoHorario,
   somenteLeitura,
+  abaInicial = "reservas",
 }: AgendaProfissionalProps) {
   const [dataBase, setDataBase] = useState(inicioSemanaLocal);
   const [resumo, setResumo] = useState<ResumoAgendaDTO>(resumoInicial);
@@ -78,6 +81,7 @@ export function AgendaProfissional({
   const [acaoSelecionada, setAcaoSelecionada] =
     useState<AcaoReservaSelecionada | null>(null);
   const [agora, setAgora] = useState(() => new Date());
+  const [abaAtiva, setAbaAtiva] = useState<AbaAgenda>(abaInicial);
   const [carregando, iniciarTransicao] = useTransition();
   const formatadorDiaSemana = useMemo(
     () =>
@@ -168,6 +172,15 @@ export function AgendaProfissional({
 
   function recarregarAgenda() {
     carregarAgenda(dataBase);
+  }
+
+  function selecionarAba(valor: string) {
+    const aba = normalizarAbaAgenda(valor);
+    setAbaAtiva(aba);
+    const url = new URL(window.location.href);
+    if (aba === "reservas") url.searchParams.delete("aba");
+    else url.searchParams.set("aba", aba);
+    window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
   }
 
   function abrirWhatsapp(reserva: ReservaDTO) {
@@ -279,7 +292,7 @@ export function AgendaProfissional({
                 <p className="font-semibold text-sm text-foreground">{titulo}</p>
                 <CardDescription className="text-xs">{descricao}</CardDescription>
               </div>
-              <Icone className={`size-5 shrink-0 ${cor}`} />
+              <Icone className={`size-5 shrink-0 ${cor}`} aria-hidden="true" />
             </CardHeader>
             <CardContent>
               <p className="font-display text-2xl font-bold">
@@ -297,7 +310,7 @@ export function AgendaProfissional({
         <section className="rounded-xl border-2 border-amber-500/30 bg-amber-500/5 p-4 sm:p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <span className="flex size-3 rounded-full bg-amber-500 animate-pulse" />
+              <span className="flex size-3 rounded-full bg-amber-500 animate-pulse" aria-hidden="true" />
               <h2 className="font-display font-semibold text-lg text-foreground">
                 Solicitações Pendentes de Confirmação
               </h2>
@@ -330,10 +343,16 @@ export function AgendaProfissional({
         </section>
       ) : null}
 
-      <Tabs defaultValue="reservas" className="w-full">
-        <TabsList className="grid w-full grid-cols-3">
-          <TabsTrigger value="reservas">Reservas da semana</TabsTrigger>
-          <TabsTrigger value="horarios">Grade de horários</TabsTrigger>
+      <Tabs value={abaAtiva} onValueChange={selecionarAba} className="w-full">
+        <TabsList className="grid min-h-11 w-full grid-cols-3">
+          <TabsTrigger value="reservas">
+            <span className="sm:hidden">Reservas</span>
+            <span className="hidden sm:inline">Reservas da semana</span>
+          </TabsTrigger>
+          <TabsTrigger value="horarios">
+            <span className="sm:hidden">Horários</span>
+            <span className="hidden sm:inline">Grade de horários</span>
+          </TabsTrigger>
           <TabsTrigger value="bloqueios">Bloqueios</TabsTrigger>
         </TabsList>
 
@@ -347,7 +366,7 @@ export function AgendaProfissional({
                 aria-label="Semana anterior"
                 disabled={carregandoAgenda}
               >
-                <ChevronLeftIcon />
+                <ChevronLeftIcon aria-hidden="true" />
               </Button>
               <Button
                 variant="outline"
@@ -369,7 +388,7 @@ export function AgendaProfissional({
                 aria-label="Próxima semana"
                 disabled={carregandoAgenda}
               >
-                <ChevronRightIcon />
+                <ChevronRightIcon aria-hidden="true" />
               </Button>
             </div>
             <p className="text-sm font-medium">
@@ -412,7 +431,7 @@ export function AgendaProfissional({
 
           {carregandoAgenda ? (
             <div
-              className="grid gap-4 sm:grid-cols-2 md:grid-cols-7"
+              className="grid gap-4 sm:grid-cols-2 xl:grid-cols-7"
               aria-label="Carregando reservas"
             >
               {Array.from({ length: 7 }, (_, indice) => (

@@ -11,13 +11,24 @@ import {
   obterMinhaGradeSemanalAction,
 } from "@/modulos/agenda/acoes";
 import { obterIntervaloSemanaNoFuso } from "@/modulos/agenda/calendario";
-import { AgendaProfissional } from "@/modulos/agenda/componentes/agenda-profissional";
+import {
+  AgendaProfissional,
+} from "@/modulos/agenda/componentes/agenda-profissional";
+import { normalizarAbaAgenda } from "@/modulos/agenda/abas";
 import { obterMinhaAssinaturaAction } from "@/modulos/assinaturas/acoes";
 import { obterMeuPerfilProfissionalAction } from "@/modulos/perfis/acoes";
 
 export const dynamic = "force-dynamic";
 
-export default async function PaginaAgenda() {
+type PaginaAgendaProps = Readonly<{
+  searchParams: Promise<{ aba?: string | string[] }>;
+}>;
+
+export default async function PaginaAgenda({ searchParams }: PaginaAgendaProps) {
+  const parametros = await searchParams;
+  const abaInicial = normalizarAbaAgenda(
+    Array.isArray(parametros.aba) ? parametros.aba[0] : parametros.aba,
+  );
   const perfil = await obterMeuPerfilProfissionalAction();
   const contextoInicial = resolverContextoPainel({ perfil });
 
@@ -35,7 +46,7 @@ export default async function PaginaAgenda() {
       <>
         <CabecalhoPagina titulo="Agenda" descricao="Organize reservas e sua disponibilidade." />
         <Alert>
-          <AlertTriangleIcon />
+          <AlertTriangleIcon aria-hidden="true" />
           <AlertTitle>Crie seu perfil profissional primeiro</AlertTitle>
           <AlertDescription>
             A agenda e a grade semanal são liberadas após o cadastro inicial do perfil.{" "}
@@ -116,7 +127,7 @@ export default async function PaginaAgenda() {
       />
       {contexto.somenteLeitura ? (
         <Alert className="mb-5" variant="destructive">
-          <AlertTriangleIcon />
+          <AlertTriangleIcon aria-hidden="true" />
           <AlertTitle>Somente leitura</AlertTitle>
           <AlertDescription>
             As reservas continuam visíveis, mas alterações estão bloqueadas.
@@ -130,6 +141,7 @@ export default async function PaginaAgenda() {
         inicioSemanaLocal={intervaloSemana.inicioLocal}
         fusoHorario={contexto.perfil.fusoHorario}
         somenteLeitura={contexto.somenteLeitura}
+        abaInicial={abaInicial}
       />
     </>
   );

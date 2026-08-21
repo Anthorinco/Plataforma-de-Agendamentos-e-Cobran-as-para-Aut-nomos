@@ -137,11 +137,22 @@ export function EditorGrade({
     );
   }
 
+  function focarPrimeiroErro(erroAction: ErroActionDTO) {
+    const campo = erroAction.campos[0]?.campo;
+    const indice = campo ? Number(/^janelas\.(\d+)/.exec(campo)?.[1]) : NaN;
+    const linha = Number.isInteger(indice) ? linhas[indice] : undefined;
+    if (!linha) return;
+    window.requestAnimationFrame(() =>
+      document.getElementById(`inicio-grade-${linha.chave}`)?.focus(),
+    );
+  }
+
   function salvar(evento: React.FormEvent<HTMLFormElement>) {
     evento.preventDefault();
     const validacao = validarGrade(linhas);
     if (!validacao.sucesso) {
       setErro(validacao.erro);
+      focarPrimeiroErro(validacao.erro);
       return;
     }
 
@@ -162,6 +173,7 @@ export function EditorGrade({
       }
       if (!resultado.sucesso) {
         setErro(resultado.erro);
+        focarPrimeiroErro(resultado.erro);
         return;
       }
       setLinhas(linhasDaGrade(resultado.dados));
@@ -228,7 +240,10 @@ export function EditorGrade({
                           className="grid grid-cols-[1fr_auto] items-center gap-2 rounded-md border p-2 sm:grid-cols-[1fr_auto_1fr_auto]"
                         >
                           <Input
+                            id={`inicio-grade-${linha.chave}`}
+                            name={`janelas.${indice}.inicio`}
                             type="time"
+                            autoComplete="off"
                             aria-label={`Início de ${nome}`}
                             aria-invalid={Boolean(erroLinha)}
                             aria-describedby={
@@ -246,7 +261,10 @@ export function EditorGrade({
                           />
                           <span className="text-sm text-muted-foreground">até</span>
                           <Input
+                            id={`fim-grade-${linha.chave}`}
+                            name={`janelas.${indice}.fim`}
                             type="time"
+                            autoComplete="off"
                             aria-label={`Fim de ${nome}`}
                             aria-invalid={Boolean(erroLinha)}
                             aria-describedby={
@@ -296,7 +314,7 @@ export function EditorGrade({
           })}
 
           {erro && erro.campos.length === 0 ? (
-            <p role="alert" className="text-sm text-destructive">
+            <p role="alert" aria-live="polite" className="text-sm text-destructive">
               {erro.mensagem}
             </p>
           ) : null}

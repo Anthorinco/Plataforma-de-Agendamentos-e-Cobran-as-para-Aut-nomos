@@ -236,7 +236,7 @@ function DialogoAlteracao({ reserva, tipo, aoAtualizar }: DialogoAlteracaoProps)
             <Textarea
               id={`motivo-${tipo}`}
               name="motivo"
-              placeholder="Ex: Tive um compromisso no trabalho, gostaria de mudar para..."
+              placeholder="Ex.: Tive um compromisso e preciso mudar o horário…"
               minLength={3}
               maxLength={500}
               required
@@ -244,14 +244,16 @@ function DialogoAlteracao({ reserva, tipo, aoAtualizar }: DialogoAlteracaoProps)
             />
           </div>
           {erro ? (
-            <p className="text-sm text-destructive font-medium">⚠️ {erro.mensagem}</p>
+            <p role="alert" aria-live="polite" className="text-sm font-medium text-destructive">
+              {erro.mensagem}
+            </p>
           ) : null}
           <DialogFooter>
             <Button
               type="submit"
               disabled={pendente || (remarcacao && !novoInicio)}
             >
-              {pendente ? <LoaderCircleIcon className="animate-spin mr-2" /> : null}
+              {pendente ? <LoaderCircleIcon className="mr-2 animate-spin" aria-hidden="true" /> : null}
               {remarcacao ? "Enviar pedido de remarcação" : "Confirmar cancelamento"}
             </Button>
           </DialogFooter>
@@ -308,7 +310,7 @@ function DialogoAvaliacao({ reserva, turnstileSiteKey }: DialogoAvaliacaoProps) 
         </DialogHeader>
         {enviada ? (
           <Alert>
-            <CheckCircle2Icon className="size-4 text-emerald-600" />
+            <CheckCircle2Icon className="size-4 text-emerald-600" aria-hidden="true" />
             <AlertTitle>Avaliação enviada com sucesso!</AlertTitle>
             <AlertDescription>
               Muito obrigado por compartilhar sua experiência. Ela já está visível no perfil do profissional.
@@ -322,7 +324,7 @@ function DialogoAvaliacao({ reserva, turnstileSiteKey }: DialogoAvaliacaoProps) 
                 id="nomeAutor"
                 name="nomeAutor"
                 defaultValue={reserva.cliente.nome || ""}
-                placeholder="Ex: João M."
+                placeholder="Ex.: João M.…"
                 autoComplete="name"
                 minLength={2}
                 maxLength={120}
@@ -336,7 +338,7 @@ function DialogoAvaliacao({ reserva, turnstileSiteKey }: DialogoAvaliacaoProps) 
                 name="nota"
                 required
                 defaultValue="5"
-                className="h-10 rounded-md border bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                className="h-10 rounded-md border bg-background px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <option value="5">⭐⭐⭐⭐⭐ (5 estrelas - Excelente)</option>
                 <option value="4">⭐⭐⭐⭐ (4 estrelas - Muito bom)</option>
@@ -350,7 +352,7 @@ function DialogoAvaliacao({ reserva, turnstileSiteKey }: DialogoAvaliacaoProps) 
               <Textarea
                 id="comentario"
                 name="comentario"
-                placeholder="Conte como foi sua experiência, pontualidade, qualidade do serviço..."
+                placeholder="Conte como foi sua experiência com o atendimento…"
                 minLength={3}
                 maxLength={1000}
                 required
@@ -363,10 +365,10 @@ function DialogoAvaliacao({ reserva, turnstileSiteKey }: DialogoAvaliacaoProps) 
                 <div className="cf-turnstile" data-sitekey={turnstileSiteKey} data-theme="auto" />
               </>
             ) : null}
-            {erro ? <p className="text-sm text-destructive font-medium">⚠️ {erro}</p> : null}
+            {erro ? <p role="alert" aria-live="polite" className="text-sm font-medium text-destructive">{erro}</p> : null}
             <DialogFooter>
               <Button type="submit" disabled={pendente}>
-                {pendente ? <LoaderCircleIcon className="animate-spin mr-2" /> : null}
+                {pendente ? <LoaderCircleIcon className="mr-2 animate-spin" aria-hidden="true" /> : null}
                 Publicar avaliação
               </Button>
             </DialogFooter>
@@ -506,11 +508,11 @@ export function PainelReservaCliente({
           >
             <div className="flex items-center gap-2">
               <h2 id="titulo-cobranca" className="font-display text-lg font-bold">
-                Como realizar o pagamento do sinal (Pix)
+                Como fazer o pagamento externo do sinal (Pix)
               </h2>
             </div>
             <p className="mt-1 text-sm text-muted-foreground">
-              Transfira o valor abaixo usando a chave Pix informada pelo profissional para garantir seu horário:
+              Use as instruções do profissional. Depois, avise que pagou para que ele confira o recebimento e confirme a reserva.
             </p>
 
             <div className="mt-4 rounded-lg bg-muted/40 border p-4 text-sm leading-6 relative">
@@ -528,12 +530,12 @@ export function PainelReservaCliente({
               >
                 {copiado ? (
                   <>
-                    <ClipboardCheckIcon className="size-4 text-emerald-600" />
+                    <ClipboardCheckIcon className="size-4 text-emerald-600" aria-hidden="true" />
                     Copiado para a área de transferência!
                   </>
                 ) : (
                   <>
-                    <ClipboardIcon className="size-4" />
+                    <ClipboardIcon className="size-4" aria-hidden="true" />
                     Copiar chave Pix
                   </>
                 )}
@@ -547,11 +549,15 @@ export function PainelReservaCliente({
                   title={comandos.INFORMAR_PAGAMENTO.motivo ?? undefined}
                   className="bg-emerald-600 hover:bg-emerald-700 text-white gap-2 font-semibold"
                 >
-                  <CheckCircle2Icon className="size-4" />
+                  <CheckCircle2Icon className="size-4" aria-hidden="true" />
                   Já fiz o Pix / Avisar profissional
                 </Button>
               ) : null}
             </div>
+
+            <span className="sr-only" role="status" aria-live="polite">
+              {copiado ? "Instruções de pagamento copiadas." : ""}
+            </span>
 
             {comandos.INFORMAR_PAGAMENTO.motivo ? (
               <p className="mt-3 text-xs text-muted-foreground" role="status">
@@ -560,7 +566,7 @@ export function PainelReservaCliente({
             ) : null}
 
             <p className="mt-3 text-xs text-muted-foreground">
-              💡 Após fazer o Pix no seu banco, clique em <strong>&quot;Já fiz o Pix&quot;</strong> para que o profissional saiba que você pagou e aprove sua reserva.
+              Após fazer o Pix no seu banco, clique em <strong>“Já fiz o Pix”</strong>. A agendaJá não consulta sua conta bancária; o profissional precisa conferir e aprovar a reserva.
             </p>
           </section>
         ) : null}
@@ -571,7 +577,7 @@ export function PainelReservaCliente({
           aria-labelledby="titulo-acoes-reserva"
         >
           <h2 id="titulo-acoes-reserva" className="font-display text-lg font-bold">
-            Opções do Agendamento
+            Opções do agendamento
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
             Precisa falar com o profissional ou mudar de horário? Use as opções abaixo:
@@ -626,8 +632,8 @@ export function PainelReservaCliente({
           </div>
 
           {erroAcao ? (
-            <div className="mt-4 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive font-medium">
-              ⚠️ {erroAcao}
+            <div role="alert" aria-live="polite" className="mt-4 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm font-medium text-destructive">
+              {erroAcao}
             </div>
           ) : null}
         </section>
@@ -639,7 +645,7 @@ export function PainelReservaCliente({
         aria-labelledby="titulo-resumo-reserva"
       >
         <h2 id="titulo-resumo-reserva" className="font-display text-lg font-bold">
-          Detalhes do Atendimento
+          Detalhes do atendimento
         </h2>
 
         <dl className="mt-5 grid gap-4 text-sm">
@@ -654,7 +660,7 @@ export function PainelReservaCliente({
 
           <div>
             <dt className="text-xs font-semibold uppercase text-muted-foreground">
-              Data e Horário
+              Data e horário
             </dt>
             <dd className="mt-1 font-medium text-foreground">
               {formatarDataHora(reserva.inicio, reserva.profissional.fusoHorario)}
@@ -663,7 +669,7 @@ export function PainelReservaCliente({
 
           <div>
             <dt className="text-xs font-semibold uppercase text-muted-foreground">
-              Serviços Selecionados
+              Serviços selecionados
             </dt>
             <dd className="mt-1 grid gap-1">
               {reserva.servicos.map((servico) => (
@@ -676,7 +682,7 @@ export function PainelReservaCliente({
 
           <div className="border-t pt-4">
             <dt className="text-xs font-semibold uppercase text-muted-foreground">
-              Valor Total
+              Valor total
             </dt>
             <dd className="mt-1 font-display text-xl font-bold text-foreground">
               {formatarDinheiro(reserva.precoTotalCentavos)}
@@ -686,7 +692,7 @@ export function PainelReservaCliente({
           {reserva.valorAntecipadoCentavos > 0 ? (
             <div>
               <dt className="text-xs font-semibold uppercase text-primary">
-                Sinal Antecipado (Pix)
+                Sinal antecipado (Pix)
               </dt>
               <dd className="mt-1 font-semibold text-primary">
                 {formatarDinheiro(reserva.valorAntecipadoCentavos)}
@@ -697,7 +703,7 @@ export function PainelReservaCliente({
           {reserva.observacoes ? (
             <div>
               <dt className="text-xs font-semibold uppercase text-muted-foreground">
-                Suas Observações
+                Suas observações
               </dt>
               <dd className="mt-1 whitespace-pre-wrap text-muted-foreground">
                 {reserva.observacoes}

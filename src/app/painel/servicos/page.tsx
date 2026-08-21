@@ -30,7 +30,7 @@ export default async function PaginaServicos() {
       <>
         <CabecalhoPagina titulo="Serviços" descricao="Cadastre o que você oferece, por quanto tempo e como será cobrado." />
         <Alert>
-          <AlertTriangleIcon />
+          <AlertTriangleIcon aria-hidden="true" />
           <AlertTitle>Crie seu perfil profissional primeiro</AlertTitle>
           <AlertDescription>
             Para cadastrar serviços e valores, conclua primeiro os dados básicos do seu perfil.{" "}
@@ -61,7 +61,7 @@ export default async function PaginaServicos() {
       <CabecalhoPagina titulo="Serviços" descricao="Cadastre o que você oferece, por quanto tempo e como será cobrado." />
       {somenteLeitura ? (
         <Alert className="mb-5" variant="destructive">
-          <AlertTriangleIcon />
+          <AlertTriangleIcon aria-hidden="true" />
           <AlertTitle>Somente leitura</AlertTitle>
           <AlertDescription>Regularize o plano para alterar serviços.</AlertDescription>
         </Alert>

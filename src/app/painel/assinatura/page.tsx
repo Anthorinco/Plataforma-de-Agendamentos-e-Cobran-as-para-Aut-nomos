@@ -45,7 +45,7 @@ export default async function PaginaAssinatura({
           descricao="Acompanhe o acesso ao painel e abra o checkout ou portal de cobrança."
         />
         <Alert>
-          <AlertTriangleIcon />
+          <AlertTriangleIcon aria-hidden="true" />
           <AlertTitle>Crie seu perfil profissional primeiro</AlertTitle>
           <AlertDescription>
             Seu período de teste grátis de 14 dias começará assim que você salvar seu perfil profissional.{" "}
