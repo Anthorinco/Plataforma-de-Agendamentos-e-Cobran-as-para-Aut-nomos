@@ -31,7 +31,14 @@ function executar(comando, argumentos, opcoes = {}) {
     input: opcoes.input,
     maxBuffer: 20 * 1_024 * 1_024,
   });
-  if (resultado.error) throw resultado.error;
+  if (resultado.error) {
+    if (resultado.error.code === "ENOENT") {
+      throw new Error(
+        `O comando "${comando}" não foi encontrado. Instale-o antes de executar os testes de integração.`,
+      );
+    }
+    throw resultado.error;
+  }
   if (resultado.status !== 0) {
     if (opcoes.capturar && resultado.stderr) process.stderr.write(resultado.stderr);
     throw new Error(`${comando} terminou com código ${resultado.status}.`);

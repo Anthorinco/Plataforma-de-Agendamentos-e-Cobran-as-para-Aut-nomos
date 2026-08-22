@@ -1,4 +1,4 @@
-# Arquitetura técnica do SaaS Agendamentos
+# Arquitetura técnica do agendaJá
 
 ## 1. Objetivo e limites
 
@@ -15,7 +15,7 @@ Este documento define contratos e regras arquiteturais. Os blocos TypeScript aba
 ```text
 Componente React
   -> Server Action do módulo
-  -> regra do módulo
+  -> interface interna do módulo
   -> Prisma
   -> ResultadoAction serializável
   -> atualização da interface
@@ -28,6 +28,7 @@ Componente React
 - Datas e horários completos serão enviados como texto ISO 8601 em UTC. Valores monetários serão inteiros em centavos.
 - A identidade do profissional será obtida da sessão do Clerk no servidor; a interface nunca enviará `clerkUsuarioId`.
 - Toda alteração que depender do estado atual da reserva será executada em transação e validará novamente permissões, assinatura e conflito de horário.
+- Toda Server Action será tratada como entrada pública: Zod, autenticação, autorização e propriedade serão verificadas novamente no servidor.
 - Depois de uma alteração bem-sucedida, a Action invalidará apenas as páginas ou consultas afetadas.
 
 ### 2.2 Local exato dos arquivos
@@ -44,6 +45,7 @@ src/
         ├── contratos.ts              # Input DTOs, Output DTOs e enums públicos
         ├── consultas.ts              # Leituras usadas por Server Components
         ├── regras.ts                 # Regras puras do domínio
+        ├── ciclo-reserva.ts          # Interface interna única do ciclo da reserva
         └── componentes/              # Componentes visuais exclusivos do módulo
 ```
 
@@ -61,7 +63,9 @@ Exemplos:
 @/modulos/perfis/acoes.ts
 ```
 
-Somente `acoes.ts` terá a diretiva `"use server"`. Tipos compartilhados serão importados de `contratos.ts`; o arquivo de Actions não será reexportado por um `index.ts` usado por Client Components.
+Somente `acoes.ts` terá a diretiva `"use server"`. Tipos compartilhados serão importados de `contratos.ts`; o arquivo de Actions não será reexportado por um `index.ts` usado por Client Components. O contrato da integração WhatsApp é a exceção deliberada: seus tipos públicos ficam no próprio `@/modulos/integracoes/whatsapp/acoes.ts`, conforme a assinatura fixada neste documento.
+
+O módulo profundo da agenda será `@/modulos/agenda/ciclo-reserva.ts`. Painel, Actions e bot chamarão essa mesma interface para criar, informar pagamento, decidir, solicitar alteração, decidir alteração e registrar resultado. Nenhum adapter externo será chamado dentro da transação da reserva.
 
 ### 2.3 Exceções ao uso de Server Actions
 
@@ -71,6 +75,7 @@ Chamadas feitas por sistemas externos não são Server Actions:
 | --- | --- | --- |
 | Eventos do Clerk | `src/app/api/webhooks/clerk/route.ts` | O Clerk chama uma URL HTTP. |
 | Eventos do Stripe | `src/app/api/webhooks/stripe/route.ts` | O Stripe chama uma URL HTTP assinada. |
+| Eventos da Evolution | `src/app/api/webhooks/whatsapp/route.ts` | A Evolution chama uma URL HTTP autenticada por instância. |
 | Lembretes diários | `src/app/api/cron/lembretes/route.ts` | A Vercel executa uma tarefa HTTP agendada. |
 
 Esses Route Handlers usarão as mesmas regras internas dos módulos. Eles não duplicarão regras dentro da rota.
@@ -141,10 +146,12 @@ Responsabilidade: perfil profissional, categoria, diretório e página pública.
 Arquivo das Actions: `@/modulos/perfis/acoes.ts`.
 
 ```ts
-export type CategoriaProfissional =
-  | "TATUAGEM"
-  | "BARBEARIA"
-  | "MAQUIAGEM";
+export type CategoriaProfissional = string;
+
+export type ItemCategoriaDTO = Readonly<{
+  id: string;
+  rotulo: string;
+}>;
 
 export type SalvarPerfilProfissionalInput = Readonly<{
   slug: string;
@@ -227,6 +234,7 @@ export type PerfilPublicoDTO = Readonly<{
   cidade: string;
   estado: string;
   fusoHorario: string;
+  urlAtendimentoWhatsapp: string | null;
 }>;
 
 export declare function salvarPerfilProfissionalAction(
@@ -244,6 +252,10 @@ export declare function buscarDiretorioAction(
 export declare function obterPerfilPublicoAction(
   input: ObterPerfilPublicoInput,
 ): Promise<ResultadoAction<PerfilPublicoDTO>>;
+
+export declare function obterCategoriasDiretorioAction(): Promise<
+  ResultadoAction<readonly ItemCategoriaDTO[]>
+>;
 ```
 
 Regras:
@@ -251,6 +263,7 @@ Regras:
 - O perfil aparece automaticamente no diretório somente quando não tem pendências e o teste ou a assinatura está ativo.
 - `salvarPerfilProfissionalAction` exige autenticação e sempre altera apenas o perfil ligado à sessão atual.
 - Foto e identidade vêm do Clerk; a Action não recebe nem grava URLs arbitrárias de foto.
+- `urlAtendimentoWhatsapp` só existe quando a integração está conectada, o bot está ativo e a chave global permite o bot. O código de ativação nunca é exposto em um campo separado.
 - `INSTRUCOES_COBRANCA` será uma pendência somente quando existir serviço ativo com sinal ou pagamento integral antecipado.
 
 ### 4.2 Módulo `servicos`
@@ -766,8 +779,74 @@ export declare function processarLembretesDiarios(
 Regras:
 
 - O atalho só pode ser gerado por uma pessoa autorizada a consultar a reserva.
-- O lembrete será enviado 24 horas antes do início da reserva confirmada.
+- A data desejada de cada lembrete será exatamente 24 horas antes do início da reserva confirmada.
+- O e-mail será entregue antecipadamente ao agendamento do Resend, que o disparará nessa data. O WhatsApp sairá na primeira execução diária após a data desejada; ele será cancelado se o atendimento já tiver começado. Essa diferença é uma limitação conhecida do cron barato escolhido para o piloto.
 - O processamento será idempotente: executar o cron novamente não poderá duplicar um lembrete já agendado.
+- E-mail e WhatsApp terão entregas independentes. Falha em um canal não muda o outro para falha.
+
+### 4.7 Módulo `integracoes/whatsapp`
+
+Responsabilidade: conexão de uma instância Evolution por profissional, estado real da conexão e ativação segura do bot.
+
+Arquivo das Actions: `@/modulos/integracoes/whatsapp/acoes.ts`.
+
+```ts
+export type EstadoConexaoWhatsApp =
+  | "DESCONECTADA"
+  | "AGUARDANDO_QR"
+  | "CONECTADA"
+  | "ERRO";
+
+export type StatusWhatsAppDTO = Readonly<{
+  estado: EstadoConexaoWhatsApp;
+  botAtivo: boolean;
+  numeroMascarado: string | null;
+  ultimaVerificacaoEm: string | null;
+  riscoNumeroPessoalAceitoEm: string | null;
+  erroCodigo: string | null;
+}>;
+
+export type IniciarConexaoWhatsAppInput = Readonly<{
+  aceitouRiscosNumeroPessoal: boolean;
+}>;
+
+export type QRCodeConexaoWhatsAppDTO = Readonly<{
+  estado: EstadoConexaoWhatsApp;
+  qrCodeDataUrl: string;
+  expiraEm: string;
+}>;
+
+export type AlterarBotWhatsAppInput = Readonly<{
+  ativo: boolean;
+}>;
+
+export declare function obterStatusWhatsAppAction(
+): Promise<ResultadoAction<StatusWhatsAppDTO>>;
+
+export declare function iniciarConexaoWhatsAppAction(
+  input: IniciarConexaoWhatsAppInput,
+): Promise<ResultadoAction<QRCodeConexaoWhatsAppDTO>>;
+
+export declare function verificarConexaoWhatsAppAction(
+): Promise<ResultadoAction<StatusWhatsAppDTO>>;
+
+export declare function alterarBotWhatsAppAction(
+  input: AlterarBotWhatsAppInput,
+): Promise<ResultadoAction<StatusWhatsAppDTO>>;
+
+export declare function desconectarWhatsAppAction(
+): Promise<ResultadoAction<null>>;
+```
+
+Regras:
+
+- Evolution é o único adapter de WhatsApp. Meta Cloud API e Google Agenda não fazem parte do runtime.
+- Cada integração pertence a exatamente um perfil e usa nome de instância único. O webhook resolve o perfil pela instância; `findFirst` sem escopo é proibido.
+- O segredo de cada webhook é aleatório. Somente seu hash SHA-256 fica no banco; a chave global da Evolution nunca autentica eventos recebidos.
+- A conexão exige aceite explícito do aviso sobre número pessoal. Desconectar remove instância e sessões temporárias, mas preserva reservas e histórico.
+- Mensagem privada só abre sessão quando começa com o código incluído no link público. A sessão dura 30 minutos. Mensagens pessoais sem código não geram sessão, resposta nem registro de evento.
+- Mudança de etapa da sessão, conclusão do evento e criação da resposta pendente acontecem juntas no banco. A chamada externa à Evolution ocorre somente depois; falhas ficam pendentes para nova tentativa.
+- Confirmação e recusa pelo profissional existem somente no painel.
 
 ## 5. Mapeamento de estados e interface
 
@@ -845,8 +924,10 @@ ALTERACAO_SOLICITADA
 /painel/servicos
 /painel/perfil
 /painel/assinatura
+/painel/integracoes
 /api/webhooks/clerk
 /api/webhooks/stripe
+/api/webhooks/whatsapp
 /api/cron/lembretes
 ```
 
@@ -861,10 +942,13 @@ As páginas públicas nunca mostrarão perfis incompletos ou com assinatura inat
 | Autenticação | Clerk | SDK no servidor e webhook |
 | Assinatura mensal | Stripe | Server Actions para checkout/portal e webhook para confirmação |
 | E-mails | Resend | Regra interna chamada pelo cron |
+| WhatsApp | Evolution API em VPS, por Named Tunnel | Adapter interno e webhook autenticado por instância |
 | Erros de produção | Sentry e logs da Vercel | Instrumentação interna |
 | Proteção contra robôs | Cloudflare Turnstile | Validação dentro das Actions públicas |
 
 O `.env.example` continuará sendo o catálogo das variáveis. Segredos reais ficarão apenas no ambiente local ignorado pelo Git e nos painéis dos fornecedores. A conexão agrupada do Neon será usada em tempo de execução; a conexão direta será reservada para migrações.
+
+Variáveis da Evolution: `WHATSAPP_BOT_ENABLED`, `WHATSAPP_SIMULATION_ENABLED`, `WHATSAPP_MAX_INSTANCES`, `EVOLUTION_API_URL`, `EVOLUTION_API_HOST_PERMITIDO`, `EVOLUTION_API_KEY` e `EVOLUTION_WEBHOOK_PUBLIC_URL`. A URL da Evolution e o webhook exigem HTTPS; o hostname deve coincidir exatamente com o permitido. Simulação só pode ser ativada explicitamente no desenvolvimento.
 
 ## 8. Segurança e consistência
 
@@ -875,7 +959,26 @@ O `.env.example` continuará sendo o catálogo das variáveis. Segredos reais fi
 - O servidor ignora preço, duração, nome do serviço ou estado enviados pelo navegador e consulta os valores oficiais no banco.
 - Actions públicas usam limite de tentativas; avaliações e denúncias também exigem Turnstile.
 - Webhooks verificam a assinatura do fornecedor antes de alterar dados.
+- O webhook WhatsApp aceita apenas `application/json`, no máximo 256 KB, evento `messages.upsert`, ID real, mensagem privada de texto e `fromMe=false`. Autenticação inválida retorna `401/403`, payload inválido `400/413/422`, repetição já concluída `200` e falha temporária `503`.
+- IDs de eventos Stripe e WhatsApp são persistidos. Replays não repetem a alteração de negócio; eventos Stripe antigos não sobrescrevem um estado mais recente.
+- Reservas e remarcações usam transação serializável e uma restrição de exclusão do PostgreSQL contra intervalos ativos sobrepostos.
+- Toda transição de reserva cria histórico imutável. Notificações e respostas do bot são apenas registradas na transação e enviadas depois.
+- Rate limit usa contador atômico no PostgreSQL. A origem é transformada com HMAC e nunca armazenada em texto puro.
+- Logs operacionais são JSON com ID de correlação e código seguro; não incluem telefone, e-mail, mensagem, token ou payload do fornecedor.
+- Sessões do bot são removidas até 24 horas após expirar e identificadores de deduplicação do WhatsApp após 30 dias. Reservas não são apagadas automaticamente.
 - Dados de erro enviados à interface não incluem segredos nem detalhes internos.
+
+### 8.1 Controles operacionais no banco
+
+- `IntegracaoWhatsApp`: uma linha por perfil, estado, número conectado, hash do webhook, aceite de risco e saúde.
+- `SessaoWhatsApp`: única por integração e telefone, com expiração explícita e apenas dados temporários do fluxo.
+- `EventoWhatsAppRecebido` e `EventoStripeRecebido`: deduplicação, tentativas e bloqueio curto contra concorrência.
+- `HistoricoReserva`: trilha imutável de estado anterior, novo estado, ator e correlação.
+- `EntregaNotificacao`: uma entrega por canal, com tentativas e estado próprios.
+- `EntregaMensagemWhatsApp`: caixa de saída confiável das respostas do bot, com chave de idempotência, tentativas e bloqueio curto.
+- `ContadorLimitePublico`: janela fixa e incremento atômico.
+
+O comando `npm run test:integracao` validará as migrações em PostgreSQL Docker tanto em banco vazio quanto a partir das duas migrações anteriores. O gate também compara o banco final com `schema.prisma`, testa backup e restauração e executa os cenários reais de concorrência. Esse gate é obrigatório antes de aplicar as migrações em qualquer banco compartilhado.
 
 ## 9. Fora do MVP
 
@@ -884,6 +987,7 @@ O `.env.example` continuará sendo o catálogo das variáveis. Segredos reais fi
 - Galeria própria de imagens.
 - Reservas recorrentes.
 - Reembolso automático.
-- Integração automática com WhatsApp.
+- Google Agenda e Meta Cloud API.
+- Número central compartilhado do AgendaJá.
 - Gestão financeira ou contabilidade completa.
 - Painel administrativo próprio.
