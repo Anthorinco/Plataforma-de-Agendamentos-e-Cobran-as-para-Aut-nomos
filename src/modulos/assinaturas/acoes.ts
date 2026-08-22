@@ -31,6 +31,10 @@ function validarUrlRetorno(url: string) {
   }
 }
 
+function obterPriceIdStripe(): string {
+  return process.env.STRIPE_PLANO_MENSAL_PRICE_ID?.trim() ?? "";
+}
+
 function paraAssinaturaDTO(assinatura: {
   estado: AssinaturaDTO["estado"];
   inicioTeste: Date;
@@ -85,11 +89,11 @@ export async function iniciarCheckoutAssinaturaAction(
       validarUrlRetorno(urlSucesso);
       validarUrlRetorno(urlCancelamento);
       const perfil = await exigirPerfilProfissional(false);
-      const priceId = process.env.STRIPE_PRICE_ID;
+      const priceId = obterPriceIdStripe();
       if (!priceId) {
         throw new ErroAplicacao(
           "INTEGRACAO_INDISPONIVEL",
-          "O preço da assinatura não está configurado.",
+          "O preço do plano mensal não está configurado no Stripe.",
         );
       }
       let customerId = perfil.assinatura?.stripeCustomerId ?? null;

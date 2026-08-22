@@ -3,6 +3,7 @@
 import type { ResultadoAction } from "@/compartilhado/contratos-action";
 import { exigirPerfilProfissional } from "@/compartilhado/acesso-profissional";
 import { ErroAplicacao } from "@/compartilhado/erro-aplicacao";
+import { registrarTentativaPublica } from "@/compartilhado/limite-publico";
 import { obterPrisma } from "@/compartilhado/prisma";
 import { executarComValidacao } from "@/compartilhado/validacao-action";
 import type {
@@ -22,6 +23,7 @@ export async function obterAtalhoWhatsappAction(
       let telefone: string;
       let mensagem: string;
       if (dados.origem === "CLIENTE") {
+        await registrarTentativaPublica("OBTER_ATALHO_WHATSAPP", 30, 15);
         const reserva = await prisma.reserva.findUnique({
           where: { tokenPublico: dados.tokenReserva },
           include: { perfilProfissional: true },

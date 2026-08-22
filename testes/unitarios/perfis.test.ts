@@ -5,7 +5,7 @@ import { validarPerfilProfissional } from "../../src/modulos/perfis";
 const perfilValido = {
   slug: "barbearia-do-joao",
   nomePublico: "Barbearia do João",
-  categoria: "BARBEARIA" as const,
+  categoria: "BARBEARIA",
   telefoneWhatsapp: "82999999999",
   cidade: "Maceió",
   estado: "AL",
@@ -17,6 +17,15 @@ const perfilValido = {
 describe("perfil profissional", () => {
   it("aceita uma configuração completa e válida", () => {
     expect(() => validarPerfilProfissional(perfilValido)).not.toThrow();
+  });
+
+  it("aceita profissões e categorias personalizadas", () => {
+    expect(() =>
+      validarPerfilProfissional({
+        ...perfilValido,
+        categoria: "Designer de Sobrancelhas",
+      }),
+    ).not.toThrow();
   });
 
   it.each([

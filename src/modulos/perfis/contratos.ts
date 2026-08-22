@@ -3,10 +3,26 @@ import type {
   PaginacaoInput,
 } from "@/compartilhado/contratos-action";
 
-export type CategoriaProfissional =
-  | "TATUAGEM"
-  | "BARBEARIA"
-  | "MAQUIAGEM";
+export const CATEGORIAS_PADRAO: ReadonlyArray<{ id: string; rotulo: string }> = [
+  { id: "TATUAGEM", rotulo: "Tatuador(a) / Piercer" },
+  { id: "BARBEARIA", rotulo: "Barbeiro(a)" },
+  { id: "CABELEIREIRO", rotulo: "Cabeleireiro(a)" },
+  { id: "MANICURE", rotulo: "Manicure & Pedicure" },
+  { id: "MAQUIAGEM", rotulo: "Maquiador(a)" },
+  { id: "ESTETICA", rotulo: "Esteticista / Sobrancelhas" },
+  { id: "MASSOTERAPIA", rotulo: "Massoterapeuta / Fisioterapeuta" },
+  { id: "PERSONAL_TRAINER", rotulo: "Personal Trainer / Fitness" },
+  { id: "PSICOLOGIA", rotulo: "Psicólogo(a) / Terapeuta" },
+  { id: "FOTOGRAFIA", rotulo: "Fotógrafo(a) / Audiovisual" },
+  { id: "CONSULTORIA", rotulo: "Consultor(a) / Mentor" },
+];
+
+export type CategoriaProfissional = string;
+
+export type ItemCategoriaDTO = Readonly<{
+  id: string;
+  rotulo: string;
+}>;
 
 export type SalvarPerfilProfissionalInput = Readonly<{
   slug: string;
@@ -89,6 +105,7 @@ export type PerfilPublicoDTO = Readonly<{
   cidade: string;
   estado: string;
   fusoHorario: string;
+  urlAtendimentoWhatsapp: string | null;
 }>;
 
 export type PaginaPerfisDiretorioDTO = PaginaDTO<PerfilDiretorioDTO>;

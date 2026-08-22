@@ -1,3 +1,7 @@
+import { randomUUID } from "node:crypto";
+
+import { z } from "zod";
+
 import { ErroAplicacao } from "@/compartilhado/erro-aplicacao";
 import {
   lerJsonIntegracao,
@@ -12,25 +16,40 @@ export type EnviarEmailInput = Readonly<{
   chaveIdempotencia: string;
 }>;
 
+const esquemaConfiguracaoResend = z.object({
+  RESEND_API_KEY: z.string().trim().min(16),
+  RESEND_FROM_EMAIL: z.string().trim().max(320).refine((valor) => {
+    if (z.email().safeParse(valor).success) return true;
+    const correspondencia = /<([^<>]+)>$/.exec(valor);
+    return Boolean(correspondencia && z.email().safeParse(correspondencia[1]).success);
+  }),
+});
+
 export async function enviarEmail(input: EnviarEmailInput): Promise<string> {
-  const apiKey = process.env.RESEND_API_KEY;
-  const remetente = process.env.RESEND_FROM_EMAIL;
-  if (!apiKey || !remetente) {
+  const simulacaoAtiva =
+    process.env.NODE_ENV === "development" &&
+    process.env.RESEND_SIMULATION_ENABLED === "true";
+  if (simulacaoAtiva) {
+    return `email-simulado-${randomUUID()}`;
+  }
+
+  const configuracao = esquemaConfiguracaoResend.safeParse(process.env);
+  if (!configuracao.success) {
     throw new ErroAplicacao(
       "INTEGRACAO_INDISPONIVEL",
-      "O envio de e-mails não está configurado.",
+      "O envio de e-mail não está configurado.",
     );
   }
 
   const resposta = await requisitarIntegracao("https://api.resend.com/emails", {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${apiKey}`,
+      Authorization: `Bearer ${configuracao.data.RESEND_API_KEY}`,
       "Content-Type": "application/json",
       "Idempotency-Key": input.chaveIdempotencia,
     },
     body: JSON.stringify({
-      from: remetente,
+      from: configuracao.data.RESEND_FROM_EMAIL,
       to: [input.para],
       subject: input.assunto,
       text: input.texto,

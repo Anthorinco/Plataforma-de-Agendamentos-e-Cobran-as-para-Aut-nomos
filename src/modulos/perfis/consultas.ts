@@ -14,7 +14,7 @@ export const inclusaoSituacaoPerfil = {
 export function obterPendenciasDoRegistro(
   perfil: {
     nomePublico: string;
-    categoria: "TATUAGEM" | "BARBEARIA" | "MAQUIAGEM";
+    categoria: string;
     telefoneWhatsapp: string;
     cidade: string;
     estado: string;

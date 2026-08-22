@@ -9,16 +9,19 @@ import type {
   ResultadoAction,
 } from "@/compartilhado/contratos-action";
 import { ErroAplicacao } from "@/compartilhado/erro-aplicacao";
+import { registrarTentativaPublica } from "@/compartilhado/limite-publico";
 import { obterPrisma } from "@/compartilhado/prisma";
 import { executarComValidacao } from "@/compartilhado/validacao-action";
 import type { Prisma } from "@/gerado/prisma/client";
-import type {
-  BuscarDiretorioInput,
-  ObterPerfilPublicoInput,
-  PerfilDiretorioDTO,
-  PerfilProfissionalDTO,
-  PerfilPublicoDTO,
-  SalvarPerfilProfissionalInput,
+import {
+  CATEGORIAS_PADRAO,
+  type BuscarDiretorioInput,
+  type ItemCategoriaDTO,
+  type ObterPerfilPublicoInput,
+  type PerfilDiretorioDTO,
+  type PerfilProfissionalDTO,
+  type PerfilPublicoDTO,
+  type SalvarPerfilProfissionalInput,
 } from "@/modulos/perfis/contratos";
 import {
   inclusaoSituacaoPerfil,
@@ -31,12 +34,13 @@ import {
   salvarPerfilProfissionalSchema,
 } from "@/modulos/perfis/esquemas";
 import { assinaturaPermiteReservas } from "@/modulos/perfis/regras";
+import { botWhatsAppEstaHabilitado } from "@/modulos/integracoes/whatsapp/configuracao";
 
 type PerfilComSituacao = {
   id: string;
   slug: string;
   nomePublico: string;
-  categoria: "TATUAGEM" | "BARBEARIA" | "MAQUIAGEM";
+  categoria: string;
   biografia: string | null;
   fotoUrl: string | null;
   telefoneWhatsapp: string;
@@ -163,27 +167,17 @@ export async function obterMeuPerfilProfissionalAction(): Promise<
     return perfil ? paraPerfilProfissionalDTO(perfil) : null;
   });
 }
-
 export async function buscarDiretorioAction(
   input: BuscarDiretorioInput,
 ): Promise<ResultadoAction<PaginaDTO<PerfilDiretorioDTO>>> {
   return executarComValidacao(buscarDiretorioSchema, input, async (dados) => {
+    await registrarTentativaPublica("BUSCAR_DIRETORIO", 120, 15);
     const prisma = obterPrisma();
     const agora = new Date();
-    const where: Prisma.PerfilProfissionalWhereInput = {
-      categoria: dados.categoria ?? undefined,
-      cidade: dados.cidade
-        ? { contains: dados.cidade, mode: "insensitive" }
-        : undefined,
-      OR: dados.busca
-        ? [
-            { nomePublico: { contains: dados.busca, mode: "insensitive" } },
-            { cidade: { contains: dados.busca, mode: "insensitive" } },
-          ]
-        : undefined,
-      servicos: { some: { ativo: true } },
-      janelasAtendimento: { some: {} },
-      AND: {
+    const condicoesAnd: Prisma.PerfilProfissionalWhereInput[] = [
+      { servicos: { some: { ativo: true } } },
+      { janelasAtendimento: { some: {} } },
+      {
         OR: [
           {
             servicos: {
@@ -196,18 +190,47 @@ export async function buscarDiretorioAction(
           { instrucoesCobrancaExterna: { not: null } },
         ],
       },
-      assinatura: {
-        is: {
-          OR: [
-            { estado: "ATIVA" },
-            { estado: "TESTE_ATIVO", fimTeste: { gt: agora } },
-            {
-              estado: "CANCELAMENTO_AGENDADO",
-              fimPeriodoAtual: { gt: agora },
-            },
-          ],
+      {
+        assinatura: {
+          is: {
+            OR: [
+              { estado: "ATIVA" },
+              { estado: "TESTE_ATIVO", fimTeste: { gt: agora } },
+              {
+                estado: "CANCELAMENTO_AGENDADO",
+                fimPeriodoAtual: { gt: agora },
+              },
+            ],
+          },
         },
       },
+    ];
+
+    if (dados.categoria) {
+      condicoesAnd.push({
+        categoria: { equals: dados.categoria, mode: "insensitive" },
+      });
+    }
+
+    if (dados.cidade) {
+      condicoesAnd.push({
+        cidade: { contains: dados.cidade, mode: "insensitive" },
+      });
+    }
+
+    if (dados.busca) {
+      condicoesAnd.push({
+        OR: [
+          { nomePublico: { contains: dados.busca, mode: "insensitive" } },
+          { cidade: { contains: dados.busca, mode: "insensitive" } },
+          { categoria: { contains: dados.busca, mode: "insensitive" } },
+          { biografia: { contains: dados.busca, mode: "insensitive" } },
+        ],
+      });
+    }
+
+    const where: Prisma.PerfilProfissionalWhereInput = {
+      AND: condicoesAnd,
     };
     const skip = (dados.paginacao.pagina - 1) * dados.paginacao.itensPorPagina;
     const [totalItens, perfis] = await prisma.$transaction([
@@ -217,23 +240,43 @@ export async function buscarDiretorioAction(
         skip,
         take: dados.paginacao.itensPorPagina,
         orderBy: { nomePublico: "asc" },
-        include: { avaliacoes: { select: { nota: true } } },
+        select: {
+          id: true,
+          slug: true,
+          nomePublico: true,
+          categoria: true,
+          fotoUrl: true,
+          cidade: true,
+          estado: true,
+        },
       }),
     ]);
 
-    const itens = perfis.map<PerfilDiretorioDTO>((perfil) => ({
-      slug: perfil.slug,
-      nomePublico: perfil.nomePublico,
-      categoria: perfil.categoria,
-      fotoUrl: perfil.fotoUrl,
-      cidade: perfil.cidade,
-      estado: perfil.estado,
-      mediaAvaliacoes: perfil.avaliacoes.length
-        ? perfil.avaliacoes.reduce((total, { nota }) => total + nota, 0) /
-          perfil.avaliacoes.length
-        : null,
-      quantidadeAvaliacoes: perfil.avaliacoes.length,
-    }));
+    const agregacoes = perfis.length
+      ? await prisma.avaliacao.groupBy({
+          by: ["perfilProfissionalId"],
+          where: { perfilProfissionalId: { in: perfis.map(({ id }) => id) } },
+          _avg: { nota: true },
+          _count: { _all: true },
+        })
+      : [];
+    const avaliacaoPorPerfil = new Map(
+      agregacoes.map((item) => [item.perfilProfissionalId, item]),
+    );
+
+    const itens = perfis.map<PerfilDiretorioDTO>((perfil) => {
+      const avaliacao = avaliacaoPorPerfil.get(perfil.id);
+      return {
+        slug: perfil.slug,
+        nomePublico: perfil.nomePublico,
+        categoria: perfil.categoria,
+        fotoUrl: perfil.fotoUrl,
+        cidade: perfil.cidade,
+        estado: perfil.estado,
+        mediaAvaliacoes: avaliacao?._avg.nota ?? null,
+        quantidadeAvaliacoes: avaliacao?._count._all ?? 0,
+      };
+    });
 
     return {
       itens,
@@ -252,7 +295,26 @@ export async function obterPerfilPublicoAction(
     obterPerfilPublicoSchema,
     input,
     async ({ slug }) => {
+      await registrarTentativaPublica("OBTER_PERFIL_PUBLICO", 120, 15);
       const perfil = await obterPerfilPublicavelPorSlug(slug);
+      const integracao = await obterPrisma().integracaoWhatsApp.findUnique({
+        where: { perfilProfissionalId: perfil.id },
+        select: {
+          estado: true,
+          botAtivo: true,
+          numeroConectado: true,
+          codigoAtivacaoPublico: true,
+        },
+      });
+      const numeroAtendimento =
+        integracao?.numeroConectado?.replace(/\D/g, "") ?? "";
+      const urlAtendimentoWhatsapp =
+        botWhatsAppEstaHabilitado() &&
+        integracao?.estado === "CONECTADA" &&
+        integracao.botAtivo &&
+        numeroAtendimento
+          ? `https://wa.me/${numeroAtendimento}?text=${encodeURIComponent(`AGENDAJA ${integracao.codigoAtivacaoPublico}`)}`
+          : null;
 
       return {
         slug: perfil.slug,
@@ -266,7 +328,51 @@ export async function obterPerfilPublicoAction(
         cidade: perfil.cidade,
         estado: perfil.estado,
         fusoHorario: perfil.fusoHorario,
+        urlAtendimentoWhatsapp,
       };
     },
   );
+}
+
+export async function obterCategoriasDiretorioAction(): Promise<
+  ResultadoAction<readonly ItemCategoriaDTO[]>
+> {
+  return executarComValidacao(z.undefined(), undefined, async () => {
+    const prisma = obterPrisma();
+
+    // Buscar categorias distintas cadastradas nos perfis
+    const categoriasDoBanco = await prisma.perfilProfissional.findMany({
+      select: { categoria: true },
+      distinct: ["categoria"],
+    });
+
+    const mapa = new Map<string, string>();
+
+    // 1. Inserir categorias padrão pré-configuradas
+    for (const padrao of CATEGORIAS_PADRAO) {
+      mapa.set(padrao.id.toUpperCase(), padrao.rotulo);
+    }
+
+    // 2. Inserir categorias personalizadas criadas por profissionais
+    for (const item of categoriasDoBanco) {
+      const valor = item.categoria.trim();
+      if (!valor) continue;
+      const chave = valor.toUpperCase();
+      if (!mapa.has(chave)) {
+        // Formatar primeira letra maiúscula se for texto livre
+        const rotuloFormatado =
+          valor.charAt(0).toUpperCase() + valor.slice(1);
+        mapa.set(chave, rotuloFormatado);
+      }
+    }
+
+    const resultado: ItemCategoriaDTO[] = Array.from(mapa.entries()).map(
+      ([id, rotulo]) => ({
+        id,
+        rotulo,
+      }),
+    );
+
+    return resultado;
+  });
 }

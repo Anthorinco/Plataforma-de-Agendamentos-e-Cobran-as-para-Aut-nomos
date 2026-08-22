@@ -10,6 +10,7 @@ export type EstadoAssinaturaSincronizado =
 
 export type AtualizacaoAssinaturaStripe = Readonly<{
   eventoId: string;
+  eventoCriadoEm: Date;
   perfilProfissionalId: string | null;
   stripeCustomerId: string;
   stripeSubscriptionId: string;
@@ -88,12 +89,13 @@ function obterFimPeriodoAtual(assinatura: Stripe.Subscription): Date | null {
 }
 
 function normalizarAssinatura(
-  eventoId: string,
+  evento: Stripe.Event,
   assinatura: Stripe.Subscription,
   perfilProfissionalId: string | null,
 ): AtualizacaoAssinaturaStripe {
   return {
-    eventoId,
+    eventoId: evento.id,
+    eventoCriadoEm: new Date(evento.created * 1_000),
     perfilProfissionalId,
     stripeCustomerId:
       typeof assinatura.customer === "string"
@@ -121,10 +123,13 @@ export async function criarClienteStripe(
   input: CriarClienteStripeInput,
 ): Promise<{ id: string }> {
   const cliente = await executarChamadaStripe((stripe) =>
-    stripe.customers.create({
-      name: input.nome,
-      metadata: { perfilProfissionalId: input.perfilProfissionalId },
-    }),
+    stripe.customers.create(
+      {
+        name: input.nome,
+        metadata: { perfilProfissionalId: input.perfilProfissionalId },
+      },
+      { idempotencyKey: `cliente:${input.perfilProfissionalId}` },
+    ),
   );
   return { id: cliente.id };
 }
@@ -132,18 +137,24 @@ export async function criarClienteStripe(
 export async function criarCheckoutStripe(
   input: CriarCheckoutStripeInput,
 ): Promise<{ url: string }> {
+  const janelaIdempotencia = Math.floor(Date.now() / (10 * 60_000));
   const sessao = await executarChamadaStripe((stripe) =>
-    stripe.checkout.sessions.create({
-      mode: "subscription",
-      customer: input.stripeCustomerId,
-      client_reference_id: input.perfilProfissionalId,
-      line_items: [{ price: input.stripePriceId, quantity: 1 }],
-      subscription_data: {
-        metadata: { perfilProfissionalId: input.perfilProfissionalId },
+    stripe.checkout.sessions.create(
+      {
+        mode: "subscription",
+        customer: input.stripeCustomerId,
+        client_reference_id: input.perfilProfissionalId,
+        line_items: [{ price: input.stripePriceId, quantity: 1 }],
+        subscription_data: {
+          metadata: { perfilProfissionalId: input.perfilProfissionalId },
+        },
+        success_url: input.urlSucesso,
+        cancel_url: input.urlCancelamento,
       },
-      success_url: input.urlSucesso,
-      cancel_url: input.urlCancelamento,
-    }),
+      {
+        idempotencyKey: `checkout:${input.perfilProfissionalId}:${input.stripePriceId}:${janelaIdempotencia}`,
+      },
+    ),
   );
 
   if (!sessao.url) {
@@ -205,7 +216,7 @@ export async function normalizarEventoAssinaturaStripe(
     if (!sessao.subscription) return null;
     const assinatura = await obterAssinaturaStripe(sessao.subscription);
     return normalizarAssinatura(
-      evento.id,
+      evento,
       assinatura,
       sessao.client_reference_id,
     );
@@ -216,7 +227,7 @@ export async function normalizarEventoAssinaturaStripe(
     evento.type === "customer.subscription.updated" ||
     evento.type === "customer.subscription.deleted"
   ) {
-    return normalizarAssinatura(evento.id, evento.data.object, null);
+    return normalizarAssinatura(evento, evento.data.object, null);
   }
 
   if (evento.type === "invoice.paid" || evento.type === "invoice.payment_failed") {
@@ -224,7 +235,7 @@ export async function normalizarEventoAssinaturaStripe(
       evento.data.object.parent?.subscription_details?.subscription;
     if (!referencia) return null;
     const assinatura = await obterAssinaturaStripe(referencia);
-    const atualizacao = normalizarAssinatura(evento.id, assinatura, null);
+    const atualizacao = normalizarAssinatura(evento, assinatura, null);
 
     return evento.type === "invoice.payment_failed"
       ? { ...atualizacao, estado: "PAGAMENTO_ATRASADO" }

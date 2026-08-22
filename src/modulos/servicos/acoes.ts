@@ -6,6 +6,7 @@ import { z } from "zod";
 import { exigirPerfilProfissional } from "@/compartilhado/acesso-profissional";
 import type { ResultadoAction } from "@/compartilhado/contratos-action";
 import { ErroAplicacao } from "@/compartilhado/erro-aplicacao";
+import { registrarTentativaPublica } from "@/compartilhado/limite-publico";
 import { obterPrisma } from "@/compartilhado/prisma";
 import { executarComValidacao } from "@/compartilhado/validacao-action";
 import { obterPerfilPublicavelPorSlug } from "@/modulos/perfis/consultas";
@@ -131,6 +132,7 @@ export async function listarServicosPublicosAction(
     listarServicosPublicosSchema,
     input,
     async ({ perfilSlug }) => {
+      await registrarTentativaPublica("LISTAR_SERVICOS_PUBLICOS", 120, 15);
       const perfil = await obterPerfilPublicavelPorSlug(perfilSlug);
       const servicos = await obterPrisma().servico.findMany({
         where: { perfilProfissionalId: perfil.id, ativo: true },

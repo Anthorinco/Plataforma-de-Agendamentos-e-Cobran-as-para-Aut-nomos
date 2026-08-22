@@ -18,15 +18,16 @@ describe("eventos de assinatura do Stripe", () => {
   });
 
   it("aplica a atualização pelo identificador disponível de forma idempotente", async () => {
-    const update = vi.fn().mockResolvedValue({ id: "assinatura-1" });
+    const updateMany = vi.fn().mockResolvedValue({ count: 1 });
     const findFirst = vi.fn().mockResolvedValue({ id: "assinatura-1" });
     const banco = {
-      assinatura: { findFirst, update },
+      assinatura: { findFirst, updateMany },
     } as unknown as Pick<Prisma.TransactionClient, "assinatura">;
 
     const aplicada = await processarAtualizacaoAssinaturaStripe(
       {
         eventoId: "evt_123",
+        eventoCriadoEm: new Date("2026-08-15T12:00:00.000Z"),
         perfilProfissionalId: "perfil-1",
         stripeCustomerId: "cus_123",
         stripeSubscriptionId: "sub_123",
@@ -47,14 +48,51 @@ describe("eventos de assinatura do Stripe", () => {
       },
       select: { id: true },
     });
-    expect(update).toHaveBeenCalledWith({
-      where: { id: "assinatura-1" },
+    expect(updateMany).toHaveBeenCalledWith({
+      where: {
+        id: "assinatura-1",
+        NOT: { ultimoEventoStripeId: "evt_123" },
+        OR: [
+          { ultimoEventoStripeCriadoEm: null },
+          {
+            ultimoEventoStripeCriadoEm: {
+              lte: new Date("2026-08-15T12:00:00.000Z"),
+            },
+          },
+        ],
+      },
       data: {
         stripeCustomerId: "cus_123",
         stripeSubscriptionId: "sub_123",
         estado: "ATIVA",
         fimPeriodoAtual: new Date("2026-09-15T00:00:00.000Z"),
+        ultimoEventoStripeId: "evt_123",
+        ultimoEventoStripeCriadoEm: new Date("2026-08-15T12:00:00.000Z"),
       },
     });
+  });
+
+  it("ignora replay ou evento mais antigo quando a atualização condicional perde", async () => {
+    const banco = {
+      assinatura: {
+        findFirst: vi.fn().mockResolvedValue({ id: "assinatura-1" }),
+        updateMany: vi.fn().mockResolvedValue({ count: 0 }),
+      },
+    } as unknown as Pick<Prisma.TransactionClient, "assinatura">;
+
+    await expect(
+      processarAtualizacaoAssinaturaStripe(
+        {
+          eventoId: "evt_antigo",
+          eventoCriadoEm: new Date("2026-08-14T12:00:00.000Z"),
+          perfilProfissionalId: null,
+          stripeCustomerId: "cus_123",
+          stripeSubscriptionId: "sub_123",
+          estado: "INATIVA",
+          fimPeriodoAtual: null,
+        },
+        banco,
+      ),
+    ).resolves.toBe(false);
   });
 });

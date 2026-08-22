@@ -1,7 +1,4 @@
-export type CategoriaProfissional =
-  | "TATUAGEM"
-  | "BARBEARIA"
-  | "MAQUIAGEM";
+export type CategoriaProfissional = string;
 
 export type ConfiguracaoPerfilProfissional = Readonly<{
   slug: string;

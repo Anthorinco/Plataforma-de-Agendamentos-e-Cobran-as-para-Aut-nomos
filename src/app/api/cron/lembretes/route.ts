@@ -1,4 +1,5 @@
 import { processarLembretesDiarios } from "@/modulos/notificacoes/processar-lembretes";
+import { registrarErroOperacional } from "@/compartilhado/log-operacional";
 
 export const runtime = "nodejs";
 
@@ -18,7 +19,7 @@ export async function GET(request: Request): Promise<Response> {
     });
     return Response.json({ executado: true, resultado });
   } catch (erro) {
-    console.error("Falha ao processar lembretes diários", erro);
-    return Response.json({ executado: false }, { status: 500 });
+    registrarErroOperacional("cron_lembretes_falhou", erro);
+    return Response.json({ executado: false }, { status: 503 });
   }
 }

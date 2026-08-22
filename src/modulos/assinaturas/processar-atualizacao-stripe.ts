@@ -29,15 +29,24 @@ export async function processarAtualizacaoAssinaturaStripe(
 
   if (!assinatura) return false;
 
-  await banco.assinatura.update({
-    where: { id: assinatura.id },
+  const atualizadas = await banco.assinatura.updateMany({
+    where: {
+      id: assinatura.id,
+      NOT: { ultimoEventoStripeId: atualizacao.eventoId },
+      OR: [
+        { ultimoEventoStripeCriadoEm: null },
+        { ultimoEventoStripeCriadoEm: { lte: atualizacao.eventoCriadoEm } },
+      ],
+    },
     data: {
       stripeCustomerId: atualizacao.stripeCustomerId,
       stripeSubscriptionId: atualizacao.stripeSubscriptionId,
       ...(atualizacao.estado ? { estado: atualizacao.estado } : {}),
       fimPeriodoAtual: atualizacao.fimPeriodoAtual,
+      ultimoEventoStripeId: atualizacao.eventoId,
+      ultimoEventoStripeCriadoEm: atualizacao.eventoCriadoEm,
     },
   });
 
-  return true;
+  return atualizadas.count === 1;
 }

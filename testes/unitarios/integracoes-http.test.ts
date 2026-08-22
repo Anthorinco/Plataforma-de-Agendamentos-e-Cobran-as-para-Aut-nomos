@@ -26,8 +26,16 @@ describe("requisições a integrações externas", () => {
     );
   });
 
+  it("mantém o Turnstile fechado quando o segredo não está configurado", async () => {
+    vi.stubEnv("TURNSTILE_SECRET_KEY", "");
+
+    await expect(validarTokenTurnstile("token-valido")).rejects.toMatchObject({
+      codigo: "INTEGRACAO_INDISPONIVEL",
+    });
+  });
+
   it("traduz indisponibilidade do Resend e configura timeout", async () => {
-    vi.stubEnv("RESEND_API_KEY", "chave-resend");
+    vi.stubEnv("RESEND_API_KEY", "chave-resend-segura");
     vi.stubEnv("RESEND_FROM_EMAIL", "Agenda <agenda@example.com>");
     const fetchSimulado = vi
       .fn()

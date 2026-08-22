@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { obterOrigemConfiavel } from "@/compartilhado/limite-publico";
+import {
+  calcularInicioJanela,
+  gerarHashOrigem,
+  obterOrigemConfiavel,
+} from "@/compartilhado/limite-publico";
 
 function criarCabecalhos(valores: Readonly<Record<string, string>>) {
   return new Headers(valores);
@@ -34,5 +38,29 @@ describe("origem usada no limite público", () => {
     );
 
     expect(origem).toBe("192.0.2.20");
+  });
+
+  it("protege a origem com HMAC e não com hash simples", () => {
+    const primeiro = gerarHashOrigem(
+      "203.0.113.10",
+      "segredo-de-teste-com-pelo-menos-32-caracteres-a",
+    );
+    const segundo = gerarHashOrigem(
+      "203.0.113.10",
+      "segredo-de-teste-com-pelo-menos-32-caracteres-b",
+    );
+
+    expect(primeiro).toHaveLength(64);
+    expect(segundo).toHaveLength(64);
+    expect(primeiro).not.toBe(segundo);
+  });
+
+  it("usa janelas determinísticas para permitir incremento atômico", () => {
+    expect(
+      calcularInicioJanela(new Date("2026-08-21T12:14:59.000Z"), 15),
+    ).toEqual(new Date("2026-08-21T12:00:00.000Z"));
+    expect(
+      calcularInicioJanela(new Date("2026-08-21T12:15:00.000Z"), 15),
+    ).toEqual(new Date("2026-08-21T12:15:00.000Z"));
   });
 });

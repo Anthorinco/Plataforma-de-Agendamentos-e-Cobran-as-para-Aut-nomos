@@ -54,7 +54,7 @@ export function calcularPendenciasPerfil(
   const pendencias: PendenciaPerfil[] = [];
 
   if (!dados.nomePublico.trim()) pendencias.push("NOME_PUBLICO");
-  if (!dados.categoria) pendencias.push("CATEGORIA");
+  if (!dados.categoria || !dados.categoria.trim()) pendencias.push("CATEGORIA");
   if (!dados.telefoneWhatsapp.trim()) pendencias.push("WHATSAPP");
   if (!dados.cidade.trim()) pendencias.push("CIDADE");
   if (!/^[A-Z]{2}$/.test(dados.estado)) pendencias.push("ESTADO");

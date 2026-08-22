@@ -1,11 +1,16 @@
 "use server";
 
+import { createHmac } from "node:crypto";
+
 import type {
   PaginaDTO,
   ResultadoAction,
 } from "@/compartilhado/contratos-action";
 import { ErroAplicacao } from "@/compartilhado/erro-aplicacao";
-import { registrarTentativaPublica } from "@/compartilhado/limite-publico";
+import {
+  obterHashOrigemAtual,
+  registrarTentativaPublica,
+} from "@/compartilhado/limite-publico";
 import { obterPrisma } from "@/compartilhado/prisma";
 import { enviarEmail } from "@/compartilhado/resend";
 import { validarTokenTurnstile } from "@/compartilhado/turnstile";
@@ -43,10 +48,29 @@ function paraAvaliacaoDTO(avaliacao: {
   };
 }
 
+function chaveIdempotenciaDenuncia(
+  avaliacaoId: string,
+  origemHash: string,
+  email: string,
+  motivo: string,
+): string {
+  const segredo = process.env.ORIGEM_HMAC_SECRET;
+  if (!segredo || segredo.length < 32) {
+    throw new ErroAplicacao(
+      "INTEGRACAO_INDISPONIVEL",
+      "A proteção das entradas públicas não está configurada.",
+    );
+  }
+  return createHmac("sha256", segredo)
+    .update(`${avaliacaoId}\u0000${origemHash}\u0000${email}\u0000${motivo}`)
+    .digest("hex");
+}
+
 export async function listarAvaliacoesPublicasAction(
   input: ListarAvaliacoesInput,
 ): Promise<ResultadoAction<PaginaDTO<AvaliacaoDTO>>> {
   return executarComValidacao(listarAvaliacoesSchema, input, async (dados) => {
+    await registrarTentativaPublica("LISTAR_AVALIACOES", 120, 15);
     const perfil = await obterPerfilPublicavelPorSlug(dados.perfilSlug);
     const prisma = obterPrisma();
     const skip = (dados.paginacao.pagina - 1) * dados.paginacao.itensPorPagina;
@@ -98,32 +122,101 @@ export async function denunciarAvaliacaoAction(
       await registrarTentativaPublica("DENUNCIAR_AVALIACAO", 5, 60);
       await validarTokenTurnstile(dados.tokenTurnstile);
       const prisma = obterPrisma();
+      const origemHash = await obterHashOrigemAtual();
       const avaliacao = await prisma.avaliacao.findUnique({
         where: { id: dados.avaliacaoId },
       });
       if (!avaliacao) {
         throw new ErroAplicacao("NAO_ENCONTRADO", "A avaliação não foi encontrada.");
       }
-      const denuncia = await prisma.denunciaAvaliacao.create({
-        data: {
+      const chaveIdempotencia = chaveIdempotenciaDenuncia(
+        dados.avaliacaoId,
+        origemHash,
+        dados.emailContato,
+        dados.motivo,
+      );
+      const denuncia = await prisma.denunciaAvaliacao.upsert({
+        where: { chaveIdempotencia },
+        update: {},
+        create: {
+          chaveIdempotencia,
+          origemHash,
           avaliacaoId: dados.avaliacaoId,
           emailContato: dados.emailContato,
           motivo: dados.motivo,
         },
       });
+      if (denuncia.notificacaoSuporteEstado === "ENVIADA") {
+        return {
+          protocolo: denuncia.protocolo,
+          recebidaEm: denuncia.recebidaEm.toISOString(),
+        };
+      }
+
+      const agora = new Date();
+      const bloqueadoAte = new Date(agora.getTime() + 60_000);
+      const reivindicada = await prisma.denunciaAvaliacao.updateMany({
+        where: {
+          id: denuncia.id,
+          OR: [
+            { notificacaoSuporteEstado: { in: ["PENDENTE", "FALHOU"] } },
+            {
+              notificacaoSuporteEstado: "PROCESSANDO",
+              notificacaoBloqueadoAte: { lte: agora },
+            },
+          ],
+        },
+        data: {
+          notificacaoSuporteEstado: "PROCESSANDO",
+          notificacaoTentativas: { increment: 1 },
+          notificacaoBloqueadoAte: bloqueadoAte,
+        },
+      });
+      if (reivindicada.count !== 1) {
+        return {
+          protocolo: denuncia.protocolo,
+          recebidaEm: denuncia.recebidaEm.toISOString(),
+        };
+      }
+
       const suporte = process.env.SUPPORT_EMAIL;
       if (!suporte) {
+        await prisma.denunciaAvaliacao.update({
+          where: { id: denuncia.id },
+          data: {
+            notificacaoSuporteEstado: "FALHOU",
+            notificacaoBloqueadoAte: null,
+          },
+        });
         throw new ErroAplicacao(
           "INTEGRACAO_INDISPONIVEL",
           "O e-mail de suporte não está configurado.",
         );
       }
-      await enviarEmail({
-        para: suporte,
-        assunto: `Denúncia de avaliação ${denuncia.protocolo}`,
-        texto: `Avaliação: ${dados.avaliacaoId}\nContato: ${dados.emailContato}\nMotivo: ${dados.motivo}`,
-        chaveIdempotencia: `denuncia/${denuncia.id}`,
-      });
+      try {
+        await enviarEmail({
+          para: suporte,
+          assunto: `Denúncia de avaliação ${denuncia.protocolo}`,
+          texto: `Avaliação: ${dados.avaliacaoId}\nContato: ${dados.emailContato}\nMotivo: ${dados.motivo}`,
+          chaveIdempotencia: `denuncia/${denuncia.id}`,
+        });
+        await prisma.denunciaAvaliacao.update({
+          where: { id: denuncia.id },
+          data: {
+            notificacaoSuporteEstado: "ENVIADA",
+            notificacaoBloqueadoAte: null,
+          },
+        });
+      } catch (erro) {
+        await prisma.denunciaAvaliacao.update({
+          where: { id: denuncia.id },
+          data: {
+            notificacaoSuporteEstado: "FALHOU",
+            notificacaoBloqueadoAte: null,
+          },
+        });
+        throw erro;
+      }
       return {
         protocolo: denuncia.protocolo,
         recebidaEm: denuncia.recebidaEm.toISOString(),

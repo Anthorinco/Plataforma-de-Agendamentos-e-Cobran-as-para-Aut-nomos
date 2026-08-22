@@ -3,11 +3,11 @@ import { z } from "zod";
 const textoObrigatorio = (maximo: number) => z.string().trim().min(1).max(maximo);
 const textoOpcional = (maximo: number) => z.string().trim().max(maximo).nullable();
 
-export const categoriaProfissionalSchema = z.enum([
-  "TATUAGEM",
-  "BARBEARIA",
-  "MAQUIAGEM",
-]);
+export const categoriaProfissionalSchema = z
+  .string()
+  .trim()
+  .min(2, "Informe a profissão ou área de atuação.")
+  .max(60, "A profissão deve ter no máximo 60 caracteres.");
 
 export const salvarPerfilProfissionalSchema = z
   .object({
@@ -20,7 +20,18 @@ export const salvarPerfilProfissionalSchema = z
     nomePublico: textoObrigatorio(100),
     categoria: categoriaProfissionalSchema,
     biografia: textoOpcional(1_000),
-    telefoneWhatsapp: z.string().trim().regex(/^\d{10,15}$/),
+    telefoneWhatsapp: z
+      .string()
+      .trim()
+      .transform((val) => val.replace(/\D/g, ""))
+      .pipe(
+        z
+          .string()
+          .regex(
+            /^\d{10,15}$/,
+            "Informe um número de WhatsApp válido com DDD.",
+          ),
+      ),
     instagram: textoOpcional(100),
     enderecoCompleto: textoOpcional(300),
     instrucoesCobrancaExterna: textoOpcional(500),
@@ -44,13 +55,13 @@ export const salvarPerfilProfissionalSchema = z
 
 export const buscarDiretorioSchema = z
   .object({
-    categoria: categoriaProfissionalSchema.nullable(),
+    categoria: z.string().trim().max(60).nullable(),
     cidade: textoOpcional(100),
     busca: textoOpcional(100),
     paginacao: z
       .object({
-        pagina: z.number().int().positive(),
-        itensPorPagina: z.number().int().min(1).max(50),
+        pagina: z.number().int().min(1).default(1),
+        itensPorPagina: z.number().int().min(1).max(50).default(12),
       })
       .strict(),
   })
@@ -58,6 +69,6 @@ export const buscarDiretorioSchema = z
 
 export const obterPerfilPublicoSchema = z
   .object({
-    slug: z.string().trim().min(3).max(80),
+    slug: z.string().trim().min(1),
   })
   .strict();
