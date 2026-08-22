@@ -13,11 +13,12 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "test:integracao": "node scripts/testar-integracao.mjs",
     "secrets:scan": "node scripts/verificar-segredos.mjs",
     "test:e2e": "playwright test",
     "postinstall": "prisma generate",
     "prisma:validate": "prisma validate",
-    "check": "npm run lint && npm run typecheck && npm run test && npm run build"
+    "check": "npm run lint && npm run typecheck && npm run prisma:validate && npm run test && npm run build"
   },
   "dependencies": {
     "@clerk/localizations": "^4.15.3",

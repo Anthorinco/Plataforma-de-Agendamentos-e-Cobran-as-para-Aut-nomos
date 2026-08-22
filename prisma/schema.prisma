@@ -7,12 +7,6 @@ datasource db {
   provider = "postgresql"
 }
 
-enum CategoriaProfissional {
-  TATUAGEM
-  BARBEARIA
-  MAQUIAGEM
-}
-
 enum RegraCobranca {
   PRESENCIAL
   SINAL
@@ -35,6 +29,13 @@ enum EstadoReserva {
   EXPIRADA
   CONCLUIDA
   NAO_COMPARECEU
+}
+
+enum AtorTransicaoReserva {
+  CLIENTE
+  PROFISSIONAL
+  SISTEMA
+  WHATSAPP
 }
 
 enum TipoAlteracaoReserva {
@@ -67,6 +68,41 @@ enum EstadoNotificacao {
   CANCELADA
 }
 
+enum CanalNotificacao {
+  EMAIL
+  WHATSAPP
+}
+
+enum EstadoEntregaNotificacao {
+  PENDENTE
+  PROCESSANDO
+  ENVIADA
+  FALHOU
+  CANCELADA
+}
+
+enum EstadoConexaoWhatsApp {
+  DESCONECTADA
+  AGUARDANDO_QR
+  CONECTADA
+  ERRO
+}
+
+enum EstadoEventoWhatsApp {
+  RECEBIDO
+  PROCESSANDO
+  PROCESSADO
+  FALHOU
+}
+
+enum EstadoEventoStripe {
+  RECEBIDO
+  PROCESSANDO
+  PROCESSADO
+  IGNORADO
+  FALHOU
+}
+
 enum AcaoPublica {
   BUSCAR_DIRETORIO
   OBTER_PERFIL_PUBLICO
@@ -83,11 +119,11 @@ enum AcaoPublica {
 }
 
 model PerfilProfissional {
-  id                        String                @id @default(cuid())
-  clerkUsuarioId            String                @unique
-  slug                      String                @unique
+  id                        String              @id @default(cuid())
+  clerkUsuarioId            String              @unique
+  slug                      String              @unique
   nomePublico               String
-  categoria                 CategoriaProfissional
+  categoria                 String
   biografia                 String?
   fotoUrl                   String?
   telefoneWhatsapp          String
@@ -95,18 +131,22 @@ model PerfilProfissional {
   enderecoCompleto          String?
   instrucoesCobrancaExterna String?
   cidade                    String
-  estado                    String                @db.Char(2)
-  fusoHorario               String                @default("America/Maceio")
-  antecedenciaMinimaMinutos Int                   @default(120)
-  janelaAgendamentoDias     Int                   @default(60)
-  criadoEm                  DateTime              @default(now()) @db.Timestamptz(3)
-  atualizadoEm              DateTime              @updatedAt @db.Timestamptz(3)
+  estado                    String              @db.Char(2)
+  fusoHorario               String              @default("America/Maceio")
+  antecedenciaMinimaMinutos Int                 @default(120)
+  janelaAgendamentoDias     Int                 @default(60)
+  criadoEm                  DateTime            @default(now()) @db.Timestamptz(3)
+  atualizadoEm              DateTime            @updatedAt @db.Timestamptz(3)
   servicos                  Servico[]
   janelasAtendimento        JanelaAtendimento[]
   bloqueiosAgenda           BloqueioAgenda[]
   reservas                  Reserva[]
   avaliacoes                Avaliacao[]
   assinatura                Assinatura?
+  integracaoWhatsApp        IntegracaoWhatsApp?
+
+  @@index([categoria])
+  @@index([cidade, estado])
 }
 
 model Servico {
@@ -157,6 +197,7 @@ model BloqueioAgenda {
 model Reserva {
   id                            String                        @id @default(cuid())
   tokenPublico                  String                        @unique @default(uuid())
+  chaveIdempotenciaOrigem       String?                       @unique
   perfilProfissionalId          String
   clienteClerkUsuarioId         String?
   clienteNome                   String
@@ -180,10 +221,26 @@ model Reserva {
   servicos                      ItemServicoReserva[]
   solicitacoesAlteracao         SolicitacaoAlteracaoReserva[]
   notificacoes                  NotificacaoReserva[]
+  historico                     HistoricoReserva[]
 
   @@index([perfilProfissionalId, inicio, fim])
-  @@index([perfilProfissionalId, estado])
+  @@index([perfilProfissionalId, estado, inicio])
   @@index([expiraEm, estado])
+}
+
+model HistoricoReserva {
+  id             String               @id @default(cuid())
+  reservaId      String
+  estadoAnterior EstadoReserva?
+  estadoNovo     EstadoReserva
+  ator           AtorTransicaoReserva
+  motivo         String?
+  correlacaoId   String?
+  criadoEm       DateTime             @default(now()) @db.Timestamptz(3)
+  reserva        Reserva              @relation(fields: [reservaId], references: [id], onDelete: Restrict)
+
+  @@unique([reservaId, correlacaoId])
+  @@index([reservaId, criadoEm])
 }
 
 model ItemServicoReserva {
@@ -222,17 +279,35 @@ model SolicitacaoAlteracaoReserva {
 }
 
 model Assinatura {
-  id                   String             @id @default(cuid())
-  perfilProfissionalId String             @unique
-  stripeCustomerId     String?            @unique
-  stripeSubscriptionId String?            @unique
-  estado               EstadoAssinatura   @default(TESTE_ATIVO)
-  inicioTeste          DateTime           @default(now()) @db.Timestamptz(3)
-  fimTeste             DateTime           @db.Timestamptz(3)
-  fimPeriodoAtual      DateTime?          @db.Timestamptz(3)
-  criadoEm             DateTime           @default(now()) @db.Timestamptz(3)
-  atualizadoEm         DateTime           @updatedAt @db.Timestamptz(3)
-  perfilProfissional   PerfilProfissional @relation(fields: [perfilProfissionalId], references: [id], onDelete: Cascade)
+  id                         String             @id @default(cuid())
+  perfilProfissionalId       String             @unique
+  stripeCustomerId           String?            @unique
+  stripeSubscriptionId       String?            @unique
+  estado                     EstadoAssinatura   @default(TESTE_ATIVO)
+  inicioTeste                DateTime           @default(now()) @db.Timestamptz(3)
+  fimTeste                   DateTime           @db.Timestamptz(3)
+  fimPeriodoAtual            DateTime?          @db.Timestamptz(3)
+  ultimoEventoStripeId       String?
+  ultimoEventoStripeCriadoEm DateTime?          @db.Timestamptz(3)
+  criadoEm                   DateTime           @default(now()) @db.Timestamptz(3)
+  atualizadoEm               DateTime           @updatedAt @db.Timestamptz(3)
+  perfilProfissional         PerfilProfissional @relation(fields: [perfilProfissionalId], references: [id], onDelete: Cascade)
+}
+
+model EventoStripeRecebido {
+  id             String             @id
+  tipo           String
+  objetoId       String?
+  criadoStripeEm DateTime           @db.Timestamptz(3)
+  estado         EstadoEventoStripe @default(RECEBIDO)
+  tentativas     Int                @default(0)
+  bloqueadoAte   DateTime?          @db.Timestamptz(3)
+  erroCodigo     String?
+  recebidoEm     DateTime           @default(now()) @db.Timestamptz(3)
+  processadoEm   DateTime?          @db.Timestamptz(3)
+
+  @@index([estado, recebidoEm])
+  @@index([objetoId, criadoStripeEm])
 }
 
 model Avaliacao {
@@ -249,38 +324,144 @@ model Avaliacao {
 }
 
 model DenunciaAvaliacao {
-  id           String    @id @default(cuid())
-  protocolo    String    @unique @default(uuid())
-  avaliacaoId  String
-  emailContato String
-  motivo       String
-  recebidaEm   DateTime  @default(now()) @db.Timestamptz(3)
-  avaliacao    Avaliacao @relation(fields: [avaliacaoId], references: [id], onDelete: Cascade)
+  id                       String                   @id @default(cuid())
+  protocolo                String                   @unique @default(uuid())
+  chaveIdempotencia        String                   @unique
+  avaliacaoId              String
+  origemHash               String
+  emailContato             String
+  motivo                   String
+  notificacaoSuporteEstado EstadoEntregaNotificacao @default(PENDENTE)
+  notificacaoTentativas    Int                      @default(0)
+  notificacaoBloqueadoAte  DateTime?                @db.Timestamptz(3)
+  recebidaEm               DateTime                 @default(now()) @db.Timestamptz(3)
+  avaliacao                Avaliacao                @relation(fields: [avaliacaoId], references: [id], onDelete: Cascade)
 
   @@index([avaliacaoId, recebidaEm])
+  @@index([notificacaoSuporteEstado, notificacaoBloqueadoAte, recebidaEm], map: "DenunciaAvaliacao_estado_bloqueio_recebida_idx")
 }
 
 model NotificacaoReserva {
-  id                   String            @id @default(cuid())
-  reservaId            String
-  tipo                 TipoNotificacao
-  estado               EstadoNotificacao @default(AGENDADA)
-  agendadaPara         DateTime          @db.Timestamptz(3)
-  identificadorExterno String?
-  enviadaEm            DateTime?         @db.Timestamptz(3)
-  erro                 String?
-  criadaEm             DateTime          @default(now()) @db.Timestamptz(3)
-  reserva              Reserva           @relation(fields: [reservaId], references: [id], onDelete: Cascade)
+  id                String               @id @default(cuid())
+  chaveIdempotencia String               @unique
+  reservaId         String
+  tipo              TipoNotificacao
+  estado            EstadoNotificacao    @default(AGENDADA)
+  agendadaPara      DateTime             @db.Timestamptz(3)
+  criadaEm          DateTime             @default(now()) @db.Timestamptz(3)
+  reserva           Reserva              @relation(fields: [reservaId], references: [id], onDelete: Cascade)
+  entregas          EntregaNotificacao[]
 
-  @@unique([reservaId, tipo])
+  @@index([reservaId, tipo, estado])
   @@index([estado, agendadaPara])
 }
 
-model EnvioPublico {
-  id         String      @id @default(cuid())
-  acao       AcaoPublica
-  origemHash String
-  criadoEm   DateTime    @default(now()) @db.Timestamptz(3)
+model EntregaNotificacao {
+  id                   String                   @id @default(cuid())
+  notificacaoReservaId String
+  canal                CanalNotificacao
+  estado               EstadoEntregaNotificacao @default(PENDENTE)
+  tentativas           Int                      @default(0)
+  proximaTentativaEm   DateTime                 @db.Timestamptz(3)
+  bloqueadoAte         DateTime?                @db.Timestamptz(3)
+  identificadorExterno String?
+  enviadaEm            DateTime?                @db.Timestamptz(3)
+  erroCodigo           String?
+  criadaEm             DateTime                 @default(now()) @db.Timestamptz(3)
+  atualizadaEm         DateTime                 @updatedAt @db.Timestamptz(3)
+  notificacaoReserva   NotificacaoReserva       @relation(fields: [notificacaoReservaId], references: [id], onDelete: Cascade)
 
-  @@index([acao, origemHash, criadoEm])
+  @@unique([notificacaoReservaId, canal])
+  @@index([estado, proximaTentativaEm, bloqueadoAte])
+}
+
+model ContadorLimitePublico {
+  id           String      @id @default(cuid())
+  acao         AcaoPublica
+  origemHash   String
+  janelaInicio DateTime    @db.Timestamptz(3)
+  quantidade   Int         @default(0)
+  expiraEm     DateTime    @db.Timestamptz(3)
+  atualizadoEm DateTime    @updatedAt @db.Timestamptz(3)
+
+  @@unique([acao, origemHash, janelaInicio])
+  @@index([expiraEm])
+}
+
+model IntegracaoWhatsApp {
+  id                         String                    @id @default(cuid())
+  perfilProfissionalId       String                    @unique
+  nomeInstancia              String                    @unique
+  numeroConectado            String?
+  codigoAtivacaoPublico      String                    @unique
+  segredoWebhookHash         String                    @db.Char(64)
+  estado                     EstadoConexaoWhatsApp     @default(DESCONECTADA)
+  botAtivo                   Boolean                   @default(false)
+  ultimaVerificacaoEm        DateTime?                 @db.Timestamptz(3)
+  ultimoFuncionamentoEm      DateTime?                 @db.Timestamptz(3)
+  erroCodigo                 String?
+  riscoNumeroPessoalAceitoEm DateTime?                 @db.Timestamptz(3)
+  criadoEm                   DateTime                  @default(now()) @db.Timestamptz(3)
+  atualizadoEm               DateTime                  @updatedAt @db.Timestamptz(3)
+  perfilProfissional         PerfilProfissional        @relation(fields: [perfilProfissionalId], references: [id], onDelete: Cascade)
+  sessoes                    SessaoWhatsApp[]
+  eventosRecebidos           EventoWhatsAppRecebido[]
+  mensagensSaida             EntregaMensagemWhatsApp[]
+
+  @@index([estado, botAtivo])
+}
+
+model SessaoWhatsApp {
+  id                   String             @id @default(cuid())
+  integracaoWhatsAppId String
+  numeroTelefone       String
+  etapa                String             @default("MENU_PRINCIPAL")
+  dadosTemporarios     Json?
+  ativadaEm            DateTime           @default(now()) @db.Timestamptz(3)
+  expiraEm             DateTime           @db.Timestamptz(3)
+  criadoEm             DateTime           @default(now()) @db.Timestamptz(3)
+  atualizadoEm         DateTime           @updatedAt @db.Timestamptz(3)
+  integracaoWhatsApp   IntegracaoWhatsApp @relation(fields: [integracaoWhatsAppId], references: [id], onDelete: Cascade)
+
+  @@unique([integracaoWhatsAppId, numeroTelefone])
+  @@index([expiraEm])
+}
+
+model EventoWhatsAppRecebido {
+  id                   String                   @id @default(cuid())
+  integracaoWhatsAppId String
+  mensagemId           String
+  estado               EstadoEventoWhatsApp     @default(RECEBIDO)
+  tentativas           Int                      @default(0)
+  bloqueadoAte         DateTime?                @db.Timestamptz(3)
+  erroCodigo           String?
+  recebidoEm           DateTime                 @default(now()) @db.Timestamptz(3)
+  processadoEm         DateTime?                @db.Timestamptz(3)
+  integracaoWhatsApp   IntegracaoWhatsApp       @relation(fields: [integracaoWhatsAppId], references: [id], onDelete: Cascade)
+  mensagemSaida        EntregaMensagemWhatsApp?
+
+  @@unique([integracaoWhatsAppId, mensagemId])
+  @@index([estado, bloqueadoAte, recebidoEm])
+  @@index([recebidoEm])
+}
+
+model EntregaMensagemWhatsApp {
+  id                       String                   @id @default(cuid())
+  chaveIdempotencia        String                   @unique
+  integracaoWhatsAppId     String
+  eventoWhatsAppRecebidoId String                   @unique
+  numeroTelefone           String
+  texto                    String
+  estado                   EstadoEntregaNotificacao @default(PENDENTE)
+  tentativas               Int                      @default(0)
+  proximaTentativaEm       DateTime                 @default(now()) @db.Timestamptz(3)
+  bloqueadoAte             DateTime?                @db.Timestamptz(3)
+  identificadorExterno     String?
+  erroCodigo               String?
+  criadaEm                 DateTime                 @default(now()) @db.Timestamptz(3)
+  enviadaEm                DateTime?                @db.Timestamptz(3)
+  integracaoWhatsApp       IntegracaoWhatsApp       @relation(fields: [integracaoWhatsAppId], references: [id], onDelete: Cascade)
+  eventoWhatsAppRecebido   EventoWhatsAppRecebido   @relation(fields: [eventoWhatsAppRecebidoId], references: [id], onDelete: Cascade)
+
+  @@index([estado, proximaTentativaEm, bloqueadoAte], map: "EntregaMensagemWhatsApp_estado_proxima_bloqueio_idx")
 }
