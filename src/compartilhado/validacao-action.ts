@@ -5,6 +5,7 @@ import type {
   ResultadoAction,
 } from "@/compartilhado/contratos-action";
 import { ErroAplicacao } from "@/compartilhado/erro-aplicacao";
+import { registrarErroOperacional } from "@/compartilhado/log-operacional";
 
 function traduzirErro(erro: unknown): ErroActionDTO {
   if (erro instanceof ErroAplicacao) {
@@ -19,6 +20,30 @@ function traduzirErro(erro: unknown): ErroActionDTO {
     typeof erro === "object" && erro !== null && "code" in erro
       ? String(erro.code)
       : null;
+  const metadadosPrisma = (() => {
+    if (typeof erro !== "object" || erro === null || !("meta" in erro)) {
+      return "";
+    }
+
+    try {
+      return JSON.stringify(erro.meta);
+    } catch {
+      return String(erro.meta);
+    }
+  })();
+
+  if (
+    codigoPrisma === "P2004" ||
+    (codigoPrisma === "P2010" &&
+      (metadadosPrisma.includes("23P01") ||
+        metadadosPrisma.includes("Reserva_sem_sobreposicao_ativa")))
+  ) {
+    return {
+      codigo: "CONFLITO",
+      mensagem: "O horário não está mais disponível.",
+      campos: [],
+    };
+  }
 
   if (codigoPrisma === "P2002") {
     return {
@@ -44,7 +69,7 @@ function traduzirErro(erro: unknown): ErroActionDTO {
     };
   }
 
-  console.error("Falha inesperada em Server Action", erro);
+  registrarErroOperacional("server_action_falhou", erro);
 
   return {
     codigo: "ERRO_INTERNO",

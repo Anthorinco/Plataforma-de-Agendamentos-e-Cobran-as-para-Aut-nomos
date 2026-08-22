@@ -83,6 +83,7 @@ describe("consulta de disponibilidade da agenda", () => {
     const reserva = {
       id: "reserva-1",
       tokenPublico: "f4fd84ec-b41b-4d18-883f-cdddf82ec25d",
+      chaveIdempotenciaOrigem: null,
       perfilProfissionalId: "perfil-1",
       clienteClerkUsuarioId: null,
       clienteNome: "Ana",

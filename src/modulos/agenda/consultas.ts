@@ -31,7 +31,11 @@ import { calcularCombinacaoServicos } from "@/modulos/servicos";
 
 type BancoAgenda = Pick<
   Prisma.TransactionClient,
-  "bloqueioAgenda" | "janelaAtendimento" | "reserva" | "servico"
+  | "bloqueioAgenda"
+  | "historicoReserva"
+  | "janelaAtendimento"
+  | "reserva"
+  | "servico"
 >;
 
 export const inclusaoReservaDTO = {
@@ -79,17 +83,38 @@ async function carregarServicos(
   return ordenados.filter((servico) => servico !== undefined);
 }
 
-export async function expirarReservasPendentes(
+export async function expirarReservasConflitantes(
   banco: BancoAgenda,
+  perfilProfissionalId: string,
+  inicio: Date,
+  fim: Date,
   agora = new Date(),
 ) {
-  await banco.reserva.updateMany({
+  const expiradas = await banco.reserva.updateManyAndReturn({
     where: {
+      perfilProfissionalId,
       estado: "AGUARDANDO_PAGAMENTO",
       expiraEm: { lte: agora },
+      inicio: { lt: fim },
+      fim: { gt: inicio },
     },
     data: { estado: "EXPIRADA" },
+    select: { id: true },
   });
+
+  if (expiradas.length > 0) {
+    await banco.historicoReserva.createMany({
+      data: expiradas.map(({ id }) => ({
+        reservaId: id,
+        estadoAnterior: "AGUARDANDO_PAGAMENTO" as const,
+        estadoNovo: "EXPIRADA" as const,
+        ator: "SISTEMA" as const,
+        motivo: "Prazo para informar o pagamento encerrado.",
+      })),
+    });
+  }
+
+  return expiradas.map(({ id }) => id);
 }
 
 export async function validarIntervaloDisponivel(
@@ -128,12 +153,20 @@ export async function validarIntervaloDisponivel(
   }
 
   const partesInicio = obterPartesNoFuso(inicio, perfil.fusoHorario);
+  const inicioMinutos = partesInicio.hora * 60 + partesInicio.minuto;
+  if (
+    inicio.getUTCSeconds() !== 0 ||
+    inicio.getUTCMilliseconds() !== 0 ||
+    inicioMinutos % 15 !== 0
+  ) {
+    throw new ErroAplicacao("CONFLITO", "O horário deve começar em múltiplos de 15 minutos.");
+  }
+
   if (!intervaloTerminaNoMesmoDia(inicio, fim, perfil.fusoHorario)) {
     throw new ErroAplicacao("CONFLITO", "O atendimento deve terminar no mesmo dia.");
   }
 
   const diaDaSemana = new Date(`${dataLocal}T00:00:00.000Z`).getUTCDay();
-  const inicioMinutos = partesInicio.hora * 60 + partesInicio.minuto;
   const partesFim = obterPartesNoFuso(fim, perfil.fusoHorario);
   const fimMinutos =
     dataLocalDaData(fim, perfil.fusoHorario) === dataLocal
@@ -153,7 +186,13 @@ export async function validarIntervaloDisponivel(
     throw new ErroAplicacao("CONFLITO", "O horário está fora da grade semanal.");
   }
 
-  await expirarReservasPendentes(banco, agora);
+  await expirarReservasConflitantes(
+    banco,
+    perfil.id,
+    inicio,
+    fim,
+    agora,
+  );
   const [bloqueio, reserva] = await Promise.all([
     banco.bloqueioAgenda.findFirst({
       where: {
@@ -215,7 +254,6 @@ export async function calcularHorariosDisponiveis(
     perfil.fusoHorario,
   );
 
-  await expirarReservasPendentes(prisma, agora);
   const [janelas, bloqueios, reservas] = await Promise.all([
     prisma.janelaAtendimento.findMany({
       where: { perfilProfissionalId: perfil.id, diaDaSemana },
@@ -233,14 +271,21 @@ export async function calcularHorariosDisponiveis(
         id: reservaIgnoradaId ? { not: reservaIgnoradaId } : undefined,
         inicio: { lt: fimDia },
         fim: { gt: inicioDia },
-        estado: {
-          in: [
-            "AGUARDANDO_PAGAMENTO",
-            "AGUARDANDO_CONFIRMACAO",
-            "CONFIRMADA",
-            "ALTERACAO_SOLICITADA",
-          ],
-        },
+        OR: [
+          {
+            estado: "AGUARDANDO_PAGAMENTO",
+            OR: [{ expiraEm: null }, { expiraEm: { gt: agora } }],
+          },
+          {
+            estado: {
+              in: [
+                "AGUARDANDO_CONFIRMACAO",
+                "CONFIRMADA",
+                "ALTERACAO_SOLICITADA",
+              ],
+            },
+          },
+        ],
       },
     }),
   ]);
@@ -304,6 +349,12 @@ export function paraReservaDTO(
   reserva: RegistroReservaDTO,
   audiencia: "CLIENTE" | "PROFISSIONAL",
 ): ReservaDTO {
+  const estadoEfetivo =
+    reserva.estado === "AGUARDANDO_PAGAMENTO" &&
+    reserva.expiraEm !== null &&
+    reserva.expiraEm <= new Date()
+      ? "EXPIRADA"
+      : reserva.estado;
   const solicitacao = reserva.solicitacoesAlteracao[0];
   const estadosAnterioresPermitidos = [
     "AGUARDANDO_PAGAMENTO",
@@ -323,7 +374,7 @@ export function paraReservaDTO(
   return {
     id: reserva.id,
     tokenPublico: reserva.tokenPublico,
-    estado: reserva.estado,
+    estado: estadoEfetivo,
     profissional: {
       slug: reserva.perfilProfissional.slug,
       nomePublico: reserva.perfilProfissional.nomePublico,
@@ -372,13 +423,12 @@ export function paraReservaDTO(
           solicitadaEm: solicitacao.solicitadaEm.toISOString(),
         }
       : null,
-    permissoes: calcularPermissoesReserva(reserva.estado, audiencia),
+    permissoes: calcularPermissoesReserva(estadoEfetivo, audiencia),
   };
 }
 
 export async function obterReservaPorToken(tokenReserva: string) {
   const prisma = obterPrisma();
-  await expirarReservasPendentes(prisma);
   const reserva = await prisma.reserva.findUnique({
     where: { tokenPublico: tokenReserva },
     include: inclusaoReservaDTO,

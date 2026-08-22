@@ -32,13 +32,10 @@ import type {
 } from "@/modulos/agenda/contratos";
 import {
   calcularHorariosDisponiveis,
-  dataLocalDaData,
-  expirarReservasPendentes,
   inclusaoReservaDTO,
-  obterReservaPorToken,
   paraReservaDTO,
-  validarIntervaloDisponivel,
 } from "@/modulos/agenda/consultas";
+import { cicloReserva } from "@/modulos/agenda/ciclo-reserva";
 import {
   calcularHorariosDisponiveisSchema,
   criarBloqueioAgendaSchema,
@@ -54,10 +51,6 @@ import {
   salvarGradeSemanalSchema,
   solicitarAlteracaoReservaSchema,
 } from "@/modulos/agenda/esquemas";
-import { decidirEstadoReserva } from "@/modulos/agenda/regras";
-import { obterPerfilPublicavelPorSlug } from "@/modulos/perfis/consultas";
-import { assinaturaPermiteReservas } from "@/modulos/perfis/regras";
-import { calcularCombinacaoServicos } from "@/modulos/servicos";
 
 function paraBloqueioDTO(bloqueio: {
   id: string;
@@ -223,6 +216,7 @@ export async function calcularHorariosDisponiveisAction(
     calcularHorariosDisponiveisSchema,
     input,
     async ({ perfilSlug, servicoIds, dataLocal }) => {
+      await registrarTentativaPublica("CONSULTAR_DISPONIBILIDADE", 120, 15);
       return calcularHorariosDisponiveis(perfilSlug, servicoIds, dataLocal);
     },
   );
@@ -233,99 +227,16 @@ export async function criarReservaAction(
 ): Promise<ResultadoAction<ReservaDTO>> {
   return executarComValidacao(criarReservaSchema, input, async (dados) => {
     await registrarTentativaPublica("CRIAR_RESERVA", 10, 15);
-    const perfilPublico = await obterPerfilPublicavelPorSlug(dados.perfilSlug);
-    const horarios = await calcularHorariosDisponiveis(
-      dados.perfilSlug,
-      dados.servicoIds,
-      dataLocalDaData(new Date(dados.inicio), perfilPublico.fusoHorario),
-    );
-    if (!horarios.some((horario) => horario.inicio === new Date(dados.inicio).toISOString())) {
-      throw new ErroAplicacao("CONFLITO", "O horário não está mais disponível.");
-    }
-
     const clienteClerkUsuarioId = await obterClerkUsuarioIdOpcional();
-    const prisma = obterPrisma();
-    const reserva = await prisma.$transaction(
-      async (transacao) => {
-        const perfil = await transacao.perfilProfissional.findUniqueOrThrow({
-          where: { id: perfilPublico.id },
-          include: { assinatura: true },
-        });
-        if (!assinaturaPermiteReservas(perfil.assinatura, new Date())) {
-          throw new ErroAplicacao(
-            "ASSINATURA_INATIVA",
-            "O profissional não está recebendo novas reservas.",
-          );
-        }
-        const servicos = await transacao.servico.findMany({
-          where: {
-            id: { in: [...dados.servicoIds] },
-            perfilProfissionalId: perfil.id,
-            ativo: true,
-          },
-        });
-        const porId = new Map(servicos.map((servico) => [servico.id, servico]));
-        const servicosOrdenados = dados.servicoIds.map((id) => porId.get(id));
-        if (servicosOrdenados.some((servico) => !servico)) {
-          throw new ErroAplicacao("NAO_ENCONTRADO", "Um serviço não está disponível.");
-        }
-        const selecionados = servicosOrdenados.filter(
-          (servico) => servico !== undefined,
-        );
-        const resumo = calcularCombinacaoServicos(selecionados);
-        const inicio = new Date(dados.inicio);
-        const fim = new Date(
-          inicio.getTime() + resumo.duracaoTotalMinutos * 60_000,
-        );
-        await validarIntervaloDisponivel(transacao, perfil, inicio, fim);
-        const exigeAntecipacao = resumo.valorAntecipadoCentavos > 0;
-        const criada = await transacao.reserva.create({
-          data: {
-            perfilProfissionalId: perfil.id,
-            clienteClerkUsuarioId,
-            clienteNome: dados.cliente.nome,
-            clienteEmail: dados.cliente.email,
-            clienteTelefoneWhatsapp: dados.cliente.telefoneWhatsapp,
-            estado: exigeAntecipacao
-              ? "AGUARDANDO_PAGAMENTO"
-              : "AGUARDANDO_CONFIRMACAO",
-            inicio,
-            fim,
-            observacoes: dados.observacoes,
-            precoTotalCentavos: resumo.precoTotalCentavos,
-            valorAntecipadoCentavos: resumo.valorAntecipadoCentavos,
-            instrucoesCobrancaExterna: exigeAntecipacao
-              ? perfil.instrucoesCobrancaExterna
-              : null,
-            expiraEm: exigeAntecipacao
-              ? new Date(Date.now() + 30 * 60_000)
-              : null,
-            servicos: {
-              create: selecionados.map((servico, ordem) => ({
-                servicoId: servico.id,
-                nome: servico.nome,
-                duracaoMinutos: servico.duracaoMinutos,
-                intervaloAposMinutos: servico.intervaloAposMinutos,
-                precoCentavos: servico.precoCentavos,
-                regraCobranca: servico.regraCobranca,
-                valorSinalCentavos: servico.valorSinalCentavos,
-                tipoLocal: servico.tipoLocal,
-                ordem,
-              })),
-            },
-          },
-        });
-        return transacao.reserva.findUniqueOrThrow({
-          where: { id: criada.id },
-          include: inclusaoReservaDTO,
-        });
-      },
-      { isolationLevel: "Serializable" },
-    );
+    const reserva = await cicloReserva.criar({
+      dados,
+      clienteClerkUsuarioId,
+      origem: "CLIENTE",
+    });
 
-    revalidatePath(`/p/${perfilPublico.slug}`);
+    revalidatePath(`/p/${dados.perfilSlug}`);
     revalidatePath("/painel/agenda");
-    return paraReservaDTO(reserva, "CLIENTE");
+    return reserva;
   });
 }
 
@@ -336,7 +247,8 @@ export async function obterReservaPublicaAction(
     obterReservaPublicaSchema,
     input,
     async ({ tokenReserva }) => {
-      return paraReservaDTO(await obterReservaPorToken(tokenReserva), "CLIENTE");
+      await registrarTentativaPublica("CONSULTAR_RESERVA", 30, 15);
+      return cicloReserva.obterPorToken(tokenReserva, "CLIENTE");
     },
   );
 }
@@ -348,22 +260,14 @@ export async function informarPagamentoAction(
     informarPagamentoSchema,
     input,
     async ({ tokenReserva }) => {
-      const atual = await obterReservaPorToken(tokenReserva);
-      if (atual.estado !== "AGUARDANDO_PAGAMENTO") {
-        throw new ErroAplicacao("ESTADO_INVALIDO", "A reserva não aguarda pagamento.");
-      }
-      const reserva = await obterPrisma().reserva.update({
-        where: { id: atual.id },
-        data: {
-          estado: "AGUARDANDO_CONFIRMACAO",
-          pagamentoInformadoEm: new Date(),
-          expiraEm: null,
-        },
-        include: inclusaoReservaDTO,
+      await registrarTentativaPublica("INFORMAR_PAGAMENTO", 10, 15);
+      const reserva = await cicloReserva.informarPagamento({
+        dados: { tokenReserva },
+        origem: "CLIENTE",
       });
       revalidatePath(`/reserva/${tokenReserva}`);
       revalidatePath("/painel/agenda");
-      return paraReservaDTO(reserva, "CLIENTE");
+      return reserva;
     },
   );
 }
@@ -373,29 +277,13 @@ export async function decidirReservaAction(
 ): Promise<ResultadoAction<ReservaDTO>> {
   return executarComValidacao(decidirReservaSchema, input, async (dados) => {
     const perfil = await exigirPerfilProfissional(true);
-    const prisma = obterPrisma();
-    const atual = await prisma.reserva.findFirst({
-      where: { id: dados.reservaId, perfilProfissionalId: perfil.id },
-    });
-    if (!atual) {
-      throw new ErroAplicacao("NAO_ENCONTRADO", "A reserva não foi encontrada.");
-    }
-    const estado = decidirEstadoReserva(atual.estado, dados.decisao);
-    const reserva = await prisma.reserva.update({
-      where: { id: atual.id },
-      data: {
-        estado,
-        motivoRecusa: dados.decisao === "RECUSAR" ? dados.motivo : null,
-        pagamentoConfirmadoEm:
-          dados.decisao === "CONFIRMAR" && atual.valorAntecipadoCentavos > 0
-            ? new Date()
-            : null,
-      },
-      include: inclusaoReservaDTO,
+    const reserva = await cicloReserva.decidir({
+      dados,
+      perfilProfissionalId: perfil.id,
     });
     revalidatePath("/painel/agenda");
     revalidatePath(`/reserva/${reserva.tokenPublico}`);
-    return paraReservaDTO(reserva, "PROFISSIONAL");
+    return reserva;
   });
 }
 
@@ -406,55 +294,14 @@ export async function solicitarAlteracaoReservaAction(
     solicitarAlteracaoReservaSchema,
     input,
     async (dados) => {
-      const atual = await obterReservaPorToken(dados.tokenReserva);
-      const estadosPermitidos = [
-        "AGUARDANDO_PAGAMENTO",
-        "AGUARDANDO_CONFIRMACAO",
-        "CONFIRMADA",
-      ] as const;
-      if (!estadosPermitidos.includes(atual.estado as (typeof estadosPermitidos)[number])) {
-        throw new ErroAplicacao("ESTADO_INVALIDO", "A reserva não aceita alterações.");
-      }
-      if (dados.tipo === "REMARCACAO" && atual.estado !== "CONFIRMADA") {
-        throw new ErroAplicacao(
-          "ESTADO_INVALIDO",
-          "Somente reservas confirmadas podem ser remarcadas.",
-        );
-      }
-      if (dados.novoInicio) {
-        const horarios = await calcularHorariosDisponiveis(
-          atual.perfilProfissional.slug,
-          atual.servicos.map(({ servicoId }) => servicoId),
-          dataLocalDaData(
-            new Date(dados.novoInicio),
-            atual.perfilProfissional.fusoHorario,
-          ),
-          atual.id,
-        );
-        if (!horarios.some(({ inicio }) => inicio === new Date(dados.novoInicio!).toISOString())) {
-          throw new ErroAplicacao("CONFLITO", "O novo horário não está disponível.");
-        }
-      }
-      const prisma = obterPrisma();
-      const reserva = await prisma.$transaction(async (transacao) => {
-        await transacao.solicitacaoAlteracaoReserva.create({
-          data: {
-            reservaId: atual.id,
-            tipo: dados.tipo,
-            motivo: dados.motivo,
-            novoInicio: dados.novoInicio ? new Date(dados.novoInicio) : null,
-            estadoAnterior: atual.estado,
-          },
-        });
-        return transacao.reserva.update({
-          where: { id: atual.id },
-          data: { estado: "ALTERACAO_SOLICITADA" },
-          include: inclusaoReservaDTO,
-        });
+      await registrarTentativaPublica("SOLICITAR_ALTERACAO", 10, 15);
+      const reserva = await cicloReserva.solicitarAlteracao({
+        dados,
+        origem: "CLIENTE",
       });
       revalidatePath(`/reserva/${dados.tokenReserva}`);
       revalidatePath("/painel/agenda");
-      return paraReservaDTO(reserva, "CLIENTE");
+      return reserva;
     },
   );
 }
@@ -467,72 +314,13 @@ export async function decidirSolicitacaoAlteracaoAction(
     input,
     async (dados) => {
       const perfil = await exigirPerfilProfissional(true);
-      const prisma = obterPrisma();
-      const reserva = await prisma.$transaction(
-        async (transacao) => {
-          const atual = await transacao.reserva.findFirst({
-            where: { id: dados.reservaId, perfilProfissionalId: perfil.id },
-            include: {
-              solicitacoesAlteracao: {
-                where: { estado: "PENDENTE" },
-                orderBy: { solicitadaEm: "desc" },
-                take: 1,
-              },
-            },
-          });
-          const solicitacao = atual?.solicitacoesAlteracao[0];
-          if (!atual || atual.estado !== "ALTERACAO_SOLICITADA" || !solicitacao) {
-            throw new ErroAplicacao("ESTADO_INVALIDO", "Não há alteração pendente.");
-          }
-          let novoEstado = solicitacao.estadoAnterior;
-          let novoInicio: Date | undefined;
-          let novoFim: Date | undefined;
-          if (dados.decisao === "APROVAR") {
-            if (solicitacao.tipo === "CANCELAMENTO") {
-              novoEstado = "CANCELADA";
-            } else {
-              if (!solicitacao.novoInicio) {
-                throw new ErroAplicacao("ERRO_INTERNO", "A remarcação não possui horário.");
-              }
-              novoInicio = solicitacao.novoInicio;
-              novoFim = new Date(
-                novoInicio.getTime() + (atual.fim.getTime() - atual.inicio.getTime()),
-              );
-              await validarIntervaloDisponivel(
-                transacao,
-                perfil,
-                novoInicio,
-                novoFim,
-                atual.id,
-              );
-              novoEstado = "CONFIRMADA";
-            }
-          }
-          await transacao.solicitacaoAlteracaoReserva.update({
-            where: { id: solicitacao.id },
-            data: {
-              estado: dados.decisao === "APROVAR" ? "APROVADA" : "RECUSADA",
-              motivoDecisao: dados.motivo,
-              decididaEm: new Date(),
-            },
-          });
-          if (novoInicio) {
-            await transacao.notificacaoReserva.updateMany({
-              where: { reservaId: atual.id, estado: "AGENDADA" },
-              data: { estado: "CANCELADA" },
-            });
-          }
-          return transacao.reserva.update({
-            where: { id: atual.id },
-            data: { estado: novoEstado, inicio: novoInicio, fim: novoFim },
-            include: inclusaoReservaDTO,
-          });
-        },
-        { isolationLevel: "Serializable" },
-      );
+      const reserva = await cicloReserva.decidirAlteracao({
+        dados,
+        perfilProfissionalId: perfil.id,
+      });
       revalidatePath("/painel/agenda");
       revalidatePath(`/reserva/${reserva.tokenPublico}`);
-      return paraReservaDTO(reserva, "PROFISSIONAL");
+      return reserva;
     },
   );
 }
@@ -545,30 +333,13 @@ export async function registrarResultadoAtendimentoAction(
     input,
     async (dados) => {
       const perfil = await exigirPerfilProfissional(true);
-      const prisma = obterPrisma();
-      const atual = await prisma.reserva.findFirst({
-        where: { id: dados.reservaId, perfilProfissionalId: perfil.id },
-      });
-      if (!atual) {
-        throw new ErroAplicacao("NAO_ENCONTRADO", "A reserva não foi encontrada.");
-      }
-      if (atual.estado !== "CONFIRMADA" || atual.inicio > new Date()) {
-        throw new ErroAplicacao(
-          "ESTADO_INVALIDO",
-          "O resultado só pode ser registrado após o início do atendimento.",
-        );
-      }
-      const reserva = await prisma.reserva.update({
-        where: { id: atual.id },
-        data: {
-          estado: dados.resultado,
-          pagamentoPresencialConfirmado: dados.pagamentoPresencialConfirmado,
-        },
-        include: inclusaoReservaDTO,
+      const reserva = await cicloReserva.registrarResultado({
+        dados,
+        perfilProfissionalId: perfil.id,
       });
       revalidatePath("/painel/agenda");
       revalidatePath(`/reserva/${reserva.tokenPublico}`);
-      return paraReservaDTO(reserva, "PROFISSIONAL");
+      return reserva;
     },
   );
 }
@@ -579,7 +350,6 @@ export async function listarMinhaAgendaAction(
   return executarComValidacao(listarAgendaSchema, input, async (dados) => {
     const perfil = await exigirPerfilProfissional(false);
     const prisma = obterPrisma();
-    await expirarReservasPendentes(prisma);
     const reservas = await prisma.reserva.findMany({
       where: {
         perfilProfissionalId: perfil.id,
@@ -593,7 +363,14 @@ export async function listarMinhaAgendaAction(
     let recebidosCentavos = 0;
     let pendentesCentavos = 0;
     let previstosCentavos = 0;
+    const agora = new Date();
     for (const reserva of reservas) {
+      const estadoEfetivo =
+        reserva.estado === "AGUARDANDO_PAGAMENTO" &&
+        reserva.expiraEm !== null &&
+        reserva.expiraEm <= agora
+          ? "EXPIRADA"
+          : reserva.estado;
       const antecipadoRecebido = reserva.pagamentoConfirmadoEm
         ? reserva.valorAntecipadoCentavos
         : 0;
@@ -603,13 +380,13 @@ export async function listarMinhaAgendaAction(
       }
       if (
         ["AGUARDANDO_PAGAMENTO", "AGUARDANDO_CONFIRMACAO"].includes(
-          reserva.estado,
+          estadoEfetivo,
         )
       ) {
         pendentesCentavos +=
           reserva.valorAntecipadoCentavos - antecipadoRecebido;
       }
-      if (["CONFIRMADA", "ALTERACAO_SOLICITADA"].includes(reserva.estado)) {
+      if (["CONFIRMADA", "ALTERACAO_SOLICITADA"].includes(estadoEfetivo)) {
         previstosCentavos += reserva.precoTotalCentavos - antecipadoRecebido;
       }
     }
