@@ -1,5 +1,14 @@
-import { CalendarIcon, InfoIcon, MessageSquareIcon } from "lucide-react";
-import Link from "next/link";
+"use client";
+
+import {
+  AlertTriangleIcon,
+  LoaderCircleIcon,
+  MessageSquareIcon,
+  RefreshCwIcon,
+  UnplugIcon,
+} from "lucide-react";
+import Image from "next/image";
+import { useState, useTransition } from "react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/componentes/ui/alert";
 import { Badge } from "@/componentes/ui/badge";
@@ -11,26 +20,135 @@ import {
   CardHeader,
   CardTitle,
 } from "@/componentes/ui/card";
+import { Label } from "@/componentes/ui/label";
+import { Switch } from "@/componentes/ui/switch";
+import {
+  alterarBotWhatsAppAction,
+  desconectarWhatsAppAction,
+  iniciarConexaoWhatsAppAction,
+  verificarConexaoWhatsAppAction,
+  type StatusWhatsAppDTO,
+} from "@/modulos/integracoes/whatsapp/acoes";
 
 type GerenciarIntegracoesProps = Readonly<{
-  telefoneProfissional: string;
-  nomeProfissional: string;
+  statusInicial: StatusWhatsAppDTO;
 }>;
 
+const rotulosEstado: Readonly<Record<StatusWhatsAppDTO["estado"], string>> = {
+  DESCONECTADA: "Desconectado",
+  AGUARDANDO_QR: "Aguardando QR Code",
+  CONECTADA: "Conectado",
+  ERRO: "Verificação necessária",
+};
+
 export function GerenciarIntegracoes({
-  telefoneProfissional,
-  nomeProfissional,
+  statusInicial,
 }: GerenciarIntegracoesProps) {
-  const telefoneInformado = telefoneProfissional.trim().length > 0;
+  const [status, setStatus] = useState(statusInicial);
+  const [aceitouRiscos, setAceitouRiscos] = useState(false);
+  const [qrCode, setQrCode] = useState<string | null>(null);
+  const [qrExpiraEm, setQrExpiraEm] = useState<string | null>(null);
+  const [erro, setErro] = useState<string | null>(null);
+  const [pendente, iniciarTransicao] = useTransition();
+
+  function executar(tarefa: () => Promise<void>) {
+    setErro(null);
+    iniciarTransicao(() => {
+      void tarefa().catch(() => {
+        setErro("Não foi possível concluir a operação. Tente novamente.");
+      });
+    });
+  }
+
+  function iniciarConexao() {
+    executar(async () => {
+      const resultado = await iniciarConexaoWhatsAppAction({
+        aceitouRiscosNumeroPessoal: aceitouRiscos,
+      });
+      if (!resultado.sucesso) {
+        setErro(resultado.erro.mensagem);
+        return;
+      }
+      setQrCode(resultado.dados.qrCodeDataUrl);
+      setQrExpiraEm(resultado.dados.expiraEm);
+      setStatus((atual) => ({
+        ...atual,
+        estado: resultado.dados.estado,
+        botAtivo: false,
+        riscoNumeroPessoalAceitoEm: new Date().toISOString(),
+        erroCodigo: null,
+      }));
+    });
+  }
+
+  function verificarConexao() {
+    executar(async () => {
+      const resultado = await verificarConexaoWhatsAppAction();
+      if (!resultado.sucesso) {
+        setErro(resultado.erro.mensagem);
+        return;
+      }
+      setStatus(resultado.dados);
+      if (resultado.dados.estado === "CONECTADA") {
+        setQrCode(null);
+        setQrExpiraEm(null);
+      }
+    });
+  }
+
+  function alterarBot(ativo: boolean) {
+    executar(async () => {
+      const resultado = await alterarBotWhatsAppAction({ ativo });
+      if (!resultado.sucesso) {
+        setErro(resultado.erro.mensagem);
+        return;
+      }
+      setStatus(resultado.dados);
+    });
+  }
+
+  function desconectar() {
+    executar(async () => {
+      const resultado = await desconectarWhatsAppAction();
+      if (!resultado.sucesso) {
+        setErro(resultado.erro.mensagem);
+        return;
+      }
+      setStatus({
+        estado: "DESCONECTADA",
+        botAtivo: false,
+        numeroMascarado: null,
+        ultimaVerificacaoEm: null,
+        riscoNumeroPessoalAceitoEm: null,
+        erroCodigo: null,
+      });
+      setQrCode(null);
+      setQrExpiraEm(null);
+      setAceitouRiscos(false);
+    });
+  }
+
+  const podeConectar =
+    aceitouRiscos &&
+    (status.estado === "DESCONECTADA" ||
+      status.estado === "AGUARDANDO_QR" ||
+      status.estado === "ERRO");
 
   return (
     <div className="grid gap-6">
-      <Alert>
-        <InfoIcon aria-hidden="true" />
-        <AlertTitle>Configurações opcionais</AlertTitle>
+      <Alert variant="destructive">
+        <AlertTriangleIcon aria-hidden="true" />
+        <AlertTitle>Leia antes de conectar um número</AlertTitle>
         <AlertDescription>
-          O perfil e a página de reservas funcionam sem conectar serviços
-          externos. Esta área mostra apenas o que está disponível no MVP atual.
+          <p>
+            A Evolution funciona como um aparelho conectado ao WhatsApp. As
+            mensagens passam pela VPS usada pelo AgendaJá.
+          </p>
+          <p>
+            Os filtros reduzem o acesso a conversas pessoais, mas não eliminam
+            totalmente o risco. Recomendamos um número exclusivo de trabalho;
+            você é responsável por escolher o número conectado.
+          </p>
         </AlertDescription>
       </Alert>
 
@@ -42,45 +160,121 @@ export function GerenciarIntegracoes({
                 className="size-5 shrink-0 text-emerald-600"
                 aria-hidden="true"
               />
-              <CardTitle className="text-xl">Contato pelo WhatsApp</CardTitle>
+              <CardTitle className="text-xl">WhatsApp pela Evolution</CardTitle>
             </div>
             <CardDescription>
-              A agendaJá usa o número do perfil para abrir uma conversa direta
-              entre profissional e cliente. Não há bot automático neste MVP.
+              Conecte, verifique e pause o bot. Reservas continuam sendo
+              confirmadas ou recusadas somente pelo painel.
             </CardDescription>
           </div>
           <Badge variant="outline" className="shrink-0">
-            {telefoneInformado ? "Informado no perfil" : "Não informado"}
+            {rotulosEstado[status.estado]}
           </Badge>
         </CardHeader>
-        <CardContent className="grid gap-4">
-          <dl className="rounded-lg border bg-muted/20 p-4">
-            <dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Número de {nomeProfissional}
-            </dt>
-            <dd className="mt-1 break-words font-display text-lg font-bold">
-              {telefoneInformado ? telefoneProfissional : "Nenhum número cadastrado"}
-            </dd>
-          </dl>
-          <div>
-            <Button asChild variant="outline">
-              <Link href="/painel/perfil">Revisar número no perfil</Link>
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
 
-      <Card>
-        <CardHeader>
-          <div className="flex items-center gap-2">
-            <CalendarIcon className="size-5 text-primary" aria-hidden="true" />
-            <CardTitle className="text-xl">Google Agenda</CardTitle>
+        <CardContent className="grid gap-5">
+          <dl className="grid gap-3 rounded-lg border bg-muted/20 p-4 text-sm sm:grid-cols-2">
+            <div>
+              <dt className="text-muted-foreground">Número conectado</dt>
+              <dd className="font-medium">{status.numeroMascarado ?? "Não identificado"}</dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">Última verificação</dt>
+              <dd className="font-medium">
+                {status.ultimaVerificacaoEm
+                  ? new Date(status.ultimaVerificacaoEm).toLocaleString("pt-BR")
+                  : "Ainda não verificado"}
+              </dd>
+            </div>
+          </dl>
+
+          {status.estado === "CONECTADA" ? (
+            <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border p-4">
+              <div>
+                <p className="font-medium">Bot de atendimento</p>
+                <p className="text-sm text-muted-foreground">
+                  Mensagens sem o código do link público são ignoradas.
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <Label htmlFor="bot-whatsapp">
+                  {status.botAtivo ? "Ativo" : "Pausado"}
+                </Label>
+                <Switch
+                  id="bot-whatsapp"
+                  checked={status.botAtivo}
+                  disabled={pendente}
+                  onCheckedChange={alterarBot}
+                />
+              </div>
+            </div>
+          ) : null}
+
+          {qrCode ? (
+            <div className="grid justify-items-start gap-3 rounded-lg border p-4">
+              <p className="font-medium">Escaneie o QR Code no WhatsApp</p>
+              <Image
+                src={qrCode}
+                alt="QR Code para conectar o WhatsApp"
+                width={240}
+                height={240}
+                unoptimized
+              />
+              <p className="text-xs text-muted-foreground">
+                Este código expira em {qrExpiraEm ? new Date(qrExpiraEm).toLocaleTimeString("pt-BR") : "breve"}.
+              </p>
+            </div>
+          ) : null}
+
+          {status.estado !== "CONECTADA" ? (
+            <label className="flex items-start gap-3 rounded-lg border p-4 text-sm">
+              <input
+                className="mt-0.5 size-4 rounded border-input outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                type="checkbox"
+                checked={aceitouRiscos}
+                onChange={(evento) => setAceitouRiscos(evento.target.checked)}
+              />
+              <span>
+                <strong>Li e entendi.</strong> Aceito os riscos de conectar o
+                número escolhido e recebi a recomendação de usar um número de
+                trabalho.
+              </span>
+            </label>
+          ) : null}
+
+          {erro ? (
+            <p role="alert" className="text-sm font-medium text-destructive">
+              {erro}
+            </p>
+          ) : null}
+
+          <div className="flex flex-wrap gap-2">
+            {status.estado !== "CONECTADA" ? (
+              <Button disabled={!podeConectar || pendente} onClick={iniciarConexao}>
+                {pendente ? <LoaderCircleIcon className="animate-spin" /> : null}
+                Gerar QR Code
+              </Button>
+            ) : null}
+            {status.estado !== "DESCONECTADA" ? (
+              <Button variant="outline" disabled={pendente} onClick={verificarConexao}>
+                <RefreshCwIcon />
+                Verificar conexão
+              </Button>
+            ) : null}
+            {status.estado === "CONECTADA" || status.estado === "ERRO" ? (
+              <Button variant="destructive" disabled={pendente} onClick={desconectar}>
+                <UnplugIcon />
+                Desconectar
+              </Button>
+            ) : null}
           </div>
-          <CardDescription>
-            Integração opcional planejada para uma etapa futura. Ela ainda não
-            está disponível nem é necessária para usar a agendaJá.
-          </CardDescription>
-        </CardHeader>
+
+          {status.erroCodigo ? (
+            <p className="text-xs text-muted-foreground">
+              Código para o suporte: {status.erroCodigo}
+            </p>
+          ) : null}
+        </CardContent>
       </Card>
     </div>
   );

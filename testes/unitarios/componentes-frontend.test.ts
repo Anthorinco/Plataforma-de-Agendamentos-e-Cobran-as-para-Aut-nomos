@@ -28,6 +28,12 @@ vi.mock("@/modulos/assinaturas/acoes", () => ({
   abrirPortalAssinaturaAction: vi.fn(),
   iniciarCheckoutAssinaturaAction: vi.fn(),
 }));
+vi.mock("@/modulos/integracoes/whatsapp/acoes", () => ({
+  alterarBotWhatsAppAction: vi.fn(),
+  desconectarWhatsAppAction: vi.fn(),
+  iniciarConexaoWhatsAppAction: vi.fn(),
+  verificarConexaoWhatsAppAction: vi.fn(),
+}));
 
 import { EditorBloqueios } from "@/modulos/agenda/componentes/editor-bloqueios";
 import { EditorGrade } from "@/modulos/agenda/componentes/editor-grade";
@@ -191,17 +197,25 @@ describe("estados iniciais dos módulos visuais", () => {
     expect(html).not.toContain("AgendaJá");
   });
 
-  it("descreve integrações como opcionais e sem bot conectado", () => {
+  it("exige o aviso de privacidade antes de conectar o WhatsApp", () => {
     const html = renderToStaticMarkup(
       createElement(GerenciarIntegracoes, {
-        telefoneProfissional: "82999999999",
-        nomeProfissional: "Joana",
+        statusInicial: {
+          estado: "DESCONECTADA",
+          botAtivo: false,
+          numeroMascarado: null,
+          ultimaVerificacaoEm: null,
+          riscoNumeroPessoalAceitoEm: null,
+          erroCodigo: null,
+        },
       }),
     );
 
-    expect(html).toContain("Configurações opcionais");
-    expect(html).toContain("Não há bot automático neste MVP");
-    expect(html).not.toContain("100% Automático");
-    expect(html).not.toContain("Conectado");
+    expect(html).toContain("Leia antes de conectar um número");
+    expect(html).toContain("Li e entendi");
+    expect(html).toContain("número exclusivo de trabalho");
+    expect(html).toContain("Gerar QR Code");
+    expect(html).not.toContain("Google Agenda");
+    expect(html).not.toContain("100% automático");
   });
 });

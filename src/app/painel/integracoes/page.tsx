@@ -7,6 +7,7 @@ import { resolverContextoPainel } from "@/componentes/painel/contexto-painel";
 import { Alert, AlertDescription, AlertTitle } from "@/componentes/ui/alert";
 import { obterMinhaAssinaturaAction } from "@/modulos/assinaturas/acoes";
 import { GerenciarIntegracoes } from "@/modulos/integracoes/componentes/gerenciar-integracoes";
+import { obterStatusWhatsAppAction } from "@/modulos/integracoes/whatsapp/acoes";
 import { obterMeuPerfilProfissionalAction } from "@/modulos/perfis/acoes";
 
 export const dynamic = "force-dynamic";
@@ -34,13 +35,19 @@ export default async function PaginaIntegracoes() {
     );
   }
 
-  const assinatura = await obterMinhaAssinaturaAction();
+  const [assinatura, statusWhatsApp] = await Promise.all([
+    obterMinhaAssinaturaAction(),
+    obterStatusWhatsAppAction(),
+  ]);
   const contexto = resolverContextoPainel({
     perfil: perfilRes,
     assinatura,
   });
   if (contexto.estado === "ERRO") {
     return <ErroConteudo erro={contexto.erro} />;
+  }
+  if (!statusWhatsApp.sucesso) {
+    return <ErroConteudo erro={statusWhatsApp.erro} />;
   }
   if (contexto.estado !== "PRONTO") return null;
 
@@ -59,8 +66,7 @@ export default async function PaginaIntegracoes() {
       ) : null}
       <fieldset disabled={contexto.somenteLeitura}>
         <GerenciarIntegracoes
-          telefoneProfissional={contexto.perfil.telefoneWhatsapp}
-          nomeProfissional={contexto.perfil.nomePublico}
+          statusInicial={statusWhatsApp.dados}
         />
       </fieldset>
     </>
