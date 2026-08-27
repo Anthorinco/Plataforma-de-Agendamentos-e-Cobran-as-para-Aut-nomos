@@ -16,9 +16,12 @@ vi.mock("@/compartilhado/stripe", () => ({
   criarPortalStripe: dependencias.criarPortal,
 }));
 
-import { iniciarCheckoutAssinaturaAction } from "@/modulos/assinaturas/acoes";
+import {
+  abrirPortalAssinaturaAction,
+  iniciarCheckoutAssinaturaAction,
+} from "@/modulos/assinaturas/acoes";
 
-describe("configuração da assinatura mensal", () => {
+describe("configuração da assinatura mensal e URLs seguras", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://app.agendaja.test");
@@ -34,10 +37,7 @@ describe("configuração da assinatura mensal", () => {
   it("falha com segurança quando o preço mensal não está configurado", async () => {
     vi.stubEnv("STRIPE_PLANO_MENSAL_PRICE_ID", "");
 
-    const resultado = await iniciarCheckoutAssinaturaAction({
-      urlSucesso: "https://app.agendaja.test/painel/assinatura?sucesso=1",
-      urlCancelamento: "https://app.agendaja.test/painel/assinatura",
-    });
+    const resultado = await iniciarCheckoutAssinaturaAction();
 
     expect(resultado).toMatchObject({
       sucesso: false,
@@ -45,5 +45,54 @@ describe("configuração da assinatura mensal", () => {
     });
     expect(dependencias.criarCheckout).not.toHaveBeenCalled();
     expect(dependencias.criarCliente).not.toHaveBeenCalled();
+  });
+
+  it("monta URLs de retorno no servidor e cria checkout", async () => {
+    vi.stubEnv("STRIPE_PLANO_MENSAL_PRICE_ID", "price_123");
+    dependencias.criarCheckout.mockResolvedValue({
+      url: "https://checkout.stripe.com/c/pay/cs_test_123",
+    });
+
+    const resultado = await iniciarCheckoutAssinaturaAction();
+
+    expect(resultado).toMatchObject({
+      sucesso: true,
+      dados: { url: "https://checkout.stripe.com/c/pay/cs_test_123" },
+    });
+    expect(dependencias.criarCheckout).toHaveBeenCalledWith({
+      stripeCustomerId: "cus_123",
+      perfilProfissionalId: "perfil-1",
+      stripePriceId: "price_123",
+      urlSucesso: "https://app.agendaja.test/painel/assinatura?resultado=sucesso",
+      urlCancelamento: "https://app.agendaja.test/painel/assinatura?resultado=cancelado",
+    });
+  });
+
+  it("monta URL de retorno do portal no servidor", async () => {
+    dependencias.criarPortal.mockResolvedValue({
+      url: "https://billing.stripe.com/p/session_test_123",
+    });
+
+    const resultado = await abrirPortalAssinaturaAction();
+
+    expect(resultado).toMatchObject({
+      sucesso: true,
+      dados: { url: "https://billing.stripe.com/p/session_test_123" },
+    });
+    expect(dependencias.criarPortal).toHaveBeenCalledWith(
+      "cus_123",
+      "https://app.agendaja.test/painel/assinatura",
+    );
+  });
+
+  it("rejeita quando NEXT_PUBLIC_APP_URL não está configurada", async () => {
+    vi.stubEnv("NEXT_PUBLIC_APP_URL", "");
+
+    const resultado = await iniciarCheckoutAssinaturaAction();
+
+    expect(resultado).toMatchObject({
+      sucesso: false,
+      erro: { codigo: "INTEGRACAO_INDISPONIVEL" },
+    });
   });
 });

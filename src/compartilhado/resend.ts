@@ -25,6 +25,15 @@ const esquemaConfiguracaoResend = z.object({
   }),
 });
 
+function extrairEnderecoEmail(valor: string): string | null {
+  if (z.email().safeParse(valor).success) return valor.toLowerCase();
+  const correspondencia = /<([^<>]+)>$/.exec(valor);
+  if (correspondencia && z.email().safeParse(correspondencia[1]).success) {
+    return correspondencia[1].toLowerCase();
+  }
+  return null;
+}
+
 export async function enviarEmail(input: EnviarEmailInput): Promise<string> {
   const simulacaoAtiva =
     process.env.NODE_ENV === "development" &&
@@ -38,6 +47,17 @@ export async function enviarEmail(input: EnviarEmailInput): Promise<string> {
     throw new ErroAplicacao(
       "INTEGRACAO_INDISPONIVEL",
       "O envio de e-mail não está configurado.",
+    );
+  }
+
+  const emailRemetente = extrairEnderecoEmail(configuracao.data.RESEND_FROM_EMAIL);
+  if (
+    process.env.NODE_ENV === "production" &&
+    emailRemetente?.endsWith("@resend.dev")
+  ) {
+    throw new ErroAplicacao(
+      "INTEGRACAO_INDISPONIVEL",
+      "O domínio resend.dev não pode ser usado em produção. Configure um domínio verificado.",
     );
   }
 

@@ -444,9 +444,13 @@ export function PainelReservaCliente({
         destinatario: "PROFISSIONAL",
       });
       if (resultado.sucesso) {
-        if (novaJanela && !novaJanela.closed) {
-          novaJanela.location.href = resultado.dados.url;
-        } else {
+        try {
+          if (novaJanela && !novaJanela.closed) {
+            novaJanela.location.href = resultado.dados.url;
+          } else {
+            window.location.assign(resultado.dados.url);
+          }
+        } catch {
           window.location.assign(resultado.dados.url);
         }
       } else {

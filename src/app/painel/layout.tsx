@@ -1,8 +1,10 @@
 import type { ReactNode } from "react";
+import { auth } from "@clerk/nextjs/server";
 
 import { NavegacaoPainel } from "@/componentes/painel/navegacao-painel";
 
-export default function LayoutPainel({ children }: Readonly<{ children: ReactNode }>) {
+export default async function LayoutPainel({ children }: Readonly<{ children: ReactNode }>) {
+  await auth.protect();
   return (
     <div className="min-h-svh bg-muted/20">
       <NavegacaoPainel />

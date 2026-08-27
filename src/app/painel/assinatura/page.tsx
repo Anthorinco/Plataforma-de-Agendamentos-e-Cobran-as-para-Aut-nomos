@@ -8,6 +8,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/componentes/ui/alert";
 import { obterMinhaAssinaturaAction } from "@/modulos/assinaturas/acoes";
 import { PainelAssinatura } from "@/modulos/assinaturas/componentes/painel-assinatura";
 import { obterMeuPerfilProfissionalAction } from "@/modulos/perfis/acoes";
+import { auth } from "@clerk/nextjs/server";
 
 export const dynamic = "force-dynamic";
 
@@ -18,6 +19,7 @@ type PaginaAssinaturaProps = Readonly<{
 export default async function PaginaAssinatura({
   searchParams,
 }: PaginaAssinaturaProps) {
+  await auth.protect();
   const parametros = await searchParams;
   const resultadoCheckout = Array.isArray(parametros.resultado)
     ? parametros.resultado[0]

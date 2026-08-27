@@ -21,6 +21,9 @@ import {
   CardTitle,
 } from "@/componentes/ui/card";
 import { listarMinhaAgendaAction } from "@/modulos/agenda/acoes";
+import { obterIntervaloSemanaNoFuso } from "@/modulos/agenda/calendario";
+import { auth } from "@clerk/nextjs/server";
+
 import { BadgeEstadoReserva } from "@/modulos/agenda/componentes/estado-reserva";
 import { obterMinhaAssinaturaAction } from "@/modulos/assinaturas/acoes";
 import { obterMeuPerfilProfissionalAction } from "@/modulos/perfis/acoes";
@@ -28,6 +31,7 @@ import { obterMeuPerfilProfissionalAction } from "@/modulos/perfis/acoes";
 export const dynamic = "force-dynamic";
 
 export default async function PaginaInicialPainel() {
+  await auth.protect();
   const perfil = await obterMeuPerfilProfissionalAction();
   const contextoInicial = resolverContextoPainel({ perfil });
 
@@ -61,12 +65,14 @@ export default async function PaginaInicialPainel() {
   }
 
   const dadosPerfil = contextoInicial.perfil;
-  const agora = new Date();
-  const fim = new Date(agora.getTime() + 7 * 24 * 60 * 60_000);
+  const intervaloSemana = obterIntervaloSemanaNoFuso(
+    dadosPerfil.fusoHorario,
+    new Date(),
+  );
   const [agenda, assinatura] = await Promise.all([
     listarMinhaAgendaAction({
-      inicio: agora.toISOString(),
-      fim: fim.toISOString(),
+      inicio: intervaloSemana.inicio.toISOString(),
+      fim: intervaloSemana.fim.toISOString(),
       estados: [],
     }),
     obterMinhaAssinaturaAction(),

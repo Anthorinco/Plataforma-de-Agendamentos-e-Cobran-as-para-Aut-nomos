@@ -9,6 +9,8 @@ import type { HorarioDisponivelDTO } from "@/modulos/agenda/contratos";
 const horario: HorarioDisponivelDTO = {
   inicio: "2026-08-21T13:00:00.000Z",
   fim: "2026-08-21T14:00:00.000Z",
+  duracaoAtendimentoMinutos: 60,
+  duracaoOcupacaoAgendaMinutos: 60,
   duracaoTotalMinutos: 60,
   precoTotalCentavos: 5_000,
   valorAntecipadoCentavos: 1_000,

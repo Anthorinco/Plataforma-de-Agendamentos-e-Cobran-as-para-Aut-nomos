@@ -3,19 +3,10 @@ import type {
   PaginacaoInput,
 } from "@/compartilhado/contratos-action";
 
-export const CATEGORIAS_PADRAO: ReadonlyArray<{ id: string; rotulo: string }> = [
-  { id: "TATUAGEM", rotulo: "Tatuador(a) / Piercer" },
-  { id: "BARBEARIA", rotulo: "Barbeiro(a)" },
-  { id: "CABELEIREIRO", rotulo: "Cabeleireiro(a)" },
-  { id: "MANICURE", rotulo: "Manicure & Pedicure" },
-  { id: "MAQUIAGEM", rotulo: "Maquiador(a)" },
-  { id: "ESTETICA", rotulo: "Esteticista / Sobrancelhas" },
-  { id: "MASSOTERAPIA", rotulo: "Massoterapeuta / Fisioterapeuta" },
-  { id: "PERSONAL_TRAINER", rotulo: "Personal Trainer / Fitness" },
-  { id: "PSICOLOGIA", rotulo: "Psicólogo(a) / Terapeuta" },
-  { id: "FOTOGRAFIA", rotulo: "Fotógrafo(a) / Audiovisual" },
-  { id: "CONSULTORIA", rotulo: "Consultor(a) / Mentor" },
-];
+import { OPCOES_CATEGORIA_PROFISSIONAL } from "@/modulos/perfis/categorias";
+
+export const CATEGORIAS_PADRAO: ReadonlyArray<{ id: string; rotulo: string }> =
+  OPCOES_CATEGORIA_PROFISSIONAL;
 
 export type CategoriaProfissional = string;
 

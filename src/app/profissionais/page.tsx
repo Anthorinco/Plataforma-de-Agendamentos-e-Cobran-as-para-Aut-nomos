@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 import { CabecalhoPublico } from "@/componentes/cabecalho-publico";
 import { buscarDiretorioAction } from "@/modulos/perfis/acoes";
-import { ehCategoriaProfissional } from "@/modulos/perfis/categorias";
+import { ehCategoriaPadrao } from "@/modulos/perfis/categorias";
 import {
   DiretorioProfissionais,
   type FiltrosIniciaisDiretorio,
@@ -33,7 +33,7 @@ export default async function PaginaProfissionais({
   const filtrosIniciais: FiltrosIniciaisDiretorio = {
     busca: primeiroValor(parametros.busca),
     cidade: primeiroValor(parametros.cidade),
-    categoria: ehCategoriaProfissional(categoriaInformada)
+    categoria: ehCategoriaPadrao(categoriaInformada)
       ? categoriaInformada
       : null,
     pagina:

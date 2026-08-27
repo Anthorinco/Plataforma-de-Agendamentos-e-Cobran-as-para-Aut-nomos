@@ -334,45 +334,13 @@ export async function obterPerfilPublicoAction(
   );
 }
 
-export async function obterCategoriasDiretorioAction(): Promise<
-  ResultadoAction<readonly ItemCategoriaDTO[]>
+export async function listarCategoriasAction(): Promise<
+  ResultadoAction<ItemCategoriaDTO[]>
 > {
   return executarComValidacao(z.undefined(), undefined, async () => {
-    const prisma = obterPrisma();
-
-    // Buscar categorias distintas cadastradas nos perfis
-    const categoriasDoBanco = await prisma.perfilProfissional.findMany({
-      select: { categoria: true },
-      distinct: ["categoria"],
-    });
-
-    const mapa = new Map<string, string>();
-
-    // 1. Inserir categorias padrão pré-configuradas
-    for (const padrao of CATEGORIAS_PADRAO) {
-      mapa.set(padrao.id.toUpperCase(), padrao.rotulo);
-    }
-
-    // 2. Inserir categorias personalizadas criadas por profissionais
-    for (const item of categoriasDoBanco) {
-      const valor = item.categoria.trim();
-      if (!valor) continue;
-      const chave = valor.toUpperCase();
-      if (!mapa.has(chave)) {
-        // Formatar primeira letra maiúscula se for texto livre
-        const rotuloFormatado =
-          valor.charAt(0).toUpperCase() + valor.slice(1);
-        mapa.set(chave, rotuloFormatado);
-      }
-    }
-
-    const resultado: ItemCategoriaDTO[] = Array.from(mapa.entries()).map(
-      ([id, rotulo]) => ({
-        id,
-        rotulo,
-      }),
-    );
-
-    return resultado;
+    return CATEGORIAS_PADRAO.map((padrao) => ({
+      id: padrao.id,
+      rotulo: padrao.rotulo,
+    }));
   });
 }

@@ -44,6 +44,7 @@ export default function LayoutRaiz({ children }: LayoutRaizProps) {
     <html lang="pt-BR" suppressHydrationWarning>
       <body className={`${fonteDisplay.variable} ${fonteCorpo.variable}`}>
         <ClerkProvider
+          dynamic
           localization={ptBR}
           signInUrl="/entrar"
           signUpUrl="/cadastro"

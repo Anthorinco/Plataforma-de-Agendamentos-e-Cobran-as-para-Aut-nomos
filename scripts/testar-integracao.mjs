@@ -115,7 +115,7 @@ function compararComSchema(nome) {
 }
 
 if (Number(process.versions.node.split(".")[0]) !== 24) {
-  throw new Error("Os testes de integração exigem Node.js 24.x. Execute `nvm use`.");
+  throw new Error(`Os testes de integração exigem Node.js 24.x (versão atual: ${process.version}). Execute \`nvm use\`.`);
 }
 
 let pastaTemporaria;

@@ -17,13 +17,8 @@ export type AssinaturaDTO = Readonly<{
   somenteLeitura: boolean;
 }>;
 
-export type IniciarCheckoutAssinaturaInput = Readonly<{
-  urlSucesso: string;
-  urlCancelamento: string;
-}>;
+export type IniciarCheckoutAssinaturaInput = void;
 
-export type AbrirPortalAssinaturaInput = Readonly<{
-  urlRetorno: string;
-}>;
+export type AbrirPortalAssinaturaInput = void;
 
 export type RedirecionamentoStripeDTO = Readonly<{ url: string }>;

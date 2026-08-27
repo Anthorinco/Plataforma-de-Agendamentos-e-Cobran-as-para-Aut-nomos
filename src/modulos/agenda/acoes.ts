@@ -386,7 +386,10 @@ export async function listarMinhaAgendaAction(
         pendentesCentavos +=
           reserva.valorAntecipadoCentavos - antecipadoRecebido;
       }
-      if (["CONFIRMADA", "ALTERACAO_SOLICITADA"].includes(estadoEfetivo)) {
+      if (
+        ["CONFIRMADA", "ALTERACAO_SOLICITADA"].includes(estadoEfetivo) &&
+        !reserva.pagamentoPresencialConfirmado
+      ) {
         previstosCentavos += reserva.precoTotalCentavos - antecipadoRecebido;
       }
     }

@@ -13,9 +13,7 @@ import {
 } from "@/compartilhado/stripe";
 import { executarComValidacao } from "@/compartilhado/validacao-action";
 import type {
-  AbrirPortalAssinaturaInput,
   AssinaturaDTO,
-  IniciarCheckoutAssinaturaInput,
   RedirecionamentoStripeDTO,
 } from "@/modulos/assinaturas/contratos";
 import {
@@ -24,11 +22,40 @@ import {
 } from "@/modulos/assinaturas/esquemas";
 import { assinaturaPermiteReservas } from "@/modulos/perfis/regras";
 
-function validarUrlRetorno(url: string) {
-  const origemAplicacao = process.env.NEXT_PUBLIC_APP_URL;
-  if (!origemAplicacao || new URL(url).origin !== new URL(origemAplicacao).origin) {
-    throw new ErroAplicacao("DADOS_INVALIDOS", "A URL de retorno não é permitida.");
+function obterOrigemAplicacao(): URL {
+  const valor = process.env.NEXT_PUBLIC_APP_URL?.trim();
+  if (!valor) {
+    throw new ErroAplicacao(
+      "INTEGRACAO_INDISPONIVEL",
+      "A origem da aplicação não está configurada.",
+    );
   }
+
+  let url: URL;
+  try {
+    url = new URL(valor);
+  } catch {
+    throw new ErroAplicacao(
+      "INTEGRACAO_INDISPONIVEL",
+      "A origem da aplicação é inválida.",
+    );
+  }
+
+  if (url.pathname !== "/" || url.search || url.hash) {
+    throw new ErroAplicacao(
+      "INTEGRACAO_INDISPONIVEL",
+      "A origem da aplicação não pode conter caminhos adicionais, busca ou fragmentos.",
+    );
+  }
+
+  if (process.env.NODE_ENV === "production" && url.protocol !== "https:") {
+    throw new ErroAplicacao(
+      "INTEGRACAO_INDISPONIVEL",
+      "A origem da aplicação deve usar HTTPS em produção.",
+    );
+  }
+
+  return url;
 }
 
 function obterPriceIdStripe(): string {
@@ -79,15 +106,17 @@ export async function obterMinhaAssinaturaAction(): Promise<
   });
 }
 
-export async function iniciarCheckoutAssinaturaAction(
-  input: IniciarCheckoutAssinaturaInput,
-): Promise<ResultadoAction<RedirecionamentoStripeDTO>> {
+export async function iniciarCheckoutAssinaturaAction(): Promise<
+  ResultadoAction<RedirecionamentoStripeDTO>
+> {
   return executarComValidacao(
     iniciarCheckoutAssinaturaSchema,
-    input,
-    async ({ urlSucesso, urlCancelamento }) => {
-      validarUrlRetorno(urlSucesso);
-      validarUrlRetorno(urlCancelamento);
+    undefined,
+    async () => {
+      const origem = obterOrigemAplicacao();
+      const urlSucesso = `${origem.origin}/painel/assinatura?resultado=sucesso`;
+      const urlCancelamento = `${origem.origin}/painel/assinatura?resultado=cancelado`;
+
       const perfil = await exigirPerfilProfissional(false);
       const priceId = obterPriceIdStripe();
       if (!priceId) {
@@ -119,14 +148,16 @@ export async function iniciarCheckoutAssinaturaAction(
   );
 }
 
-export async function abrirPortalAssinaturaAction(
-  input: AbrirPortalAssinaturaInput,
-): Promise<ResultadoAction<RedirecionamentoStripeDTO>> {
+export async function abrirPortalAssinaturaAction(): Promise<
+  ResultadoAction<RedirecionamentoStripeDTO>
+> {
   return executarComValidacao(
     abrirPortalAssinaturaSchema,
-    input,
-    async ({ urlRetorno }) => {
-      validarUrlRetorno(urlRetorno);
+    undefined,
+    async () => {
+      const origem = obterOrigemAplicacao();
+      const urlRetorno = `${origem.origin}/painel/assinatura`;
+
       const perfil = await exigirPerfilProfissional(false);
       const customerId = perfil.assinatura?.stripeCustomerId;
       if (!customerId) {

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 
 import { CabecalhoPublico } from "@/componentes/cabecalho-publico";
 import { ErroConteudo } from "@/componentes/estado-conteudo";
@@ -16,21 +17,26 @@ type PaginaPerfilProps = Readonly<{
 
 export async function generateMetadata({ params }: PaginaPerfilProps): Promise<Metadata> {
   const { slug } = await params;
-  return { title: slug };
+  const perfil = await obterPerfilPublicoAction({ slug });
+  if (!perfil.sucesso) {
+    return {
+      title: "Profissional não encontrado",
+      robots: { index: false, follow: false },
+    };
+  }
+  return { title: perfil.dados.nomePublico };
 }
 
 export default async function PaginaPerfil({ params }: PaginaPerfilProps) {
   const { slug } = await params;
-  const [perfil, servicos, avaliacoes] = await Promise.all([
-    obterPerfilPublicoAction({ slug }),
-    listarServicosPublicosAction({ perfilSlug: slug }),
-    listarAvaliacoesPublicasAction({
-      perfilSlug: slug,
-      paginacao: { pagina: 1, itensPorPagina: 3 },
-    }),
-  ]);
+
+  // Busca o perfil primeiro para validar a existência antes de consultas paralelas
+  const perfil = await obterPerfilPublicoAction({ slug });
 
   if (!perfil.sucesso) {
+    if (perfil.erro.codigo === "NAO_ENCONTRADO") {
+      notFound();
+    }
     return (
       <div className="min-h-[100dvh]">
         <CabecalhoPublico />
@@ -40,6 +46,14 @@ export default async function PaginaPerfil({ params }: PaginaPerfilProps) {
       </div>
     );
   }
+
+  const [servicos, avaliacoes] = await Promise.all([
+    listarServicosPublicosAction({ perfilSlug: slug }),
+    listarAvaliacoesPublicasAction({
+      perfilSlug: slug,
+      paginacao: { pagina: 1, itensPorPagina: 3 },
+    }),
+  ]);
 
   return (
     <div className="min-h-[100dvh]">

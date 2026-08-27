@@ -1,12 +1,5 @@
 import { z } from "zod";
 
-export const iniciarCheckoutAssinaturaSchema = z
-  .object({
-    urlSucesso: z.url(),
-    urlCancelamento: z.url(),
-  })
-  .strict();
+export const iniciarCheckoutAssinaturaSchema = z.void().optional();
 
-export const abrirPortalAssinaturaSchema = z
-  .object({ urlRetorno: z.url() })
-  .strict();
+export const abrirPortalAssinaturaSchema = z.void().optional();

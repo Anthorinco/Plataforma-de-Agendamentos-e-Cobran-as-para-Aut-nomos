@@ -99,4 +99,10 @@ describe("webhook WhatsApp", () => {
     dependencias.processarEvento.mockRejectedValueOnce(new Error("temporário"));
     expect((await POST(requisicao())).status).toBe(503);
   });
+
+  it("não expõe handler GET, confirmando que Meta Cloud API não se aplica a este endpoint", async () => {
+    const moduloRota = await import("@/app/api/webhooks/whatsapp/route");
+    expect((moduloRota as Record<string, unknown>).GET).toBeUndefined();
+    expect(moduloRota.POST).toBeDefined();
+  });
 });

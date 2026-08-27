@@ -5,6 +5,8 @@ out/
 coverage/
 *.tsbuildinfo
 
+AGENTS.md
+
 # Testes no navegador
 playwright-report/
 test-results/
@@ -24,3 +26,4 @@ src/gerado/prisma/
 
 # clerk configuration (can include secrets)
 /.clerk/
+CONTEXT.md

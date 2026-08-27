@@ -30,9 +30,33 @@ describe("combinação de serviços", () => {
 
     expect(resumo).toEqual({
       quantidadeServicos: 2,
-      duracaoTotalMinutos: 90,
+      duracaoAtendimentoMinutos: 75,
+      duracaoOcupacaoAgendaMinutos: 90,
       precoTotalCentavos: 8_000,
       valorAntecipadoCentavos: 1_000,
+      tipoLocal: "ENDERECO_FIXO",
+    });
+  });
+
+  it("calcula serviço único de 45m com 15m de intervalo separando atendimento de ocupação", () => {
+    const resumo = calcularCombinacaoServicos([
+      {
+        nome: "Tatuagem Flash",
+        duracaoMinutos: 45,
+        intervaloAposMinutos: 15,
+        precoCentavos: 15_000,
+        regraCobranca: "SINAL",
+        valorSinalCentavos: 5_000,
+        tipoLocal: "ENDERECO_FIXO",
+      },
+    ]);
+
+    expect(resumo).toEqual({
+      quantidadeServicos: 1,
+      duracaoAtendimentoMinutos: 45,
+      duracaoOcupacaoAgendaMinutos: 60,
+      precoTotalCentavos: 15_000,
+      valorAntecipadoCentavos: 5_000,
       tipoLocal: "ENDERECO_FIXO",
     });
   });

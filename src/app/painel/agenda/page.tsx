@@ -17,6 +17,7 @@ import {
 import { normalizarAbaAgenda } from "@/modulos/agenda/abas";
 import { obterMinhaAssinaturaAction } from "@/modulos/assinaturas/acoes";
 import { obterMeuPerfilProfissionalAction } from "@/modulos/perfis/acoes";
+import { auth } from "@clerk/nextjs/server";
 
 export const dynamic = "force-dynamic";
 
@@ -25,6 +26,7 @@ type PaginaAgendaProps = Readonly<{
 }>;
 
 export default async function PaginaAgenda({ searchParams }: PaginaAgendaProps) {
+  await auth.protect();
   const parametros = await searchParams;
   const abaInicial = normalizarAbaAgenda(
     Array.isArray(parametros.aba) ? parametros.aba[0] : parametros.aba,

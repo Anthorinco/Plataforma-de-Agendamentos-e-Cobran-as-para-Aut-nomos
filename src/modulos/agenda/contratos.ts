@@ -63,7 +63,9 @@ export type CalcularHorariosDisponiveisInput = Readonly<{
 export type HorarioDisponivelDTO = Readonly<{
   inicio: DataHoraISO;
   fim: DataHoraISO;
-  duracaoTotalMinutos: number;
+  duracaoAtendimentoMinutos: number;
+  duracaoOcupacaoAgendaMinutos?: number;
+  duracaoTotalMinutos?: number;
   precoTotalCentavos: DinheiroCentavos;
   valorAntecipadoCentavos: DinheiroCentavos;
 }>;

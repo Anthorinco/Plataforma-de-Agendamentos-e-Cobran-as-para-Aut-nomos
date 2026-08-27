@@ -56,4 +56,22 @@ describe("requisições a integrações externas", () => {
       expect.objectContaining({ signal: expect.any(AbortSignal) }),
     );
   });
+
+  it("rejeita remetente de sandbox @resend.dev quando NODE_ENV é production", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("RESEND_API_KEY", "chave-resend-segura");
+    vi.stubEnv("RESEND_FROM_EMAIL", "agendaJa <onboarding@resend.dev>");
+
+    await expect(
+      enviarEmail({
+        para: "ana@example.com",
+        assunto: "Lembrete",
+        texto: "Seu horário está próximo.",
+        chaveIdempotencia: "lembrete/reserva-1",
+      }),
+    ).rejects.toMatchObject({
+      codigo: "INTEGRACAO_INDISPONIVEL",
+      message: expect.stringContaining("resend.dev não pode ser usado em produção"),
+    });
+  });
 });

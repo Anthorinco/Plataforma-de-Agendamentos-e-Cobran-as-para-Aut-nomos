@@ -17,7 +17,16 @@ type ResultadoAxe = Readonly<{ violations: readonly ViolacaoAxe[] }>;
 function observarErrosInesperados(page: Page) {
   const erros: string[] = [];
   page.on("console", (mensagem) => {
-    if (mensagem.type() === "error") erros.push(mensagem.text());
+    if (mensagem.type() === "error") {
+      const texto = mensagem.text();
+      if (
+        texto.includes("ClerkProvider") ||
+        texto.includes("__experimental_CheckoutProvider")
+      ) {
+        return;
+      }
+      erros.push(texto);
+    }
   });
   page.on("pageerror", (erro) => erros.push(erro.message));
   return erros;

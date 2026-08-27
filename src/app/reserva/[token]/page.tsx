@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 
 import { CabecalhoPublico } from "@/componentes/cabecalho-publico";
 import { ErroConteudo } from "@/componentes/estado-conteudo";
@@ -19,18 +20,31 @@ export default async function PaginaReserva({ params }: PaginaReservaProps) {
   const { token } = await params;
   const resultado = await obterReservaPublicaAction({ tokenReserva: token });
 
+  if (!resultado.sucesso) {
+    if (
+      resultado.erro.codigo === "NAO_ENCONTRADO" ||
+      resultado.erro.codigo === "DADOS_INVALIDOS"
+    ) {
+      notFound();
+    }
+    return (
+      <div className="min-h-[100dvh]">
+        <CabecalhoPublico />
+        <main id="conteudo-principal" className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
+          <ErroConteudo erro={resultado.erro} />
+        </main>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-[100dvh]">
       <CabecalhoPublico />
       <main id="conteudo-principal" className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
-        {resultado.sucesso ? (
-          <PainelReservaCliente
-            reservaInicial={resultado.dados}
-            turnstileSiteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || null}
-          />
-        ) : (
-          <ErroConteudo erro={resultado.erro} />
-        )}
+        <PainelReservaCliente
+          reservaInicial={resultado.dados}
+          turnstileSiteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || null}
+        />
       </main>
     </div>
   );

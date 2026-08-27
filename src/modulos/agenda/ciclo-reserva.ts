@@ -281,7 +281,7 @@ async function criar({
       const resumo = calcularCombinacaoServicos(servicosValidos);
       const inicio = new Date(dados.inicio);
       const fim = new Date(
-        inicio.getTime() + resumo.duracaoTotalMinutos * 60_000,
+        inicio.getTime() + resumo.duracaoOcupacaoAgendaMinutos * 60_000,
       );
 
       await validarIntervaloDisponivel(transacao, perfil, inicio, fim);

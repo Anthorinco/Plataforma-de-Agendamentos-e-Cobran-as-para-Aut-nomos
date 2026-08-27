@@ -3,6 +3,7 @@
 import { Show, UserButton } from "@clerk/nextjs";
 import { MenuIcon } from "lucide-react";
 import Link from "next/link";
+import { useSyncExternalStore } from "react";
 
 import { BotaoTema } from "@/componentes/botao-tema";
 import { Marca } from "@/componentes/marca";
@@ -18,7 +19,15 @@ import {
 
 const links = [{ href: "/profissionais", rotulo: "Profissionais" }] as const;
 
+const subsVazia = () => () => {};
+
 export function CabecalhoPublico() {
+  const montado = useSyncExternalStore(
+    subsVazia,
+    () => true,
+    () => false,
+  );
+
   return (
     <header className="sticky top-0 z-30 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/85">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
@@ -37,7 +46,13 @@ export function CabecalhoPublico() {
           </Show>
           <Show when="signed-in">
             <Button asChild><Link href="/painel">Abrir painel</Link></Button>
-            <UserButton />
+            <div className="flex size-7 items-center justify-center" suppressHydrationWarning>
+              {montado ? (
+                <UserButton />
+              ) : (
+                <div className="size-7 rounded-full bg-muted/60" aria-hidden="true" />
+              )}
+            </div>
           </Show>
         </nav>
 
@@ -67,7 +82,13 @@ export function CabecalhoPublico() {
                 </Show>
                 <Show when="signed-in">
                   <SheetClose asChild><Button asChild className="mt-2"><Link href="/painel">Abrir painel</Link></Button></SheetClose>
-                  <div className="mt-3 px-3"><UserButton showName /></div>
+                  <div className="mt-3 px-3" suppressHydrationWarning>
+                    {montado ? (
+                      <UserButton showName />
+                    ) : (
+                      <div className="h-8 w-28 rounded bg-muted/60" aria-hidden="true" />
+                    )}
+                  </div>
                 </Show>
               </nav>
             </SheetContent>

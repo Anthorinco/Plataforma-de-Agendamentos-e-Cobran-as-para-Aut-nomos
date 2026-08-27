@@ -9,10 +9,12 @@ import { obterMinhaAssinaturaAction } from "@/modulos/assinaturas/acoes";
 import { obterMeuPerfilProfissionalAction } from "@/modulos/perfis/acoes";
 import { listarMeusServicosAction } from "@/modulos/servicos/acoes";
 import { GerenciadorServicos } from "@/modulos/servicos/componentes/gerenciador-servicos";
+import { auth } from "@clerk/nextjs/server";
 
 export const dynamic = "force-dynamic";
 
 export default async function PaginaServicos() {
+  await auth.protect();
   const perfil = await obterMeuPerfilProfissionalAction();
   const contextoInicial = resolverContextoPainel({ perfil });
 

@@ -20,7 +20,8 @@ export type ServicoParaReserva = Readonly<{
 
 export type ResumoCombinacaoServicos = Readonly<{
   quantidadeServicos: number;
-  duracaoTotalMinutos: number;
+  duracaoAtendimentoMinutos: number;
+  duracaoOcupacaoAgendaMinutos: number;
   precoTotalCentavos: number;
   valorAntecipadoCentavos: number;
   tipoLocal: TipoLocal;
@@ -109,8 +110,10 @@ export function calcularCombinacaoServicos(
     (resumo, servico) => ({
       ...resumo,
       quantidadeServicos: resumo.quantidadeServicos + 1,
-      duracaoTotalMinutos:
-        resumo.duracaoTotalMinutos +
+      duracaoAtendimentoMinutos:
+        resumo.duracaoAtendimentoMinutos + servico.duracaoMinutos,
+      duracaoOcupacaoAgendaMinutos:
+        resumo.duracaoOcupacaoAgendaMinutos +
         servico.duracaoMinutos +
         servico.intervaloAposMinutos,
       precoTotalCentavos:
@@ -120,7 +123,8 @@ export function calcularCombinacaoServicos(
     }),
     {
       quantidadeServicos: 1,
-      duracaoTotalMinutos:
+      duracaoAtendimentoMinutos: primeiroServico.duracaoMinutos,
+      duracaoOcupacaoAgendaMinutos:
         primeiroServico.duracaoMinutos + primeiroServico.intervaloAposMinutos,
       precoTotalCentavos: primeiroServico.precoCentavos,
       valorAntecipadoCentavos: calcularValorAntecipado(primeiroServico),

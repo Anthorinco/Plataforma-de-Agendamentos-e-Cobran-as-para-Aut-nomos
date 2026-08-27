@@ -22,7 +22,7 @@ import { Skeleton } from "@/componentes/ui/skeleton";
 import { buscarDiretorioAction } from "@/modulos/perfis/acoes";
 import {
   OPCOES_CATEGORIA_PROFISSIONAL,
-  ehCategoriaProfissional,
+  ehCategoriaPadrao,
   obterRotuloCategoriaProfissional,
 } from "@/modulos/perfis/categorias";
 import {
@@ -223,7 +223,7 @@ export function DiretorioProfissionais({
               onChange={(evento) => {
                 const valor = evento.target.value;
                 alterarCategoria(
-                  ehCategoriaProfissional(valor) ? valor : null,
+                  ehCategoriaPadrao(valor) ? valor : null,
                 );
               }}
               className="min-h-11 w-full rounded-md border border-input bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"

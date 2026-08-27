@@ -193,31 +193,29 @@ export async function validarIntervaloDisponivel(
     fim,
     agora,
   );
-  const [bloqueio, reserva] = await Promise.all([
-    banco.bloqueioAgenda.findFirst({
-      where: {
-        perfilProfissionalId: perfil.id,
-        inicio: { lt: fim },
-        fim: { gt: inicio },
+  const bloqueio = await banco.bloqueioAgenda.findFirst({
+    where: {
+      perfilProfissionalId: perfil.id,
+      inicio: { lt: fim },
+      fim: { gt: inicio },
+    },
+  });
+  const reserva = await banco.reserva.findFirst({
+    where: {
+      perfilProfissionalId: perfil.id,
+      id: reservaIgnoradaId ? { not: reservaIgnoradaId } : undefined,
+      inicio: { lt: fim },
+      fim: { gt: inicio },
+      estado: {
+        in: [
+          "AGUARDANDO_PAGAMENTO",
+          "AGUARDANDO_CONFIRMACAO",
+          "CONFIRMADA",
+          "ALTERACAO_SOLICITADA",
+        ],
       },
-    }),
-    banco.reserva.findFirst({
-      where: {
-        perfilProfissionalId: perfil.id,
-        id: reservaIgnoradaId ? { not: reservaIgnoradaId } : undefined,
-        inicio: { lt: fim },
-        fim: { gt: inicio },
-        estado: {
-          in: [
-            "AGUARDANDO_PAGAMENTO",
-            "AGUARDANDO_CONFIRMACAO",
-            "CONFIRMADA",
-            "ALTERACAO_SOLICITADA",
-          ],
-        },
-      },
-    }),
-  ]);
+    },
+  });
 
   if (bloqueio || reserva) {
     throw new ErroAplicacao("CONFLITO", "O horário não está mais disponível.");
@@ -296,7 +294,7 @@ export async function calcularHorariosDisponiveis(
       fimMinutos: janela.fimMinutos,
     })),
     impedimentos: [],
-    duracaoTotalMinutos: resumo.duracaoTotalMinutos,
+    duracaoOcupacaoAgendaMinutos: resumo.duracaoOcupacaoAgendaMinutos,
     passoMinutos: 15,
   });
   return intervalos.flatMap((intervalo) => {
@@ -305,7 +303,9 @@ export async function calcularHorariosDisponiveis(
       intervalo.inicioMinutos,
       perfil.fusoHorario,
     );
-    const fim = new Date(inicio.getTime() + resumo.duracaoTotalMinutos * 60_000);
+    const fim = new Date(
+      inicio.getTime() + resumo.duracaoOcupacaoAgendaMinutos * 60_000,
+    );
     const ocupado = ocupacoes.some((ocupacao) =>
       intervalosSeSobrepoem(
         {
@@ -334,7 +334,9 @@ export async function calcularHorariosDisponiveis(
     return [{
       inicio: inicio.toISOString(),
       fim: fim.toISOString(),
-      duracaoTotalMinutos: resumo.duracaoTotalMinutos,
+      duracaoAtendimentoMinutos: resumo.duracaoAtendimentoMinutos,
+      duracaoOcupacaoAgendaMinutos: resumo.duracaoOcupacaoAgendaMinutos,
+      duracaoTotalMinutos: resumo.duracaoAtendimentoMinutos,
       precoTotalCentavos: resumo.precoTotalCentavos,
       valorAntecipadoCentavos: resumo.valorAntecipadoCentavos,
     }];

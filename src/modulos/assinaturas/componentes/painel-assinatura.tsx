@@ -106,16 +106,10 @@ export function PainelAssinatura({
     setErro(null);
     iniciarTransicao(async () => {
       try {
-        const origem = window.location.origin;
         const resultado =
           tipo === "CHECKOUT"
-            ? await iniciarCheckoutAssinaturaAction({
-                urlSucesso: `${origem}/painel/assinatura?resultado=sucesso`,
-                urlCancelamento: `${origem}/painel/assinatura?resultado=cancelado`,
-              })
-            : await abrirPortalAssinaturaAction({
-                urlRetorno: `${origem}/painel/assinatura`,
-              });
+            ? await iniciarCheckoutAssinaturaAction()
+            : await abrirPortalAssinaturaAction();
         if (!resultado.sucesso) {
           setErro(resultado.erro.mensagem);
           return;

@@ -70,6 +70,7 @@ function traduzirErro(erro: unknown): ErroActionDTO {
   }
 
   registrarErroOperacional("server_action_falhou", erro);
+  console.error("[SERVER_ACTION_ERRO]:", erro);
 
   return {
     codigo: "ERRO_INTERNO",

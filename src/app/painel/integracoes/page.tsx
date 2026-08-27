@@ -9,10 +9,12 @@ import { obterMinhaAssinaturaAction } from "@/modulos/assinaturas/acoes";
 import { GerenciarIntegracoes } from "@/modulos/integracoes/componentes/gerenciar-integracoes";
 import { obterStatusWhatsAppAction } from "@/modulos/integracoes/whatsapp/acoes";
 import { obterMeuPerfilProfissionalAction } from "@/modulos/perfis/acoes";
+import { auth } from "@clerk/nextjs/server";
 
 export const dynamic = "force-dynamic";
 
 export default async function PaginaIntegracoes() {
+  await auth.protect();
   const perfilRes = await obterMeuPerfilProfissionalAction();
   const contextoInicial = resolverContextoPainel({ perfil: perfilRes });
 
