@@ -24,8 +24,10 @@ export default function ReservaNaoEncontrada() {
             <div className="mx-auto mb-4 flex size-12 items-center justify-center rounded-full bg-muted">
               <CalendarXIcon className="size-6 text-muted-foreground" aria-hidden="true" />
             </div>
-            <CardTitle className="font-display text-2xl">
-              Reserva não encontrada
+            <CardTitle>
+              <h1 className="font-display text-2xl font-semibold">
+                Reserva não encontrada
+              </h1>
             </CardTitle>
             <CardDescription className="text-base">
               Não encontramos nenhuma reserva com este código de acesso. Verifique o link recebido por e-mail ou WhatsApp.

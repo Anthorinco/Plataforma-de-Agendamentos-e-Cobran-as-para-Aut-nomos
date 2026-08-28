@@ -12,7 +12,7 @@ describe("horários disponíveis", () => {
     const horarios = gerarHorariosDisponiveis({
       janelas: [{ inicioMinutos: 8 * 60, fimMinutos: 12 * 60 }],
       impedimentos: [{ inicioMinutos: 9 * 60 + 30, fimMinutos: 10 * 60 + 30 }],
-      duracaoTotalMinutos: 60,
+      duracaoOcupacaoAgendaMinutos: 60,
       passoMinutos: 30,
     });
 
@@ -31,7 +31,7 @@ describe("horários disponíveis", () => {
         { inicioMinutos: 8 * 60, fimMinutos: 10 * 60 },
       ],
       impedimentos: [],
-      duracaoTotalMinutos: 60,
+      duracaoOcupacaoAgendaMinutos: 60,
       passoMinutos: 60,
     });
 
@@ -47,7 +47,7 @@ describe("horários disponíveis", () => {
       gerarHorariosDisponiveis({
         janelas: [{ inicioMinutos: 8 * 60, fimMinutos: 12 * 60 }],
         impedimentos: [],
-        duracaoTotalMinutos: 60,
+        duracaoOcupacaoAgendaMinutos: 60,
         passoMinutos: 0,
       }),
     ).toThrow("passo deve ser um número inteiro positivo");
@@ -56,7 +56,7 @@ describe("horários disponíveis", () => {
       gerarHorariosDisponiveis({
         janelas: [{ inicioMinutos: 12 * 60, fimMinutos: 8 * 60 }],
         impedimentos: [],
-        duracaoTotalMinutos: 60,
+        duracaoOcupacaoAgendaMinutos: 60,
       }),
     ).toThrow("janela possui um intervalo inválido");
   });

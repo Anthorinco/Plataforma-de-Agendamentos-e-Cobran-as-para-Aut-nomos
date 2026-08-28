@@ -64,8 +64,7 @@ export type HorarioDisponivelDTO = Readonly<{
   inicio: DataHoraISO;
   fim: DataHoraISO;
   duracaoAtendimentoMinutos: number;
-  duracaoOcupacaoAgendaMinutos?: number;
-  duracaoTotalMinutos?: number;
+  duracaoOcupacaoAgendaMinutos: number;
   precoTotalCentavos: DinheiroCentavos;
   valorAntecipadoCentavos: DinheiroCentavos;
 }>;

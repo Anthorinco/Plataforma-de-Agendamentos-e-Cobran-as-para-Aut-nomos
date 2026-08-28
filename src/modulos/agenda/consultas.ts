@@ -336,7 +336,6 @@ export async function calcularHorariosDisponiveis(
       fim: fim.toISOString(),
       duracaoAtendimentoMinutos: resumo.duracaoAtendimentoMinutos,
       duracaoOcupacaoAgendaMinutos: resumo.duracaoOcupacaoAgendaMinutos,
-      duracaoTotalMinutos: resumo.duracaoAtendimentoMinutos,
       precoTotalCentavos: resumo.precoTotalCentavos,
       valorAntecipadoCentavos: resumo.valorAntecipadoCentavos,
     }];

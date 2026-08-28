@@ -24,8 +24,10 @@ export default function PerfilNaoEncontrado() {
             <div className="mx-auto mb-4 flex size-12 items-center justify-center rounded-full bg-muted">
               <SearchIcon className="size-6 text-muted-foreground" aria-hidden="true" />
             </div>
-            <CardTitle className="font-display text-2xl">
-              Profissional não encontrado
+            <CardTitle>
+              <h1 className="font-display text-2xl font-semibold">
+                Profissional não encontrado
+              </h1>
             </CardTitle>
             <CardDescription className="text-base">
               O link que você acessou pode estar desatualizado, digitado incorretamente ou o perfil não está mais ativo.

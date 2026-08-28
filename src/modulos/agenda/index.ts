@@ -9,8 +9,7 @@ export type { IntervaloDoDia } from "@/modulos/agenda/regras";
 export type EntradaHorariosDisponiveis = Readonly<{
   janelas: readonly IntervaloDoDia[];
   impedimentos: readonly IntervaloDoDia[];
-  duracaoOcupacaoAgendaMinutos?: number;
-  duracaoTotalMinutos?: number;
+  duracaoOcupacaoAgendaMinutos: number;
   passoMinutos?: number;
 }>;
 
@@ -36,15 +35,15 @@ export function gerarHorariosDisponiveis({
   janelas,
   impedimentos,
   duracaoOcupacaoAgendaMinutos,
-  duracaoTotalMinutos,
   passoMinutos = 15,
 }: EntradaHorariosDisponiveis): IntervaloDoDia[] {
-  const duracao = duracaoOcupacaoAgendaMinutos ?? duracaoTotalMinutos;
-  if (duracao === undefined) {
+  if (duracaoOcupacaoAgendaMinutos === undefined) {
     throw new Error("A duração da ocupação da agenda deve ser informada");
   }
-  validarInteiroPositivo(duracao, "duração de ocupação da agenda");
+  validarInteiroPositivo(duracaoOcupacaoAgendaMinutos, "duração de ocupação da agenda");
   validarInteiroPositivo(passoMinutos, "passo");
+
+  const duracao = duracaoOcupacaoAgendaMinutos;
 
   janelas.forEach((janela) => validarIntervalo(janela, "janela"));
   impedimentos.forEach((impedimento) =>

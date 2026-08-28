@@ -410,11 +410,7 @@ export function FluxoReserva({ perfilSlug, fusoHorario, servicos }: FluxoReserva
                 <div className="flex justify-between gap-4">
                   <dt className="text-muted-foreground">Tempo previsto</dt>
                   <dd className="font-medium">
-                    {formatarDuracao(
-                      horario.duracaoAtendimentoMinutos ??
-                        horario.duracaoTotalMinutos ??
-                        0,
-                    )}
+                    {formatarDuracao(horario.duracaoAtendimentoMinutos)}
                   </dd>
                 </div>
                 <div className="flex justify-between gap-4">
