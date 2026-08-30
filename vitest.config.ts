@@ -1,8 +1,7 @@
 import { fileURLToPath } from "node:url";
+import type { UserConfig } from "vite";
 
-import { defineConfig } from "vitest/config";
-
-export default defineConfig({
+export default {
   resolve: {
     alias: {
       "@": fileURLToPath(new URL("./src", import.meta.url)),
@@ -14,4 +13,4 @@ export default defineConfig({
   test: {
     include: ["testes/unitarios/**/*.test.ts"],
   },
-});
+} as UserConfig & { test: Record<string, unknown> };
