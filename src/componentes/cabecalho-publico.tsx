@@ -42,7 +42,7 @@ export function CabecalhoPublico() {
           <BotaoTema />
           <Show when="signed-out">
             <Button asChild variant="ghost"><Link href="/entrar">Entrar</Link></Button>
-            <Button asChild><Link href="/cadastro">Criar perfil</Link></Button>
+            <Button asChild><Link href="/cadastro">Criar meu perfil grátis</Link></Button>
           </Show>
           <Show when="signed-in">
             <Button asChild><Link href="/painel">Abrir painel</Link></Button>
@@ -78,7 +78,7 @@ export function CabecalhoPublico() {
                 ))}
                 <Show when="signed-out">
                   <SheetClose asChild><Button asChild variant="ghost" className="justify-start"><Link href="/entrar">Entrar</Link></Button></SheetClose>
-                  <SheetClose asChild><Button asChild className="mt-2"><Link href="/cadastro">Criar perfil</Link></Button></SheetClose>
+                  <SheetClose asChild><Button asChild className="mt-2"><Link href="/cadastro">Criar meu perfil grátis</Link></Button></SheetClose>
                 </Show>
                 <Show when="signed-in">
                   <SheetClose asChild><Button asChild className="mt-2"><Link href="/painel">Abrir painel</Link></Button></SheetClose>

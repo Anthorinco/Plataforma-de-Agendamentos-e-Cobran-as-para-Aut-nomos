@@ -1,18 +1,47 @@
 import { expect, test } from "@playwright/test";
 
-test("apresenta a proposta do produto e as rotas principais", async ({ page }) => {
+test("conta a jornada do autônomo com telas reais do produto", async ({ page }) => {
   await page.goto("/");
   await expect(
-    page.getByRole("heading", { name: /Menos tempo organizando a agenda/ }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("img", {
-      name: /Demonstração do aplicativo agendaJá no smartphone/i,
+    page.getByRole("heading", {
+      name: /Não perca seu dia organizando horários/,
     }),
   ).toBeVisible();
   await expect(
-    page.getByRole("link", { name: "Explorar profissionais" }),
-  ).toHaveAttribute("href", "/profissionais");
+    page.getByRole("img", {
+      name: /Visão geral do painel da agendaJá/i,
+    }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("img", { name: /Agenda semanal da agendaJá/i }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("img", {
+      name: /Reserva aguardando conferência do pagamento Pix/i,
+    }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Criar meu perfil grátis" }).first(),
+  ).toHaveAttribute("href", "/cadastro");
+  await expect(
+    page.getByRole("link", { name: "Ver como funciona" }),
+  ).toHaveAttribute("href", "#jornada");
+
+  const imagensClaras = page.locator('img[src*="-claro.png"]');
+  await expect(imagensClaras).toHaveCount(3);
+  await imagensClaras.last().scrollIntoViewIfNeeded();
+  await expect
+    .poll(() =>
+      imagensClaras.evaluateAll((imagens) =>
+        imagens.every(
+          (imagem) =>
+            imagem instanceof HTMLImageElement &&
+            imagem.complete &&
+            imagem.naturalWidth > 0,
+        ),
+      ),
+    )
+    .toBe(true);
 });
 
 test("alterna entre os temas claro e escuro", async ({ page }) => {
