@@ -193,7 +193,8 @@ describe("estados iniciais dos módulos visuais", () => {
 
     expect(html).toContain('aria-label="agendaJá"');
     expect(html).toContain('translate="no"');
-    expect(html).toContain('alt=""');
+    expect(html).toContain('aria-hidden="true"');
+    expect(html).toContain("<svg");
     expect(html).not.toContain("AgendaJá");
   });
 

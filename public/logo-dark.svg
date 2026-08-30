@@ -1,0 +1,41 @@
+<svg width="100" height="100" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="agenda-cal-dark" x1="14" y1="16" x2="86" y2="90" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38bdf8" />
+      <stop offset="100%" stop-color="#2563eb" />
+    </linearGradient>
+    <linearGradient id="agenda-check-dark" x1="20" y1="75" x2="88" y2="15" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38bdf8" />
+      <stop offset="50%" stop-color="#22d3ee" />
+      <stop offset="100%" stop-color="#34d399" />
+    </linearGradient>
+    <filter id="agenda-glow-dark" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="3" result="blur" />
+      <feComposite in="SourceGraphic" in2="blur" operator="over" />
+    </filter>
+  </defs>
+
+  <!-- Alças superiores -->
+  <rect x="27" y="8" width="8" height="12" rx="4" fill="url(#agenda-cal-dark)" />
+  <rect x="65" y="8" width="8" height="12" rx="4" fill="url(#agenda-cal-dark)" />
+
+  <!-- Corpo do Calendário -->
+  <rect x="14" y="16" width="72" height="72" rx="18" fill="url(#agenda-cal-dark)" />
+
+  <!-- Grade de Dias -->
+  <rect x="23" y="32" width="14" height="12" rx="3.5" fill="white" fill-opacity="0.22" />
+  <rect x="43" y="32" width="14" height="12" rx="3.5" fill="white" fill-opacity="0.22" />
+  <rect x="63" y="32" width="14" height="12" rx="3.5" fill="white" fill-opacity="0.22" />
+
+  <rect x="23" y="49" width="14" height="12" rx="3.5" fill="white" fill-opacity="0.22" />
+  <rect x="43" y="49" width="14" height="12" rx="3.5" fill="white" fill-opacity="0.22" />
+  <rect x="63" y="49" width="14" height="12" rx="3.5" fill="white" fill-opacity="0.22" />
+
+  <rect x="23" y="66" width="14" height="12" rx="3.5" fill="white" fill-opacity="0.22" />
+  <rect x="43" y="66" width="14" height="12" rx="3.5" fill="white" fill-opacity="0.22" />
+  <rect x="63" y="66" width="14" height="12" rx="3.5" fill="white" fill-opacity="0.22" />
+
+  <!-- Checkmark / Flecha com Glow Neon -->
+  <path d="M18 53 L36 71 C37.5 72.5 40 72.5 41.5 71 L85 24" stroke="url(#agenda-check-dark)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" filter="url(#agenda-glow-dark)" />
+  <path d="M85 24 L69 22 M85 24 L83 40" stroke="url(#agenda-check-dark)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" filter="url(#agenda-glow-dark)" />
+</svg>

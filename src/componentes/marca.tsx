@@ -1,7 +1,7 @@
-import Image from "next/image";
 import Link from "next/link";
 
 import { combinarClasses } from "@/compartilhado/utils";
+import { LogoSimbolo } from "@/componentes/logo-simbolo";
 
 type MarcaProps = Readonly<{
   compacta?: boolean;
@@ -20,20 +20,7 @@ export function Marca({ compacta = false, className, tamanho = 32 }: MarcaProps)
         className,
       )}
     >
-      <div
-        className="relative shrink-0 overflow-hidden rounded-lg shadow-xs ring-1 ring-border/60"
-        style={{ width: tamanho, height: tamanho }}
-        aria-hidden="true"
-      >
-        <Image
-          src="/logo.png"
-          alt=""
-          width={tamanho}
-          height={tamanho}
-          className="size-full object-cover transition-transform duration-200 group-hover:scale-105"
-          priority
-        />
-      </div>
+      <LogoSimbolo tamanho={tamanho} />
       {compacta ? null : (
         <span className="text-lg font-extrabold tracking-tight text-foreground" aria-hidden="true">
           agenda<span className="text-primary">Já</span>
