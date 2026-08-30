@@ -135,13 +135,23 @@ export default function PaginaInicial() {
             <div className="relative lg:col-span-6">
               <div className="relative mx-auto max-w-lg overflow-hidden rounded-2xl border bg-card p-1.5 shadow-xl ring-1 ring-border/50 transition-shadow hover:shadow-2xl">
                 <div className="relative overflow-hidden rounded-xl bg-muted aspect-[16/10]">
+                  {/* Imagem do Modo Claro */}
                   <Image
-                    src="/hero-showcase.jpg"
-                    alt="Demonstração do aplicativo agendaJá no smartphone"
+                    src="/hero-showcase-light.jpg"
+                    alt="Demonstração do aplicativo no smartphone - Modo Claro"
                     fill
                     priority
                     sizes="(max-width: 1024px) 100vw, 50vw"
-                    className="object-cover"
+                    className="object-cover dark:hidden"
+                  />
+                  {/* Imagem do Modo Escuro */}
+                  <Image
+                    src="/hero-showcase-dark.jpg"
+                    alt="Demonstração do aplicativo no smartphone - Modo Escuro"
+                    fill
+                    priority
+                    sizes="(max-width: 1024px) 100vw, 50vw"
+                    className="hidden object-cover dark:block"
                   />
                 </div>
               </div>
