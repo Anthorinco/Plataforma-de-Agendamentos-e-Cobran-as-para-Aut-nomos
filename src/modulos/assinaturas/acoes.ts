@@ -23,7 +23,19 @@ import {
 import { assinaturaPermiteReservas } from "@/modulos/perfis/regras";
 
 function obterOrigemAplicacao(): URL {
-  const valor = process.env.NEXT_PUBLIC_APP_URL?.trim();
+  let valor = process.env.NEXT_PUBLIC_APP_URL?.trim();
+  if (
+    !valor ||
+    (process.env.NODE_ENV === "production" &&
+      (valor.startsWith("http://localhost") || valor.startsWith("http://127.0.0.1")))
+  ) {
+    if (process.env.VERCEL_PROJECT_PRODUCTION_URL) {
+      valor = `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`;
+    } else if (process.env.VERCEL_URL) {
+      valor = `https://${process.env.VERCEL_URL}`;
+    }
+  }
+
   if (!valor) {
     throw new ErroAplicacao(
       "INTEGRACAO_INDISPONIVEL",
