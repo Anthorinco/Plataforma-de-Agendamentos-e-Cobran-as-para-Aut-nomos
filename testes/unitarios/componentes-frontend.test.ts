@@ -168,7 +168,7 @@ describe("estados iniciais dos módulos visuais", () => {
       }),
     );
 
-    expect(html).toContain("R$\u00a039,90");
+    expect(html).toContain("R$\u00a029,99");
     expect(html).toContain("Plano mensal");
     expect(html).not.toContain("Trimestral");
     expect(html).not.toContain("Anual");

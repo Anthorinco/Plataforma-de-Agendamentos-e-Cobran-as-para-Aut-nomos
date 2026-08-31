@@ -9,10 +9,12 @@ import {
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { formatarDinheiro } from "@/compartilhado/formatacao";
 import { CabecalhoPublico } from "@/componentes/cabecalho-publico";
 import { MolduraProduto } from "@/componentes/landing/moldura-produto";
 import { Marca } from "@/componentes/marca";
 import { Button } from "@/componentes/ui/button";
+import { PLANO_MENSAL } from "@/modulos/assinaturas/plano";
 
 export const metadata: Metadata = {
   title: "agendaJá - Agendamentos e cobranças para autônomos",
@@ -141,6 +143,60 @@ export default function PaginaInicial() {
                 sizes="(max-width: 1023px) 100vw, 58vw"
                 className="w-full lg:col-span-7 lg:col-start-1 lg:row-start-1"
               />
+            </div>
+          </div>
+        </section>
+
+        <section className="border-b bg-muted/20 py-16 sm:py-20 lg:py-24">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div className="max-w-2xl">
+              <h2 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
+                O produto acompanha o seu crescimento.
+              </h2>
+              <p className="mt-4 text-base leading-relaxed text-muted-foreground sm:text-lg">
+                Configure o que oferece e acompanhe seu plano sem sair do painel.
+              </p>
+            </div>
+
+            <div className="mt-12 grid gap-12 lg:grid-cols-12 lg:gap-10">
+              <article className="lg:col-span-7">
+                <MolduraProduto
+                  alt="Serviços cadastrados na agendaJá com preços e formas de cobrança"
+                  imagemClara="/prints/servicos-claro.png"
+                  imagemEscura="/prints/servicos-escuro.png"
+                  sizes="(max-width: 1023px) 100vw, 58vw"
+                  className="w-full"
+                />
+                <div className="mt-6 max-w-xl">
+                  <h3 className="font-display text-2xl font-bold tracking-tight">
+                    Seus serviços ficam prontos para vender.
+                  </h3>
+                  <p className="mt-3 leading-relaxed text-muted-foreground">
+                    Defina valor, duração, local e regra de cobrança para cada atendimento.
+                  </p>
+                </div>
+              </article>
+
+              <article className="lg:col-span-5 lg:pt-16">
+                <MolduraProduto
+                  alt="Plano mensal da agendaJá com recursos incluídos"
+                  imagemClara="/prints/plano-claro.png"
+                  imagemEscura="/prints/plano-escuro.png"
+                  sizes="(max-width: 1023px) 100vw, 42vw"
+                  className="w-full"
+                />
+                <div className="mt-6 max-w-lg">
+                  <h3 className="font-display text-2xl font-bold tracking-tight">
+                    Um plano simples para continuar atendendo.
+                  </h3>
+                  <p className="mt-3 leading-relaxed text-muted-foreground">
+                    <strong className="font-semibold text-foreground">
+                      {formatarDinheiro(PLANO_MENSAL.precoCentavos)} por mês
+                    </strong>
+                    , com todos os recursos do sistema e sem taxa oculta.
+                  </p>
+                </div>
+              </article>
             </div>
           </div>
         </section>

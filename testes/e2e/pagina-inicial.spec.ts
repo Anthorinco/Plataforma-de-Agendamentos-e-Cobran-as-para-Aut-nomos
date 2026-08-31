@@ -21,6 +21,17 @@ test("conta a jornada do autônomo com telas reais do produto", async ({ page })
     }),
   ).toBeVisible();
   await expect(
+    page.getByRole("img", {
+      name: /Serviços cadastrados na agendaJá/i,
+    }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("img", {
+      name: /Plano mensal da agendaJá/i,
+    }),
+  ).toBeVisible();
+  await expect(page.getByText("R$ 29,99 por mês")).toBeVisible();
+  await expect(
     page.getByRole("link", { name: "Criar meu perfil grátis" }).first(),
   ).toHaveAttribute("href", "/cadastro");
   await expect(
@@ -28,7 +39,7 @@ test("conta a jornada do autônomo com telas reais do produto", async ({ page })
   ).toHaveAttribute("href", "#jornada");
 
   const imagensClaras = page.locator('img[src*="-claro.png"]');
-  await expect(imagensClaras).toHaveCount(3);
+  await expect(imagensClaras).toHaveCount(5);
   await imagensClaras.last().scrollIntoViewIfNeeded();
   await expect
     .poll(() =>

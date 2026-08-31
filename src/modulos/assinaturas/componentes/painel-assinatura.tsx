@@ -32,6 +32,7 @@ import type {
   AssinaturaDTO,
   EstadoAssinatura,
 } from "@/modulos/assinaturas/contratos";
+import { PLANO_MENSAL } from "@/modulos/assinaturas/plano";
 
 const estados: Readonly<
   Record<
@@ -78,12 +79,6 @@ const estados: Readonly<
     Icone: XCircleIcon,
   },
 };
-
-const planoMensal = {
-  nome: "Mensal",
-  precoCentavos: 3_990,
-  descricaoPreco: "por mês",
-} as const;
 
 const beneficiosInclusos = [
   "Página de agendamentos online 24/7 com link exclusivo na bio",
@@ -197,16 +192,16 @@ export function PainelAssinatura({
             <div className="flex min-h-32 max-w-sm flex-col justify-between rounded-xl border border-primary bg-primary/5 p-4 shadow-sm">
               <div className="flex items-center justify-between gap-3">
                 <span className="text-sm font-semibold text-foreground">
-                  {planoMensal.nome}
+                  {PLANO_MENSAL.nome}
                 </span>
                 <Badge variant="secondary">Plano disponível</Badge>
               </div>
               <div>
                 <p className="mt-3 font-display text-2xl font-bold text-foreground">
-                  {formatarDinheiro(planoMensal.precoCentavos)}
+                  {formatarDinheiro(PLANO_MENSAL.precoCentavos)}
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  {planoMensal.descricaoPreco}
+                  {PLANO_MENSAL.descricaoPreco}
                 </p>
               </div>
             </div>
@@ -214,7 +209,7 @@ export function PainelAssinatura({
             {/* LISTA DE BENEFÍCIOS */}
             <div className="rounded-xl border bg-muted/20 p-4">
               <p className="font-semibold text-xs uppercase tracking-wider text-muted-foreground mb-3">
-                Incluído no plano {planoMensal.nome}:
+                Incluído no plano {PLANO_MENSAL.nome}:
               </p>
               <ul className="grid gap-2 text-xs sm:grid-cols-2">
                 {beneficiosInclusos.map((beneficio) => (
@@ -244,7 +239,7 @@ export function PainelAssinatura({
                 )}
                 {assinatura.estado === "ATIVA"
                   ? "Abrir checkout mensal"
-                  : `Assinar plano ${planoMensal.nome} (${formatarDinheiro(planoMensal.precoCentavos)})`}
+                  : `Assinar plano ${PLANO_MENSAL.nome} (${formatarDinheiro(PLANO_MENSAL.precoCentavos)})`}
               </Button>
 
               <Button
