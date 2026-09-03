@@ -1,0 +1,139 @@
+import { ShieldCheckIcon } from "lucide-react";
+import Link from "next/link";
+
+import { Marca } from "@/componentes/marca";
+
+export function RodapePublico() {
+  const anoAtual = new Date().getFullYear();
+
+  return (
+    <footer className="border-t bg-card text-card-foreground">
+      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
+        <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-5">
+          {/* Coluna da Marca */}
+          <div className="space-y-4 lg:col-span-2">
+            <Marca />
+            <p className="max-w-sm text-sm leading-relaxed text-muted-foreground">
+              A plataforma definitiva de agendamentos, organização de horários e gestão de atendimentos pensada para profissionais autônomos.
+            </p>
+            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+              <ShieldCheckIcon className="size-4 text-primary" aria-hidden="true" />
+              <span>Pagamentos seguros e criptografados via Stripe</span>
+            </div>
+          </div>
+
+          {/* Coluna Produto */}
+          <div>
+            <h3 className="text-sm font-semibold tracking-wider text-foreground uppercase">
+              Produto
+            </h3>
+            <ul className="mt-4 space-y-2.5 text-sm">
+              <li>
+                <Link
+                  href="/#jornada"
+                  className="text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  Como Funciona
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/#precos"
+                  className="text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  Planos e Preços
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/profissionais"
+                  className="text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  Profissionais
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/cadastro"
+                  className="text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  Criar Conta
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          {/* Coluna Legal / Stripe Compliance */}
+          <div>
+            <h3 className="text-sm font-semibold tracking-wider text-foreground uppercase">
+              Legal e Políticas
+            </h3>
+            <ul className="mt-4 space-y-2.5 text-sm">
+              <li>
+                <Link
+                  href="/termos"
+                  className="text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  Termos de Uso
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/privacidade"
+                  className="text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  Política de Privacidade
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/reembolso"
+                  className="text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  Cancelamento e Reembolso
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          {/* Coluna Atendimento */}
+          <div>
+            <h3 className="text-sm font-semibold tracking-wider text-foreground uppercase">
+              Atendimento
+            </h3>
+            <ul className="mt-4 space-y-2.5 text-sm">
+              <li>
+                <Link
+                  href="/contato"
+                  className="text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  Fale Conosco
+                </Link>
+              </li>
+              <li>
+                <a
+                  href="mailto:anthonicarvalho30@gmail.com"
+                  className="text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  anthonicarvalho30@gmail.com
+                </a>
+              </li>
+              <li className="text-xs text-muted-foreground">
+                Atendimento: Seg à Sex, 09h às 18h (BRT)
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <div className="mt-12 border-t pt-8 flex flex-col items-center justify-between gap-4 sm:flex-row text-xs text-muted-foreground">
+          <p>
+            © {anoAtual} <span translate="no">agendaJá</span>. Todos os direitos reservados.
+          </p>
+          <p className="text-center sm:text-right">
+            SaaS de agendamentos e controle operacional para autônomos.
+          </p>
+        </div>
+      </div>
+    </footer>
+  );
+}

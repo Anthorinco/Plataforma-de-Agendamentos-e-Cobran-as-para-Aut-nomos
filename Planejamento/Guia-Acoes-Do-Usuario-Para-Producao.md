@@ -28,7 +28,7 @@ O banco Neon já recebeu todas as 7 migrações, as extensões (`btree_gist`), t
 - [ ] **Habilitar Backups Automáticos:** Na aba **Backups / Point-in-Time Restore**, confirme que a retenção de dados e histórico de snapshots está ativada.
 - [ ] **Copiar as variáveis de conexão:**
   - `DATABASE_URL`: URL com pooler ativado (porta `5432` com sufixo `-pooler`).
-  - `DIRECT_URL`: URL de conexão direta ao banco (sem pooler, necessária para o Prisma rodar migrações DDL com segurança).
+  - `DIRECT_URL`: URL de conexão direta ao banco (sem pooler, necessária para o Prisma rodar migrações DDL com segurança). CHECKED
 
 ---
 
@@ -47,7 +47,7 @@ O Clerk gerencia login, cadastro e sessões dos profissionais.
 - [ ] **Copiar as chaves:**
   - `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`: Chave pública que começa com `pk_live_...` (ou `pk_test_...` para testes).
   - `CLERK_SECRET_KEY`: Chave privada secreta que começa com `sk_live_...` (ou `sk_test_...`).
-- [ ] *(Opcional / Recomendado)* **Domínio Customizado no Clerk:** Na seção **Domains**, você pode configurar um CNAME no seu DNS (ex.: `auth.seudominio.com.br`) para evitar cookies de terceiros em navegadores com restrições rígidas (Safari).
+- [ ] *(Opcional / Recomendado)* **Domínio Customizado no Clerk:** Na seção **Domains**, você pode configurar um CNAME no seu DNS (ex.: `auth.seudominio.com.br`) para evitar cookies de terceiros em navegadores com restrições rígidas (Safari). CHECKED mas o login com google ainda nao aplicado devido a complicacoes com o google cloud console
 
 ---
 
@@ -108,9 +108,9 @@ A Evolution API conecta o WhatsApp do profissional para envio de confirmações 
 
 ### Ações necessárias na VPS:
 - [ ] **Instalação do Docker na VPS:**
-  - Instale o Docker e o Docker Compose na sua VPS Linux (ex.: Hetzner, DigitalOcean, AWS).
+  - Instale o Docker e o Docker Compose na sua VPS Linux (ex.: Hetzner, DigitalOcean, AWS). ACHO QUE JÁ INSTALEI VERIFIQUE
 - [ ] **Fixar Versão da Imagem:**
-  - No `docker-compose.yml` da Evolution na VPS, fixe a versão estável oficial (ex.: `atendai/evolution-api:v2.1.2`).
+  - No `docker-compose.yml` da Evolution na VPS, fixe a versão estável oficial (ex.: `atendai/evolution-api:v2.1.2`). VOCE JÁ TEM O ACESSO AO MEU VPS VERIFIQUE E CORRIJA O QUE PRECISAR
 - [ ] **Segurança de Rede da VPS:**
   - Mantenha a porta da Evolution amarrada a `127.0.0.1:8080` (não deixe a porta aberta publicamente para a internet).
   - Use **Cloudflare Tunnel** (Named Tunnel) para expor a URL da Evolution com HTTPS seguro (ex.: `https://whatsapp-api.seudominio.com.br`).
@@ -185,7 +185,7 @@ A Vercel é a plataforma recomendada para rodar a aplicação Next.js com funç�
 - [ ] **Configurar o Cron de Lembretes Automáticos:**
   - O arquivo `vercel.json` na raiz já contém a regra do cron diário para `/api/cron/lembretes`.
   - Confirme na aba **Settings** -> **Cron Jobs** da Vercel que o job está agendado e ativo.
-
+CHECKED CRON JÁ ENABLED E PROJETO JÁ HOSPEDADO NA VERCEL
 ---
 
 ## 7. Proteção de Entradas com Cloudflare Turnstile

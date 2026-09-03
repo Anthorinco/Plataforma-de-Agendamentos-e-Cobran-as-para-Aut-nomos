@@ -1,0 +1,142 @@
+import { CheckCircle2Icon, RotateCcwIcon, ShieldCheckIcon } from "lucide-react";
+import type { Metadata } from "next";
+import Link from "next/link";
+
+import { CabecalhoPublico } from "@/componentes/cabecalho-publico";
+import { RodapePublico } from "@/componentes/rodape-publico";
+import { Button } from "@/componentes/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/componentes/ui/card";
+
+export const metadata: Metadata = {
+  title: "Política de Cancelamento e Reembolso - agendaJá",
+  description:
+    "Conheça as regras de cancelamento sem fidelidade e a política de reembolso com garantia de 7 dias da agendaJá.",
+};
+
+export default function PaginaReembolso() {
+  return (
+    <div className="min-h-[100dvh] bg-background text-foreground flex flex-col justify-between">
+      <CabecalhoPublico />
+
+      <main id="conteudo-principal" className="flex-1 py-12 sm:py-16 lg:py-20">
+        <article className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
+          <header className="border-b pb-8">
+            <div className="flex items-center gap-2 text-sm font-semibold text-primary">
+              <RotateCcwIcon className="size-5" aria-hidden="true" />
+              <span>Transparência Financeira</span>
+            </div>
+            <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight sm:text-4xl lg:text-5xl">
+              Política de Cancelamento e Reembolso
+            </h1>
+            <p className="mt-4 text-sm text-muted-foreground">
+              Válido para todas as assinaturas do software agendaJá • Atualizado em 02 de setembro de 2026
+            </p>
+          </header>
+
+          <div className="mt-8 grid gap-6 sm:grid-cols-2">
+            <Card className="border-primary/20 bg-primary/5">
+              <CardHeader className="pb-3">
+                <CardTitle className="flex items-center gap-2 text-lg font-bold text-foreground">
+                  <ShieldCheckIcon className="size-5 text-primary" aria-hidden="true" />
+                  Garantia de 7 Dias
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="text-sm leading-relaxed text-muted-foreground">
+                Direito de arrependimento integral nos primeiros 7 dias da assinatura inicial (Artigo 49 do CDC), sem burocracia ou justificativa.
+              </CardContent>
+            </Card>
+
+            <Card className="border-border">
+              <CardHeader className="pb-3">
+                <CardTitle className="flex items-center gap-2 text-lg font-bold text-foreground">
+                  <CheckCircle2Icon className="size-5 text-emerald-500" aria-hidden="true" />
+                  Sem Fidelidade ou Multas
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="text-sm leading-relaxed text-muted-foreground">
+                Cancele sua assinatura a qualquer momento com apenas 1 clique diretamente no painel de controle do usuário.
+              </CardContent>
+            </Card>
+          </div>
+
+          <div className="mt-10 space-y-8 text-base leading-relaxed text-muted-foreground">
+            <section className="space-y-3">
+              <h2 className="font-display text-xl font-bold text-foreground">
+                1. Direito de Arrependimento e Reembolso (7 Dias)
+              </h2>
+              <p>
+                Em total conformidade com o Artigo 49 do Código de Defesa do Consumidor (CDC), você tem até <strong className="text-foreground">7 (sete) dias corridos</strong> a partir da data da contratação inicial da sua assinatura para solicitar o cancelamento e estorno de 100% do valor pago.
+              </p>
+              <p>
+                Para exercer esse direito, basta enviar um e-mail para <a href="mailto:anthonicarvalho30@gmail.com" className="text-primary font-medium hover:underline">anthonicarvalho30@gmail.com</a> com o assunto <em className="text-foreground">&quot;Solicitação de Reembolso - 7 Dias&quot;</em> e o e-mail cadastrado na conta. O reembolso será processado diretamente no cartão de crédito utilizado no checkout do Stripe em até 2 (dois) dias úteis.
+              </p>
+            </section>
+
+            <section className="space-y-3">
+              <h2 className="font-display text-xl font-bold text-foreground">
+                2. Cancelamento da Assinatura Mensal
+              </h2>
+              <p>
+                A assinatura do <strong className="text-foreground">agendaJá Pro</strong> não possui período de carência, fidelidade ou multas rescisórias. Você pode interromper a renovação automática da sua assinatura a qualquer instante:
+              </p>
+              <ol className="list-decimal pl-5 space-y-2">
+                <li>Acesse o seu <strong className="text-foreground">Painel</strong> na plataforma.</li>
+                <li>Navegue até a seção <strong className="text-foreground">Assinatura</strong> no menu lateral.</li>
+                <li>Clique em <strong className="text-foreground">Gerenciar no Stripe</strong> ou <strong className="text-foreground">Cancelar Assinatura</strong>.</li>
+                <li>Confirme a solicitação no portal oficial e seguro do Stripe.</li>
+              </ol>
+            </section>
+
+            <section className="space-y-3">
+              <h2 className="font-display text-xl font-bold text-foreground">
+                3. Acesso após o Cancelamento
+              </h2>
+              <p>
+                Ao cancelar uma assinatura ativa, <strong className="text-foreground">você continuará com acesso total e irrestrito</strong> a todos os recursos do plano até o término do ciclo de 30 dias que já foi pago. Nenhuma nova cobrança será realizada após a data de expiração do ciclo vigente.
+              </p>
+            </section>
+
+            <section className="space-y-3">
+              <h2 className="font-display text-xl font-bold text-foreground">
+                4. Como Funciona o Estorno Financeiro
+              </h2>
+              <p>
+                Quando um reembolso é aprovado:
+              </p>
+              <ul className="list-disc pl-5 space-y-1.5">
+                <li>O comando de estorno é emitido imediatamente através da API do <strong className="text-foreground">Stripe</strong>.</li>
+                <li>O prazo para que o crédito apareça na sua fatura varia de acordo com a administradora do seu cartão de crédito e costuma levar entre 5 e 10 dias úteis.</li>
+                <li>Você receberá uma confirmação de cancelamento e o recibo de estorno emitido pelo Stripe por e-mail.</li>
+              </ul>
+            </section>
+
+            <section className="space-y-3">
+              <h2 className="font-display text-xl font-bold text-foreground">
+                5. Resolução Direta e Contato
+              </h2>
+              <p>
+                Prezamos pela transparência e por um relacionamento de confiança com todos os profissionais autônomos. Caso ocorra qualquer cobrança indevida, falha operacional ou dúvida, entre em contato diretamente conosco antes de abrir qualquer contestação bancária:
+              </p>
+              <div className="rounded-lg border bg-card p-4">
+                <p className="font-medium text-foreground">Central de Atendimento ao Assinante:</p>
+                <p className="mt-1">
+                  E-mail: <a href="mailto:anthonicarvalho30@gmail.com" className="text-primary hover:underline">anthonicarvalho30@gmail.com</a>
+                </p>
+                <p className="text-sm">Horário de Suporte: Segunda a Sexta-feira, das 09h às 18h (Horário de Brasília).</p>
+                <p className="text-sm">Prazo de Resposta: Até 24 horas úteis.</p>
+              </div>
+            </section>
+          </div>
+
+          <div className="mt-12 flex justify-center border-t pt-8">
+            <Button asChild size="lg" className="font-semibold">
+              <Link href="/cadastro">Começar com Garantia de 7 Dias</Link>
+            </Button>
+          </div>
+        </article>
+      </main>
+
+      <RodapePublico />
+    </div>
+  );
+}

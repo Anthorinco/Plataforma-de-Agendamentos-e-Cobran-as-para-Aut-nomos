@@ -1,0 +1,127 @@
+import type { Metadata } from "next";
+
+import { CabecalhoPublico } from "@/componentes/cabecalho-publico";
+import { RodapePublico } from "@/componentes/rodape-publico";
+
+export const metadata: Metadata = {
+  title: "Termos de Uso - agendaJá",
+  description:
+    "Termos e condições gerais de contratação e uso do software de agendamento agendaJá.",
+};
+
+export default function PaginaTermosDeUso() {
+  return (
+    <div className="min-h-[100dvh] bg-background text-foreground flex flex-col justify-between">
+      <CabecalhoPublico />
+
+      <main id="conteudo-principal" className="flex-1 py-12 sm:py-16 lg:py-20">
+        <article className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
+          <header className="border-b pb-8">
+            <h1 className="font-display text-3xl font-extrabold tracking-tight sm:text-4xl lg:text-5xl">
+              Termos de Uso
+            </h1>
+            <p className="mt-4 text-sm text-muted-foreground">
+              Última atualização: 02 de setembro de 2026
+            </p>
+          </header>
+
+          <div className="mt-8 space-y-8 text-base leading-relaxed text-muted-foreground">
+            <section className="space-y-3">
+              <h2 className="font-display text-xl font-bold text-foreground">
+                1. Identificação e Aceitação dos Termos
+              </h2>
+              <p>
+                Bem-vindo ao <strong className="text-foreground">agendaJá</strong>. Ao acessar nossa plataforma ou assinar nossos serviços de software como serviço (SaaS), você declara ter lido, compreendido e concordado expressamente com todos os termos e condições aqui estabelecidos.
+              </p>
+              <p>
+                Se você não concordar com qualquer disposição destes Termos de Uso, solicitamos que não utilize nossos serviços.
+              </p>
+            </section>
+
+            <section className="space-y-3">
+              <h2 className="font-display text-xl font-bold text-foreground">
+                2. Descrição e Objeto do Serviço (SaaS)
+              </h2>
+              <p>
+                O <strong className="text-foreground">agendaJá</strong> é uma plataforma digital que disponibiliza ferramentas online para organização de agenda, exibição de catálogo de serviços, marcação de horários e acompanhamento de reservas para profissionais autônomos e pequenos negócios.
+              </p>
+              <p>
+                A plataforma opera exclusivamente como provedora de tecnologia e software (SaaS). O <strong className="text-foreground">agendaJá</strong> não presta os serviços finais agendados pelos clientes, nem atua como intermediário financeiro nas cobranças diretas entre o profissional e seus respectivos clientes.
+              </p>
+            </section>
+
+            <section className="space-y-3">
+              <h2 className="font-display text-xl font-bold text-foreground">
+                3. Cadastro, Conta e Segurança
+              </h2>
+              <p>
+                Para usufruir dos recursos do sistema, o profissional deve se cadastrar fornecendo informações verídicas, completas e atualizadas. A segurança da senha e o acesso à conta são de responsabilidade exclusiva do usuário.
+              </p>
+              <p>
+                É vedado o compartilhamento de credenciais com terceiros ou a utilização da plataforma para finalidades ilícitas, fraudulentas ou em desacordo com a legislação brasileira vigente.
+              </p>
+            </section>
+
+            <section className="space-y-3">
+              <h2 className="font-display text-xl font-bold text-foreground">
+                4. Planos, Assinaturas e Pagamento
+              </h2>
+              <p>
+                O acesso aos recursos profissionais da plataforma é disponibilizado mediante o pagamento de uma assinatura recorrente no valor estabelecido na seção de preços (Plano Mensal).
+              </p>
+              <ul className="list-disc pl-5 space-y-1.5">
+                <li>
+                  <strong className="text-foreground">Processamento de Pagamento:</strong> Todas as transações de assinatura são processadas com criptografia de ponta a ponta pela plataforma <strong className="text-foreground">Stripe</strong>.
+                </li>
+                <li>
+                  <strong className="text-foreground">Cobrança Recorrente:</strong> A assinatura é renovada automaticamente a cada período de 30 (trinta) dias no cartão de crédito cadastrado, até que seja solicitada a sua rescisão pelo usuário.
+                </li>
+                <li>
+                  <strong className="text-foreground">Transparência:</strong> Não há cobrança de taxas ocultas ou comissões sobre os atendimentos que você realizar com seus clientes.
+                </li>
+              </ul>
+            </section>
+
+            <section className="space-y-3">
+              <h2 className="font-display text-xl font-bold text-foreground">
+                5. Cancelamento e Direito de Arrependimento
+              </h2>
+              <p>
+                O usuário tem a liberdade de cancelar sua assinatura a qualquer momento, sem necessidade de aviso prévio ou incidência de multas contratuais, diretamente pelo painel de controle do usuário através do Portal do Cliente Stripe.
+              </p>
+              <p>
+                Nos termos do Artigo 49 do Código de Defesa do Consumidor, na primeira contratação do serviço, o usuário pode exercer o direito de arrependimento em até 7 (sete) dias corridos, solicitando o reembolso integral dos valores pagos. Para maiores detalhes, consulte nossa <strong className="text-foreground">Política de Cancelamento e Reembolso</strong>.
+              </p>
+            </section>
+
+            <section className="space-y-3">
+              <h2 className="font-display text-xl font-bold text-foreground">
+                6. Responsabilidades e Limitações
+              </h2>
+              <p>
+                O profissional autônomo é o único responsável pelos preços praticados, cumprimento dos horários agendados, qualidade dos serviços prestados e verificação de recebimentos em suas contas particulares.
+              </p>
+              <p>
+                O <strong className="text-foreground">agendaJá</strong> emprega as melhores práticas de disponibilidade e segurança cibernética, mas não se responsabiliza por falhas de conectividade de operadoras de telecomunicação ou indisponibilidades temporárias decorrentes de manutenção preventiva programada.
+              </p>
+            </section>
+
+            <section className="space-y-3">
+              <h2 className="font-display text-xl font-bold text-foreground">
+                7. Contato e Foro
+              </h2>
+              <p>
+                Para dúvidas, esclarecimentos ou notificações referentes a estes Termos de Uso, entre em contato pelo e-mail <a href="mailto:anthonicarvalho30@gmail.com" className="text-primary hover:underline">anthonicarvalho30@gmail.com</a>.
+              </p>
+              <p>
+                Fica eleito o Foro da Comarca de residência do usuário ou da sede da operadora da plataforma para dirimir quaisquer controvérsias oriundas destes Termos, aplicando-se a legislação da República Federativa do Brasil.
+              </p>
+            </section>
+          </div>
+        </article>
+      </main>
+
+      <RodapePublico />
+    </div>
+  );
+}

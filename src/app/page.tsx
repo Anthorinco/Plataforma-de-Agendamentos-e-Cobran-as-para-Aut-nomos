@@ -12,7 +12,7 @@ import Link from "next/link";
 import { formatarDinheiro } from "@/compartilhado/formatacao";
 import { CabecalhoPublico } from "@/componentes/cabecalho-publico";
 import { MolduraProduto } from "@/componentes/landing/moldura-produto";
-import { Marca } from "@/componentes/marca";
+import { RodapePublico } from "@/componentes/rodape-publico";
 import { Button } from "@/componentes/ui/button";
 import { PLANO_MENSAL } from "@/modulos/assinaturas/plano";
 
@@ -201,6 +201,108 @@ export default function PaginaInicial() {
           </div>
         </section>
 
+        <section id="precos" className="border-b bg-card/30 py-16 sm:py-20 lg:py-24">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div className="mx-auto max-w-2xl text-center">
+              <span className="inline-flex items-center rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
+                Plano Simples e Transparente
+              </span>
+              <h2 className="mt-3 font-display text-3xl font-bold tracking-tight sm:text-4xl">
+                Tudo o que seu negócio precisa por um valor fixo.
+              </h2>
+              <p className="mt-4 text-base leading-relaxed text-muted-foreground sm:text-lg">
+                Sem comissões sobre seus atendimentos. Sem surpresas no fim do mês.
+              </p>
+            </div>
+
+            <div className="mx-auto mt-12 max-w-lg rounded-2xl border bg-card p-8 shadow-sm sm:p-10">
+              <div className="flex items-center justify-between gap-4">
+                <div>
+                  <h3 className="font-display text-2xl font-bold text-foreground">
+                    AgendaJá Pro
+                  </h3>
+                  <p className="text-sm text-muted-foreground">Acesso ilimitado a todas as ferramentas</p>
+                </div>
+                <span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">
+                  Sem Fidelidade
+                </span>
+              </div>
+
+              <div className="mt-6 flex items-baseline gap-1">
+                <span className="font-display text-4xl font-extrabold tracking-tight text-foreground sm:text-5xl">
+                  {formatarDinheiro(PLANO_MENSAL.precoCentavos)}
+                </span>
+                <span className="text-sm font-medium text-muted-foreground">
+                  /{PLANO_MENSAL.descricaoPreco}
+                </span>
+              </div>
+              <p className="mt-2 text-xs text-muted-foreground">
+                Cobrança recorrente mensal em Reais (BRL). Cancele quando quiser com 1 clique no painel.
+              </p>
+
+              <div className="mt-8 border-t pt-8">
+                <p className="text-xs font-semibold uppercase tracking-wider text-foreground">
+                  O que está incluso no seu plano:
+                </p>
+                <ul className="mt-4 space-y-3 text-sm text-muted-foreground">
+                  <li className="flex items-center gap-3">
+                    <CircleCheckBigIcon className="size-4 shrink-0 text-primary" aria-hidden="true" />
+                    <span>Página pública exclusiva para divulgação do seu link</span>
+                  </li>
+                  <li className="flex items-center gap-3">
+                    <CircleCheckBigIcon className="size-4 shrink-0 text-primary" aria-hidden="true" />
+                    <span>Agendamentos ilimitados realizados pelos seus clientes</span>
+                  </li>
+                  <li className="flex items-center gap-3">
+                    <CircleCheckBigIcon className="size-4 shrink-0 text-primary" aria-hidden="true" />
+                    <span>Catálogo de serviços com valores, duração e regras</span>
+                  </li>
+                  <li className="flex items-center gap-3">
+                    <CircleCheckBigIcon className="size-4 shrink-0 text-primary" aria-hidden="true" />
+                    <span>Pagamentos Pix direto na sua conta, sem taxas intermediárias</span>
+                  </li>
+                  <li className="flex items-center gap-3">
+                    <CircleCheckBigIcon className="size-4 shrink-0 text-primary" aria-hidden="true" />
+                    <span>Bloqueios inteligentes de horários e folgas na agenda</span>
+                  </li>
+                  <li className="flex items-center gap-3">
+                    <CircleCheckBigIcon className="size-4 shrink-0 text-primary" aria-hidden="true" />
+                    <span>Lembretes e notificações automáticas de atendimento</span>
+                  </li>
+                </ul>
+              </div>
+
+              <div className="mt-8 space-y-4">
+                <Button asChild size="lg" className="h-12 w-full text-base font-semibold shadow-sm">
+                  <Link href="/cadastro">
+                    Começar com 7 dias de garantia
+                    <ArrowRightIcon className="ml-1 size-4" aria-hidden="true" />
+                  </Link>
+                </Button>
+
+                <div className="rounded-lg bg-muted/40 p-3 text-center text-xs text-muted-foreground">
+                  <p className="font-medium text-foreground">
+                    🔒 Pagamento 100% seguro processado pela Stripe
+                  </p>
+                  <p className="mt-1">
+                    Garantia incondicional de 7 dias (Art. 49 CDC) com reembolso integral.
+                  </p>
+                </div>
+
+                <div className="flex justify-center gap-4 text-xs text-muted-foreground">
+                  <Link href="/termos" className="hover:underline">
+                    Termos de Uso
+                  </Link>
+                  <span>•</span>
+                  <Link href="/reembolso" className="hover:underline">
+                    Política de Cancelamento
+                  </Link>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
         <section className="border-b bg-card/40 py-16 sm:py-20 lg:py-24">
           <div className="mx-auto grid max-w-7xl gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:gap-16 lg:px-8">
             <div className="lg:col-span-5">
@@ -269,14 +371,7 @@ export default function PaginaInicial() {
         </section>
       </main>
 
-      <footer className="border-t bg-card py-8">
-        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-4 sm:flex-row sm:px-6 lg:px-8">
-          <Marca />
-          <p className="text-center text-xs text-muted-foreground sm:text-right">
-            © {new Date().getFullYear()} <span translate="no">agendaJá</span> - Plataforma de agendamentos e cobranças para autônomos.
-          </p>
-        </div>
-      </footer>
+      <RodapePublico />
     </div>
   );
 }

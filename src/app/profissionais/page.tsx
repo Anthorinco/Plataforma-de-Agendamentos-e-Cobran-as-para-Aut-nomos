@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { CabecalhoPublico } from "@/componentes/cabecalho-publico";
+import { RodapePublico } from "@/componentes/rodape-publico";
 import { buscarDiretorioAction } from "@/modulos/perfis/acoes";
 import { ehCategoriaPadrao } from "@/modulos/perfis/categorias";
 import {
@@ -50,25 +51,28 @@ export default async function PaginaProfissionais({
   });
 
   return (
-    <div className="min-h-[100dvh]">
-      <CabecalhoPublico />
-      <main
-        id="conteudo-principal"
-        className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8 lg:py-14"
-      >
-        <div className="mb-8 max-w-2xl">
-          <h1 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">
-            Encontre um profissional
-          </h1>
-          <p className="mt-3 text-base leading-7 text-muted-foreground">
-            Pesquise por nome, cidade ou profissão e agende seu horário com segurança.
-          </p>
-        </div>
-        <DiretorioProfissionais
-          resultadoInicial={resultado}
-          filtrosIniciais={filtrosIniciais}
-        />
-      </main>
+    <div className="min-h-[100dvh] flex flex-col justify-between">
+      <div>
+        <CabecalhoPublico />
+        <main
+          id="conteudo-principal"
+          className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8 lg:py-14"
+        >
+          <div className="mb-8 max-w-2xl">
+            <h1 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">
+              Encontre um profissional
+            </h1>
+            <p className="mt-3 text-base leading-7 text-muted-foreground">
+              Pesquise por nome, cidade ou profissão e agende seu horário com segurança.
+            </p>
+          </div>
+          <DiretorioProfissionais
+            resultadoInicial={resultado}
+            filtrosIniciais={filtrosIniciais}
+          />
+        </main>
+      </div>
+      <RodapePublico />
     </div>
   );
 }

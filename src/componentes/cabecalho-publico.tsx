@@ -17,7 +17,11 @@ import {
   SheetTrigger,
 } from "@/componentes/ui/sheet";
 
-const links = [{ href: "/profissionais", rotulo: "Profissionais" }] as const;
+const links = [
+  { href: "/#jornada", rotulo: "Como Funciona" },
+  { href: "/#precos", rotulo: "Planos e Preços" },
+  { href: "/profissionais", rotulo: "Profissionais" },
+] as const;
 
 const subsVazia = () => () => {};
 
