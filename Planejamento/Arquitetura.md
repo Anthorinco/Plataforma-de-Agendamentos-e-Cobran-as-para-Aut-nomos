@@ -595,6 +595,10 @@ export declare function registrarResultadoAtendimentoAction(
 export declare function listarMinhaAgendaAction(
   input: ListarAgendaInput,
 ): Promise<ResultadoAction<ResumoAgendaDTO>>;
+
+export declare function listarMinhasReservasPendentesAction(): Promise<
+  ResultadoAction<readonly ReservaDTO[]>
+>;
 ```
 
 Regras:
@@ -607,6 +611,7 @@ Regras:
 - Ao recusar uma solicitação de alteração, a reserva retorna ao estado anterior. Ao aprovar cancelamento, vai para `CANCELADA`; ao aprovar remarcação, volta para `CONFIRMADA` com o novo horário.
 - Conclusão e falta só podem ser registradas depois do horário de início da reserva.
 - Valores do painel são estimativas operacionais, não um extrato financeiro.
+- O alerta prioritário de `/painel` lista todas as reservas do profissional autenticado em `AGUARDANDO_CONFIRMACAO` cujo início ainda não passou, em ordem cronológica, sem limitar a consulta à semana ou à janela de novos agendamentos. Confirmar e recusar usam `decidirReservaAction`, que atualiza também `/painel`; a recusa continua exigindo motivo e o modo somente leitura mantém os botões bloqueados.
 
 ### 4.4 Módulo `assinaturas`
 

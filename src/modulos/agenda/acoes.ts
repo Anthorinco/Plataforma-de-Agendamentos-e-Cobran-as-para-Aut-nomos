@@ -281,6 +281,7 @@ export async function decidirReservaAction(
       dados,
       perfilProfissionalId: perfil.id,
     });
+    revalidatePath("/painel");
     revalidatePath("/painel/agenda");
     revalidatePath(`/reserva/${reserva.tokenPublico}`);
     return reserva;
@@ -342,6 +343,24 @@ export async function registrarResultadoAtendimentoAction(
       return reserva;
     },
   );
+}
+
+export async function listarMinhasReservasPendentesAction(): Promise<
+  ResultadoAction<readonly ReservaDTO[]>
+> {
+  return executarComValidacao(z.undefined(), undefined, async () => {
+    const perfil = await exigirPerfilProfissional(false);
+    const reservas = await obterPrisma().reserva.findMany({
+      where: {
+        perfilProfissionalId: perfil.id,
+        estado: "AGUARDANDO_CONFIRMACAO",
+        inicio: { gte: new Date() },
+      },
+      orderBy: [{ inicio: "asc" }, { id: "asc" }],
+      include: inclusaoReservaDTO,
+    });
+    return reservas.map((reserva) => paraReservaDTO(reserva, "PROFISSIONAL"));
+  });
 }
 
 export async function listarMinhaAgendaAction(

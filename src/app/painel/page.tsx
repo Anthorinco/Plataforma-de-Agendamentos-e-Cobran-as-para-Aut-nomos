@@ -20,8 +20,12 @@ import {
   CardHeader,
   CardTitle,
 } from "@/componentes/ui/card";
-import { listarMinhaAgendaAction } from "@/modulos/agenda/acoes";
+import {
+  listarMinhaAgendaAction,
+  listarMinhasReservasPendentesAction,
+} from "@/modulos/agenda/acoes";
 import { obterIntervaloSemanaNoFuso } from "@/modulos/agenda/calendario";
+import { ReservasPendentes } from "@/modulos/agenda/componentes/reservas-pendentes";
 import { auth } from "@clerk/nextjs/server";
 
 import { BadgeEstadoReserva } from "@/modulos/agenda/componentes/estado-reserva";
@@ -69,13 +73,14 @@ export default async function PaginaInicialPainel() {
     dadosPerfil.fusoHorario,
     new Date(),
   );
-  const [agenda, assinatura] = await Promise.all([
+  const [agenda, assinatura, pendentes] = await Promise.all([
     listarMinhaAgendaAction({
       inicio: intervaloSemana.inicio.toISOString(),
       fim: intervaloSemana.fim.toISOString(),
       estados: [],
     }),
     obterMinhaAssinaturaAction(),
+    listarMinhasReservasPendentesAction(),
   ]);
   const contexto = resolverContextoPainel({ perfil, assinatura });
   const proximas = agenda.sucesso ? agenda.dados.reservas.slice(0, 4) : [];
@@ -84,7 +89,7 @@ export default async function PaginaInicialPainel() {
     <>
       <CabecalhoPagina
         titulo={`Olá, ${dadosPerfil.nomePublico}`}
-        descricao="Veja o que precisa da sua atenção nos próximos 7 dias."
+        descricao="Resolva reservas pendentes e acompanhe os atendimentos da semana."
         acao={
           <Button asChild variant="outline">
             <Link href={`/p/${dadosPerfil.slug}`}>
@@ -114,6 +119,22 @@ export default async function PaginaInicialPainel() {
           </AlertDescription>
         </Alert>
       ) : null}
+
+      {pendentes.sucesso ? (
+        <ReservasPendentes
+          reservas={pendentes.dados}
+          fusoHorario={dadosPerfil.fusoHorario}
+          somenteLeitura={contexto.estado !== "PRONTO" || contexto.somenteLeitura}
+        />
+      ) : (
+        <Alert className="mb-6" variant="destructive">
+          <AlertTriangleIcon aria-hidden="true" />
+          <AlertTitle>Não foi possível carregar as reservas pendentes</AlertTitle>
+          <AlertDescription>
+            {pendentes.erro.mensagem} Recarregue a página para tentar novamente.
+          </AlertDescription>
+        </Alert>
+      )}
 
       {dadosPerfil.pendencias.length ? (
         <Alert className="mb-6">
