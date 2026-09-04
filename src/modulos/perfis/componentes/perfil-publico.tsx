@@ -1,7 +1,8 @@
-import { AtSignIcon, MapPinIcon, StarIcon } from "lucide-react";
+import { AtSignIcon, MapPinIcon, MessageCircleIcon, StarIcon } from "lucide-react";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/componentes/ui/avatar";
 import { Badge } from "@/componentes/ui/badge";
+import { Button } from "@/componentes/ui/button";
 import { DenunciarAvaliacao } from "@/modulos/avaliacoes/componentes/denunciar-avaliacao";
 import type { AvaliacaoDTO } from "@/modulos/avaliacoes/contratos";
 import { obterRotuloCategoriaProfissional } from "@/modulos/perfis/categorias";
@@ -57,6 +58,27 @@ export function ResumoPerfilPublico({ perfil, avaliacoes, turnstileSiteKey }: Re
         <p className="mt-6 whitespace-pre-line text-sm leading-6 text-muted-foreground">
           {perfil.biografia}
         </p>
+      ) : null}
+
+      {perfil.urlAtendimentoWhatsapp ? (
+        <div className="mt-6 rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-4 text-center dark:border-emerald-500/30 dark:bg-emerald-500/10">
+          <Button
+            asChild
+            className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-medium gap-2 shadow-sm"
+          >
+            <a
+              href={perfil.urlAtendimentoWhatsapp}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <MessageCircleIcon className="size-4" aria-hidden="true" />
+              Agendar pelo WhatsApp
+            </a>
+          </Button>
+          <p className="mt-2 text-xs text-muted-foreground">
+            Atendimento automático rápido pelo robô do WhatsApp
+          </p>
+        </div>
       ) : null}
 
       <section className="mt-8 border-t pt-6" aria-labelledby="titulo-avaliacoes">

@@ -69,7 +69,7 @@ function dadosDaSessao(valor: Prisma.JsonValue | null): DadosSessao {
 }
 
 function codigoRecebido(texto: string): string | null {
-  const resultado = /^AGENDAJA\s+([A-Za-z0-9_-]{8,64})$/i.exec(texto.trim());
+  const resultado = /\bAGENDAJA\s+([A-Za-z0-9_-]{8,64})\b/i.exec(texto.trim());
   return resultado?.[1] ?? null;
 }
 
@@ -80,9 +80,13 @@ function correlacaoDaMensagem(
   return `whatsapp:${integracao.id}:${mensagem.mensagemId}`;
 }
 
-function menu(nomePublico: string): string {
+function menu(nomePublico: string, nomeCliente?: string | null): string {
+  const saudacao = nomeCliente
+    ? `Olá, *${nomeCliente}*! Este é o atendimento de *${nomePublico}* pelo AgendaJá.`
+    : `Olá! Este é o atendimento de *${nomePublico}* pelo AgendaJá.`;
+
   return [
-    `Olá! Este é o atendimento de *${nomePublico}* pelo AgendaJá.`,
+    saudacao,
     "",
     "Digite:",
     "1 — agendar um horário",
@@ -429,7 +433,35 @@ export async function processarEventoWhatsApp(
   });
   const ativa = Boolean(sessao && sessao.expiraEm > agora);
   const ativacaoValida = codigoRecebido(mensagem.texto) === integracao.codigoAtivacaoPublico;
-  if (!ativa && !ativacaoValida) return { estado: "IGNORADO" };
+
+  let clienteComReserva: { id: string; clienteNome: string } | null = null;
+  if (!ativa && !ativacaoValida && prisma.reserva?.findFirst) {
+    clienteComReserva = await prisma.reserva.findFirst({
+      where: {
+        perfilProfissionalId: integracao.perfilProfissionalId,
+        clienteTelefoneWhatsapp: {
+          in: [
+            mensagem.numeroTelefone,
+            mensagem.numeroTelefone.startsWith("55")
+              ? mensagem.numeroTelefone.slice(2)
+              : `55${mensagem.numeroTelefone}`,
+          ],
+        },
+        fim: { gt: new Date() },
+        estado: {
+          in: [
+            "AGUARDANDO_PAGAMENTO",
+            "AGUARDANDO_CONFIRMACAO",
+            "CONFIRMADA",
+            "ALTERACAO_SOLICITADA",
+          ],
+        },
+      },
+      select: { id: true, clienteNome: true },
+    });
+  }
+
+  if (!ativa && !ativacaoValida && !clienteComReserva) return { estado: "IGNORADO" };
 
   const evento = await reivindicarEvento(integracao.id, mensagem.mensagemId);
   if (evento.tipo === "EM_PROCESSAMENTO") throw new ErroTemporarioWhatsApp();
@@ -473,7 +505,9 @@ export async function processarEventoWhatsApp(
         select: { nomePublico: true },
       });
       if (!perfil) throw new ErroTemporarioWhatsApp();
-      resposta = { texto: menu(perfil.nomePublico) };
+      resposta = {
+        texto: menu(perfil.nomePublico, clienteComReserva?.clienteNome),
+      };
     } else if (sessao) {
       resposta = await responderMenuOuAcao(integracao, sessao, mensagem);
     } else {

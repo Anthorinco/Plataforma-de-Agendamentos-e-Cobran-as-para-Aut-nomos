@@ -27,13 +27,31 @@ export async function obterAtalhoWhatsappAction(
         await registrarTentativaPublica("OBTER_ATALHO_WHATSAPP", 30, 15);
         const reserva = await prisma.reserva.findUnique({
           where: { tokenPublico: dados.tokenReserva },
-          include: { perfilProfissional: true },
+          include: {
+            perfilProfissional: {
+              include: { integracaoWhatsApp: true },
+            },
+          },
         });
         if (!reserva) {
           throw new ErroAplicacao("NAO_ENCONTRADO", "A reserva não foi encontrada.");
         }
-        telefone = reserva.perfilProfissional.telefoneWhatsapp;
-        mensagem = `Olá, ${reserva.perfilProfissional.nomePublico}. Quero falar sobre minha reserva de ${reserva.inicio.toLocaleString("pt-BR", { timeZone: reserva.perfilProfissional.fusoHorario })}.`;
+        const integracao = reserva.perfilProfissional.integracaoWhatsApp;
+        const botConectado =
+          integracao?.estado === "CONECTADA" &&
+          integracao.botAtivo &&
+          Boolean(integracao.numeroConectado);
+
+        telefone = botConectado
+          ? integracao.numeroConectado!
+          : reserva.perfilProfissional.telefoneWhatsapp;
+
+        const saudacao = `Olá, ${reserva.perfilProfissional.nomePublico}. Quero falar sobre minha reserva de ${reserva.inicio.toLocaleString("pt-BR", { timeZone: reserva.perfilProfissional.fusoHorario })}.`;
+
+        mensagem =
+          botConectado && integracao.codigoAtivacaoPublico
+            ? `AGENDAJA ${integracao.codigoAtivacaoPublico}\n${saudacao}`
+            : saudacao;
       } else {
         const perfil = await exigirPerfilProfissional(false);
         const reserva = await prisma.reserva.findFirst({

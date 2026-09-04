@@ -3,12 +3,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const dependencias = vi.hoisted(() => ({
   buscarSessao: vi.fn(),
   criarEvento: vi.fn(),
+  buscarReserva: vi.fn(),
 }));
 
 vi.mock("@/compartilhado/prisma", () => ({
   obterPrisma: () => ({
     sessaoWhatsApp: { findUnique: dependencias.buscarSessao },
     eventoWhatsAppRecebido: { create: dependencias.criarEvento },
+    reserva: { findFirst: dependencias.buscarReserva },
   }),
 }));
 
@@ -114,5 +116,76 @@ describe("filtro de conversas pessoais", () => {
     ).resolves.toEqual({ estado: "IGNORADO" });
     expect(dependencias.criarEvento).not.toHaveBeenCalled();
     expect(adapter.enviarTexto).not.toHaveBeenCalled();
+  });
+
+  it("permite ativação quando o código de ativação está no início ou no meio do texto", async () => {
+    dependencias.buscarSessao.mockResolvedValue(null);
+    dependencias.criarEvento.mockResolvedValue({ id: "evento-1" });
+    const adapter = {
+      prepararInstancia: vi.fn(),
+      obterEstado: vi.fn(),
+      desconectar: vi.fn(),
+      enviarTexto: vi.fn(),
+    };
+
+    // Mensagem como a gerada pelo atalho da reserva com o código
+    const resultado = await processarEventoWhatsApp(
+      {
+        id: "integracao-a",
+        perfilProfissionalId: "perfil-a",
+        nomeInstancia: "instancia-a",
+        codigoAtivacaoPublico: "codigo_correto",
+        estado: "CONECTADA",
+        botAtivo: true,
+      },
+      {
+        instancia: "instancia-a",
+        mensagemId: "mensagem-com-texto",
+        numeroTelefone: "5579999999999",
+        texto: "AGENDAJA codigo_correto\nOlá, quero falar sobre minha reserva.",
+      },
+      adapter,
+    ).catch(() => ({ estado: "PROCESSADO_OU_ERRO" }));
+
+    // Não deve ser ignorado!
+    expect(resultado).not.toEqual({ estado: "IGNORADO" });
+    expect(dependencias.criarEvento).toHaveBeenCalled();
+  });
+
+  it("permite ativação para cliente que já possui reserva ativa mesmo sem código", async () => {
+    dependencias.buscarSessao.mockResolvedValue(null);
+    dependencias.buscarReserva.mockResolvedValue({
+      id: "reserva-123",
+      clienteNome: "Yan",
+    });
+    dependencias.criarEvento.mockResolvedValue({ id: "evento-2" });
+    const adapter = {
+      prepararInstancia: vi.fn(),
+      obterEstado: vi.fn(),
+      desconectar: vi.fn(),
+      enviarTexto: vi.fn(),
+    };
+
+    const resultado = await processarEventoWhatsApp(
+      {
+        id: "integracao-a",
+        perfilProfissionalId: "perfil-a",
+        nomeInstancia: "instancia-a",
+        codigoAtivacaoPublico: "codigo_correto",
+        estado: "CONECTADA",
+        botAtivo: true,
+      },
+      {
+        instancia: "instancia-a",
+        mensagemId: "mensagem-yan",
+        numeroTelefone: "5579998750407",
+        texto: "Olá, Anthoni Dev. Quero falar sobre minha reserva.",
+      },
+      adapter,
+    ).catch(() => ({ estado: "PROCESSADO_OU_ERRO" }));
+
+    // Não deve ser ignorado!
+    expect(resultado).not.toEqual({ estado: "IGNORADO" });
+    expect(dependencias.criarEvento).toHaveBeenCalled();
   });
 });
