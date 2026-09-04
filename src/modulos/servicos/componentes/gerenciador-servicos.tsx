@@ -147,7 +147,7 @@ export function GerenciadorServicos({
           }
         />
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
           {servicos.map((servico) => (
             <Card key={servico.id} className="gap-4">
               <CardHeader>

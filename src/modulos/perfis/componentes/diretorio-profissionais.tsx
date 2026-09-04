@@ -350,7 +350,7 @@ export function DiretorioProfissionais({
               {resultado.dados.totalItens === 1 ? "profissional" : "profissionais"}
             </p>
 
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
               {resultado.dados.itens.map((perfil) => (
                 <CartaoProfissional key={perfil.slug} perfil={perfil} />
               ))}

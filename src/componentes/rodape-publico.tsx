@@ -8,7 +8,7 @@ export function RodapePublico() {
 
   return (
     <footer className="border-t bg-card text-card-foreground">
-      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
+      <div className="mx-auto max-w-7xl 2xl:max-w-[1536px] px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
         <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-5">
           {/* Coluna da Marca */}
           <div className="space-y-4 lg:col-span-2">

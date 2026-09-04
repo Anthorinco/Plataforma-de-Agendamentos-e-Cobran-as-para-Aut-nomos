@@ -56,7 +56,7 @@ export default function PaginaInicial() {
 
       <main id="conteudo-principal">
         <section className="relative overflow-hidden border-b">
-          <div className="mx-auto grid min-h-[calc(100dvh-4rem)] max-w-7xl items-center gap-12 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-12 lg:gap-10 lg:px-8 lg:py-16">
+          <div className="mx-auto grid min-h-[calc(100dvh-4rem)] max-w-7xl 2xl:max-w-[1536px] items-center gap-12 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-12 lg:gap-10 lg:px-8 lg:py-16">
             <div className="flex flex-col items-start lg:col-span-6">
               <h1 className="max-w-2xl font-display text-4xl font-extrabold leading-[1.05] tracking-tight text-foreground sm:text-5xl lg:text-[3.35rem]">
                 Não perca seu dia organizando horários.
@@ -99,7 +99,7 @@ export default function PaginaInicial() {
         </section>
 
         <section id="jornada" className="border-b py-16 sm:py-20 lg:py-24">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="mx-auto max-w-7xl 2xl:max-w-[1536px] px-4 sm:px-6 lg:px-8">
             <div className="mx-auto max-w-2xl text-center">
               <h2 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
                 A rotina inteira fica mais clara.
@@ -148,7 +148,7 @@ export default function PaginaInicial() {
         </section>
 
         <section className="border-b bg-muted/20 py-16 sm:py-20 lg:py-24">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="mx-auto max-w-7xl 2xl:max-w-[1536px] px-4 sm:px-6 lg:px-8">
             <div className="max-w-2xl">
               <h2 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
                 O produto acompanha o seu crescimento.
@@ -202,7 +202,7 @@ export default function PaginaInicial() {
         </section>
 
         <section id="precos" className="border-b bg-card/30 py-16 sm:py-20 lg:py-24">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="mx-auto max-w-7xl 2xl:max-w-[1536px] px-4 sm:px-6 lg:px-8">
             <div className="mx-auto max-w-2xl text-center">
               <span className="inline-flex items-center rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
                 Plano Simples e Transparente
@@ -304,7 +304,7 @@ export default function PaginaInicial() {
         </section>
 
         <section className="border-b bg-card/40 py-16 sm:py-20 lg:py-24">
-          <div className="mx-auto grid max-w-7xl gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:gap-16 lg:px-8">
+          <div className="mx-auto grid max-w-7xl 2xl:max-w-[1536px] gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:gap-16 lg:px-8">
             <div className="lg:col-span-5">
               <h2 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
                 Comece sem complicar sua rotina.

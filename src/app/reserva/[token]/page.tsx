@@ -40,7 +40,7 @@ export default async function PaginaReserva({ params }: PaginaReservaProps) {
   return (
     <div className="min-h-[100dvh]">
       <CabecalhoPublico />
-      <main id="conteudo-principal" className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
+      <main id="conteudo-principal" className="mx-auto w-full max-w-6xl 2xl:max-w-7xl px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
         <PainelReservaCliente
           reservaInicial={resultado.dados}
           turnstileSiteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || null}

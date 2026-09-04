@@ -324,7 +324,7 @@ export function AgendaProfissional({
             </p>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
             {resumo.reservas
               .filter(
                 (r) =>
@@ -435,7 +435,7 @@ export function AgendaProfissional({
 
           {carregandoAgenda ? (
             <div
-              className="grid gap-4 sm:grid-cols-2 xl:grid-cols-7"
+              className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7"
               aria-label="Carregando reservas"
             >
               {Array.from({ length: 7 }, (_, indice) => (
@@ -453,7 +453,7 @@ export function AgendaProfissional({
               </CardContent>
             </Card>
           ) : (
-            <div className="grid gap-4 xl:grid-cols-7">
+            <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7">
               {diasSemana.map((diaFormatado) => {
                 const dataDoDia = new Date(`${diaFormatado}T00:00:00.000Z`);
                 const reservasDoDia = reservasPorDia.get(diaFormatado) ?? [];

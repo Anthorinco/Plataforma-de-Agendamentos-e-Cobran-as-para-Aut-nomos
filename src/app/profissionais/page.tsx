@@ -56,7 +56,7 @@ export default async function PaginaProfissionais({
         <CabecalhoPublico />
         <main
           id="conteudo-principal"
-          className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8 lg:py-14"
+          className="mx-auto w-full max-w-7xl 2xl:max-w-[1536px] px-4 py-10 sm:px-6 lg:px-8 lg:py-14"
         >
           <div className="mb-8 max-w-2xl">
             <h1 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">
