@@ -115,11 +115,14 @@ function criarClienteReal(configuracao: ConfiguracaoEvolution): ClienteEvolution
     await requisitar(`/webhook/set/${encodeURIComponent(nomeInstancia)}`, {
       method: "POST",
       body: JSON.stringify({
-        enabled: true,
-        url: configuracao.webhookPublicUrl,
-        base64: false,
-        events: ["MESSAGES_UPSERT"],
-        headers: { Authorization: `Bearer ${segredoWebhook}` },
+        webhook: {
+          enabled: true,
+          url: configuracao.webhookPublicUrl,
+          byEvents: false,
+          base64: false,
+          events: ["MESSAGES_UPSERT"],
+          headers: { Authorization: `Bearer ${segredoWebhook}` },
+        },
       }),
     });
   }
@@ -217,7 +220,7 @@ function criarClienteReal(configuracao: ConfiguracaoEvolution): ClienteEvolution
             `/message/sendText/${encodeURIComponent(nomeInstancia)}`,
             {
               method: "POST",
-              body: JSON.stringify({ number: numero, textMessage: { text: texto } }),
+              body: JSON.stringify({ number: numero, text: texto }),
             },
           );
           return {

@@ -157,11 +157,14 @@ describe("configuração Evolution", () => {
       String((configuracaoWebhook[1] as RequestInit).body),
     ) as Record<string, unknown>;
     expect(corpo).toEqual({
-      enabled: true,
-      url: "https://app.agendaja.test/api/webhooks/whatsapp",
-      base64: false,
-      events: ["MESSAGES_UPSERT"],
-      headers: { Authorization: "Bearer segredo-individual-webhook" },
+      webhook: {
+        enabled: true,
+        url: "https://app.agendaja.test/api/webhooks/whatsapp",
+        byEvents: false,
+        base64: false,
+        events: ["MESSAGES_UPSERT"],
+        headers: { Authorization: "Bearer segredo-individual-webhook" },
+      },
     });
     expect(corpo).not.toHaveProperty("webhookBase64");
   });
