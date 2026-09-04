@@ -228,7 +228,17 @@ async function responderMenuOuAcao(
       };
     }
 
-    return { texto: menu(perfil.nomePublico) };
+    if (["SAIR", "FECHAR", "TCHAU", "FINALIZAR", "ENCERRAR"].includes(comando)) {
+      return respostaBot(
+        "Atendimento encerrado. Se precisar, envie MENU.",
+        "FINALIZADA",
+        null,
+      );
+    }
+
+    // Se o cliente enviar qualquer texto não reconhecido enquanto estiver no menu principal,
+    // silenciamos para evitar eco/spam em conversas humanas.
+    return { texto: "" };
   }
 
   if (sessao.etapa === "ESCOLHENDO_SERVICOS") {
@@ -331,7 +341,7 @@ async function responderMenuOuAcao(
         reserva.estado === "AGUARDANDO_PAGAMENTO"
           ? `Pré-reserva criada. Informe o pagamento em até 30 minutos e depois envie PAGUEI. Total: ${formatarDinheiro(reserva.precoTotalCentavos)}.`
           : "Reserva criada e aguardando a confirmação do profissional no painel.",
-        "MENU_PRINCIPAL",
+        "FINALIZADA",
         null,
       );
     } catch (erro) {
@@ -346,7 +356,7 @@ async function responderMenuOuAcao(
     }
   }
 
-  return respostaBot(menu(perfil.nomePublico), "MENU_PRINCIPAL", null);
+  return { texto: "" };
 }
 
 async function reivindicarEvento(
@@ -431,37 +441,29 @@ export async function processarEventoWhatsApp(
       },
     },
   });
-  const ativa = Boolean(sessao && sessao.expiraEm > agora);
-  const ativacaoValida = codigoRecebido(mensagem.texto) === integracao.codigoAtivacaoPublico;
+  const ativa = Boolean(
+    sessao && sessao.expiraEm > agora && sessao.etapa !== "FINALIZADA",
+  );
+  const comandoTexto = mensagem.texto.trim().toUpperCase();
+  const ativacaoValida =
+    codigoRecebido(mensagem.texto) === integracao.codigoAtivacaoPublico;
+  const COMANDOS_ATIVACAO_EXPLICITA = new Set([
+    "MENU",
+    "INICIO",
+    "0",
+    "AGENDAR",
+    "SERVICOS",
+    "RESERVAS",
+    "CONSULTAR",
+    "MINHAS RESERVAS",
+    "PAGUEI",
+    "PAGAMENTO",
+  ]);
+  const comandoAtivacaoValido = COMANDOS_ATIVACAO_EXPLICITA.has(comandoTexto);
 
-  let clienteComReserva: { id: string; clienteNome: string } | null = null;
-  if (!ativa && !ativacaoValida && prisma.reserva?.findFirst) {
-    clienteComReserva = await prisma.reserva.findFirst({
-      where: {
-        perfilProfissionalId: integracao.perfilProfissionalId,
-        clienteTelefoneWhatsapp: {
-          in: [
-            mensagem.numeroTelefone,
-            mensagem.numeroTelefone.startsWith("55")
-              ? mensagem.numeroTelefone.slice(2)
-              : `55${mensagem.numeroTelefone}`,
-          ],
-        },
-        fim: { gt: new Date() },
-        estado: {
-          in: [
-            "AGUARDANDO_PAGAMENTO",
-            "AGUARDANDO_CONFIRMACAO",
-            "CONFIRMADA",
-            "ALTERACAO_SOLICITADA",
-          ],
-        },
-      },
-      select: { id: true, clienteNome: true },
-    });
+  if (!ativa && !ativacaoValida && !comandoAtivacaoValido) {
+    return { estado: "IGNORADO" };
   }
-
-  if (!ativa && !ativacaoValida && !clienteComReserva) return { estado: "IGNORADO" };
 
   const evento = await reivindicarEvento(integracao.id, mensagem.mensagemId);
   if (evento.tipo === "EM_PROCESSAMENTO") throw new ErroTemporarioWhatsApp();
@@ -500,18 +502,46 @@ export async function processarEventoWhatsApp(
           expiraEm: new Date(agora.getTime() + DURACAO_SESSAO_MS),
         },
       });
-      const perfil = await prisma.perfilProfissional.findUnique({
-        where: { id: integracao.perfilProfissionalId },
-        select: { nomePublico: true },
-      });
-      if (!perfil) throw new ErroTemporarioWhatsApp();
-      resposta = {
-        texto: menu(perfil.nomePublico, clienteComReserva?.clienteNome),
-      };
+
+      if (
+        [
+          "AGENDAR",
+          "SERVICOS",
+          "RESERVAS",
+          "CONSULTAR",
+          "MINHAS RESERVAS",
+          "PAGUEI",
+          "PAGAMENTO",
+        ].includes(comandoTexto)
+      ) {
+        resposta = await responderMenuOuAcao(integracao, sessao, mensagem);
+      } else {
+        const perfil = await prisma.perfilProfissional.findUnique({
+          where: { id: integracao.perfilProfissionalId },
+          select: { nomePublico: true },
+        });
+        if (!perfil) throw new ErroTemporarioWhatsApp();
+        resposta = {
+          texto: menu(perfil.nomePublico),
+        };
+      }
     } else if (sessao) {
       resposta = await responderMenuOuAcao(integracao, sessao, mensagem);
     } else {
       throw new ErroTemporarioWhatsApp();
+    }
+
+    if (!resposta.texto) {
+      await prisma.eventoWhatsAppRecebido.update({
+        where: { id: evento.id },
+        data: {
+          estado: "PROCESSADO",
+          bloqueadoAte: null,
+          processadoEm: new Date(),
+          erroCodigo: null,
+        },
+      });
+      return { estado: "IGNORADO" };
     }
 
     const entrega = await prisma.$transaction(async (transacao) => {
@@ -523,7 +553,10 @@ export async function processarEventoWhatsApp(
             dadosTemporarios: resposta.atualizacaoSessao.dados
               ? (resposta.atualizacaoSessao.dados as Prisma.InputJsonValue)
               : Prisma.JsonNull,
-            expiraEm: new Date(agora.getTime() + DURACAO_SESSAO_MS),
+            expiraEm:
+              resposta.atualizacaoSessao.etapa === "FINALIZADA"
+                ? agora
+                : new Date(agora.getTime() + DURACAO_SESSAO_MS),
           },
         });
         if (sessaoAtualizada.count !== 1) {

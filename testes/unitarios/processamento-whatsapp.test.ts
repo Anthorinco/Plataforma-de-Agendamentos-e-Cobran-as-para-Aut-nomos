@@ -3,13 +3,19 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const dependencias = vi.hoisted(() => ({
   buscarSessao: vi.fn(),
   criarEvento: vi.fn(),
+  atualizarEvento: vi.fn(),
+  buscarPerfil: vi.fn(),
   buscarReserva: vi.fn(),
 }));
 
 vi.mock("@/compartilhado/prisma", () => ({
   obterPrisma: () => ({
     sessaoWhatsApp: { findUnique: dependencias.buscarSessao },
-    eventoWhatsAppRecebido: { create: dependencias.criarEvento },
+    eventoWhatsAppRecebido: {
+      create: dependencias.criarEvento,
+      update: dependencias.atualizarEvento,
+    },
+    perfilProfissional: { findUnique: dependencias.buscarPerfil },
     reserva: { findFirst: dependencias.buscarReserva },
   }),
 }));
@@ -152,12 +158,8 @@ describe("filtro de conversas pessoais", () => {
     expect(dependencias.criarEvento).toHaveBeenCalled();
   });
 
-  it("permite ativação para cliente que já possui reserva ativa mesmo sem código", async () => {
+  it("permite ativação por comando explícito como MENU mesmo sem código", async () => {
     dependencias.buscarSessao.mockResolvedValue(null);
-    dependencias.buscarReserva.mockResolvedValue({
-      id: "reserva-123",
-      clienteNome: "Yan",
-    });
     dependencias.criarEvento.mockResolvedValue({ id: "evento-2" });
     const adapter = {
       prepararInstancia: vi.fn(),
@@ -177,15 +179,97 @@ describe("filtro de conversas pessoais", () => {
       },
       {
         instancia: "instancia-a",
-        mensagemId: "mensagem-yan",
+        mensagemId: "mensagem-menu",
         numeroTelefone: "5579998750407",
-        texto: "Olá, Anthoni Dev. Quero falar sobre minha reserva.",
+        texto: "MENU",
       },
       adapter,
     ).catch(() => ({ estado: "PROCESSADO_OU_ERRO" }));
 
-    // Não deve ser ignorado!
     expect(resultado).not.toEqual({ estado: "IGNORADO" });
     expect(dependencias.criarEvento).toHaveBeenCalled();
+  });
+
+  it("ignora conversa casual de cliente sem código para não interferir com o profissional", async () => {
+    dependencias.buscarSessao.mockResolvedValue(null);
+    const adapter = {
+      prepararInstancia: vi.fn(),
+      obterEstado: vi.fn(),
+      desconectar: vi.fn(),
+      enviarTexto: vi.fn(),
+    };
+
+    const resultado = await processarEventoWhatsApp(
+      {
+        id: "integracao-a",
+        perfilProfissionalId: "perfil-a",
+        nomeInstancia: "instancia-a",
+        codigoAtivacaoPublico: "codigo_correto",
+        estado: "CONECTADA",
+        botAtivo: true,
+      },
+      {
+        instancia: "instancia-a",
+        mensagemId: "mensagem-casual",
+        numeroTelefone: "5579998750407",
+        texto: "Olá, Anthoni Dev. Quero falar sobre minha reserva.",
+      },
+      adapter,
+    );
+
+    expect(resultado).toEqual({ estado: "IGNORADO" });
+    expect(dependencias.criarEvento).not.toHaveBeenCalled();
+  });
+
+  it("ignora texto não reconhecido no menu principal sem disparar mensagem para não poluir conversa", async () => {
+    dependencias.buscarSessao.mockResolvedValue({
+      id: "sessao-menu",
+      etapa: "MENU_PRINCIPAL",
+      dadosTemporarios: null,
+      atualizadoEm: new Date(),
+      expiraEm: new Date(Date.now() + 60_000),
+    });
+    dependencias.buscarPerfil.mockResolvedValue({
+      id: "perfil-a",
+      slug: "perfil-a",
+      nomePublico: "Anthoni Dev",
+      fusoHorario: "America/Maceio",
+    });
+    dependencias.criarEvento.mockResolvedValue({ id: "evento-casual" });
+    dependencias.atualizarEvento.mockResolvedValue({ id: "evento-casual" });
+
+    const adapter = {
+      prepararInstancia: vi.fn(),
+      obterEstado: vi.fn(),
+      desconectar: vi.fn(),
+      enviarTexto: vi.fn(),
+    };
+
+    const resultado = await processarEventoWhatsApp(
+      {
+        id: "integracao-a",
+        perfilProfissionalId: "perfil-a",
+        nomeInstancia: "instancia-a",
+        codigoAtivacaoPublico: "codigo_correto",
+        estado: "CONECTADA",
+        botAtivo: true,
+      },
+      {
+        instancia: "instancia-a",
+        mensagemId: "mensagem-casual-menu",
+        numeroTelefone: "5579998750407",
+        texto: "Kkkk",
+      },
+      adapter,
+    );
+
+    expect(resultado).toEqual({ estado: "IGNORADO" });
+    expect(adapter.enviarTexto).not.toHaveBeenCalled();
+    expect(dependencias.atualizarEvento).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: "evento-casual" },
+        data: expect.objectContaining({ estado: "PROCESSADO" }),
+      }),
+    );
   });
 });
