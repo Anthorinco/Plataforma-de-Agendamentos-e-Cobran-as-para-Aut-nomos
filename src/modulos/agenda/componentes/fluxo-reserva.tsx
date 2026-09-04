@@ -16,6 +16,10 @@ import type { ErroActionDTO } from "@/compartilhado/contratos-action";
 import { converterErrosPorCampo } from "@/compartilhado/erros-formulario";
 import { formatarDinheiro, formatarDuracao, formatarHora } from "@/compartilhado/formatacao";
 import { criarControleUltimaResposta } from "@/compartilhado/ultima-resposta";
+import {
+  formatarTelefoneVisual,
+  normalizarTelefoneParaE164,
+} from "@/compartilhado/telefone";
 import { combinarClasses } from "@/compartilhado/utils";
 import { ErroConteudo, EstadoVazio } from "@/componentes/estado-conteudo";
 import { Alert, AlertDescription, AlertTitle } from "@/componentes/ui/alert";
@@ -48,17 +52,6 @@ const nomesEtapas: Readonly<Record<EtapaReserva, string>> = {
   HORARIO: "2. Data e Horário",
   DADOS: "3. Seus Dados",
 };
-
-function formatarTelefoneInput(valor: string): string {
-  const digitos = valor.replace(/\D/g, "").slice(0, 11);
-  if (!digitos) return "";
-  if (digitos.length <= 2) return `(${digitos}`;
-  if (digitos.length <= 6) return `(${digitos.slice(0, 2)}) ${digitos.slice(2)}`;
-  if (digitos.length <= 10) {
-    return `(${digitos.slice(0, 2)}) ${digitos.slice(2, 6)}-${digitos.slice(6)}`;
-  }
-  return `(${digitos.slice(0, 2)}) ${digitos.slice(2, 7)}-${digitos.slice(7, 11)}`;
-}
 
 export function FluxoReserva({ perfilSlug, fusoHorario, servicos }: FluxoReservaProps) {
   const router = useRouter();
@@ -135,7 +128,7 @@ export function FluxoReserva({ perfilSlug, fusoHorario, servicos }: FluxoReserva
           cliente: {
             nome: String(formData.get("nome") ?? "").trim(),
             email: String(formData.get("email") ?? "").trim(),
-            telefoneWhatsapp: telefone.replace(/\D/g, ""),
+            telefoneWhatsapp: normalizarTelefoneParaE164(telefone),
           },
           observacoes: observacoes || null,
         });
@@ -479,7 +472,7 @@ export function FluxoReserva({ perfilSlug, fusoHorario, servicos }: FluxoReserva
                   type="tel"
                   placeholder="(79) 99999-9999"
                   value={telefone}
-                  onChange={(e) => setTelefone(formatarTelefoneInput(e.target.value))}
+                  onChange={(e) => setTelefone(formatarTelefoneVisual(e.target.value))}
                   autoComplete="tel"
                   required
                   aria-invalid={Boolean(errosPorCampo.cliente)}

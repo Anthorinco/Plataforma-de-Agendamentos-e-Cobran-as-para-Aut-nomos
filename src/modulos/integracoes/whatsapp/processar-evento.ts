@@ -3,6 +3,7 @@ import { Prisma } from "@/gerado/prisma/client";
 import { ErroAplicacao } from "@/compartilhado/erro-aplicacao";
 import { formatarDinheiro } from "@/compartilhado/formatacao";
 import { obterPrisma } from "@/compartilhado/prisma";
+import { normalizarTelefoneParaE164 } from "@/compartilhado/telefone";
 import { calcularHorariosDisponiveis } from "@/modulos/agenda/consultas";
 import { cicloReserva } from "@/modulos/agenda/ciclo-reserva";
 import type { ClienteEvolution } from "@/modulos/integracoes/whatsapp/cliente-evolution";
@@ -155,7 +156,14 @@ async function responderMenuOuAcao(
       const reservas = await prisma.reserva.findMany({
         where: {
           perfilProfissionalId: perfil.id,
-          clienteTelefoneWhatsapp: mensagem.numeroTelefone,
+          clienteTelefoneWhatsapp: {
+            in: [
+              mensagem.numeroTelefone,
+              mensagem.numeroTelefone.startsWith("55")
+                ? mensagem.numeroTelefone.slice(2)
+                : `55${mensagem.numeroTelefone}`,
+            ],
+          },
           fim: { gt: new Date() },
           estado: {
             in: [
@@ -188,7 +196,14 @@ async function responderMenuOuAcao(
       const reserva = await prisma.reserva.findFirst({
         where: {
           perfilProfissionalId: perfil.id,
-          clienteTelefoneWhatsapp: mensagem.numeroTelefone,
+          clienteTelefoneWhatsapp: {
+            in: [
+              mensagem.numeroTelefone,
+              mensagem.numeroTelefone.startsWith("55")
+                ? mensagem.numeroTelefone.slice(2)
+                : `55${mensagem.numeroTelefone}`,
+            ],
+          },
           estado: "AGUARDANDO_PAGAMENTO",
           expiraEm: { gt: new Date() },
         },
@@ -299,7 +314,7 @@ async function responderMenuOuAcao(
           cliente: {
             nome,
             email: `${mensagem.numeroTelefone}@whatsapp.invalid`,
-            telefoneWhatsapp: mensagem.numeroTelefone,
+            telefoneWhatsapp: normalizarTelefoneParaE164(mensagem.numeroTelefone),
           },
           observacoes: null,
         },

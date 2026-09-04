@@ -18,6 +18,10 @@ import { toast } from "sonner";
 
 import type { ErroActionDTO } from "@/compartilhado/contratos-action";
 import { converterErrosPorCampo } from "@/compartilhado/erros-formulario";
+import {
+  formatarTelefoneVisual,
+  normalizarTelefoneParaE164,
+} from "@/compartilhado/telefone";
 import { Alert, AlertDescription, AlertTitle } from "@/componentes/ui/alert";
 import { Badge } from "@/componentes/ui/badge";
 import { Button } from "@/componentes/ui/button";
@@ -117,17 +121,6 @@ function sanitizarSlug(valor: string): string {
     .replace(/^-+|-+$/g, "");
 }
 
-function formatarTelefone(valor: string): string {
-  const digitos = valor.replace(/\D/g, "").slice(0, 11);
-  if (!digitos) return "";
-  if (digitos.length <= 2) return `(${digitos}`;
-  if (digitos.length <= 6) return `(${digitos.slice(0, 2)}) ${digitos.slice(2)}`;
-  if (digitos.length <= 10) {
-    return `(${digitos.slice(0, 2)}) ${digitos.slice(2, 6)}-${digitos.slice(6)}`;
-  }
-  return `(${digitos.slice(0, 2)}) ${digitos.slice(2, 7)}-${digitos.slice(7, 11)}`;
-}
-
 function formatarCep(valor: string): string {
   const digitos = valor.replace(/\D/g, "").slice(0, 8);
   if (!digitos) return "";
@@ -159,7 +152,7 @@ export function FormularioPerfil({
   );
 
   const [telefoneWhatsapp, setTelefoneWhatsapp] = useState(() =>
-    formatarTelefone(perfil?.telefoneWhatsapp ?? ""),
+    formatarTelefoneVisual(perfil?.telefoneWhatsapp ?? ""),
   );
 
   const [cep, setCep] = useState("");
@@ -290,11 +283,11 @@ export function FormularioPerfil({
     evento.preventDefault();
     const form = new FormData(evento.currentTarget);
 
-    const digitosWhatsapp = telefoneWhatsapp.replace(/\D/g, "");
-    if (digitosWhatsapp.length < 10) {
+    const telefoneE164 = normalizarTelefoneParaE164(telefoneWhatsapp);
+    if (!/^55\d{10,11}$/.test(telefoneE164)) {
       definirErroCampo(
         "telefoneWhatsapp",
-        "Informe um número de WhatsApp válido com DDD (mínimo 10 dígitos).",
+        "Informe um número de WhatsApp válido com DDD.",
       );
       return;
     }
@@ -332,7 +325,7 @@ export function FormularioPerfil({
       nomePublico: nomePublico.trim(),
       categoria: categoriaFinal,
       biografia: String(form.get("biografia") ?? "").trim() || null,
-      telefoneWhatsapp: digitosWhatsapp,
+      telefoneWhatsapp: telefoneE164,
       instagram: String(form.get("instagram") ?? "").trim() || null,
       enderecoCompleto: enderecoCompleto.trim() || null,
       instrucoesCobrancaExterna:
@@ -547,7 +540,7 @@ export function FormularioPerfil({
                 type="tel"
                 value={telefoneWhatsapp}
                 onChange={(e) =>
-                  setTelefoneWhatsapp(formatarTelefone(e.target.value))
+                  setTelefoneWhatsapp(formatarTelefoneVisual(e.target.value))
                 }
                 placeholder="(11) 98765-4321"
                 required

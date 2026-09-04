@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { normalizarTelefoneParaE164 } from "@/compartilhado/telefone";
+
 const textoObrigatorio = (maximo: number) => z.string().trim().min(1).max(maximo);
 const textoOpcional = (maximo: number) => z.string().trim().max(maximo).nullable();
 
@@ -23,12 +25,12 @@ export const salvarPerfilProfissionalSchema = z
     telefoneWhatsapp: z
       .string()
       .trim()
-      .transform((val) => val.replace(/\D/g, ""))
+      .transform((val) => normalizarTelefoneParaE164(val))
       .pipe(
         z
           .string()
           .regex(
-            /^\d{10,15}$/,
+            /^55\d{10,11}$/,
             "Informe um número de WhatsApp válido com DDD.",
           ),
       ),

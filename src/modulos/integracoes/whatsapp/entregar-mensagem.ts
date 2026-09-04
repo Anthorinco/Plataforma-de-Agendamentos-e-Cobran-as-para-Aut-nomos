@@ -1,4 +1,5 @@
 import { obterPrisma } from "@/compartilhado/prisma";
+import { normalizarTelefoneParaE164 } from "@/compartilhado/telefone";
 import type { ClienteEvolution } from "@/modulos/integracoes/whatsapp/cliente-evolution";
 import { clienteEvolution } from "@/modulos/integracoes/whatsapp/cliente-evolution";
 import { botWhatsAppEstaHabilitado } from "@/modulos/integracoes/whatsapp/configuracao";
@@ -66,7 +67,7 @@ export async function entregarMensagemWhatsApp(
     }
     const enviada = await adapter.enviarTexto(
       entrega.integracaoWhatsApp.nomeInstancia,
-      entrega.numeroTelefone,
+      normalizarTelefoneParaE164(entrega.numeroTelefone),
       entrega.texto,
     );
     await prisma.entregaMensagemWhatsApp.update({

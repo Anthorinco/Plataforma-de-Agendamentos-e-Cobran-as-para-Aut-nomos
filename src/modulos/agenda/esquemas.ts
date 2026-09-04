@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { normalizarTelefoneParaE164 } from "@/compartilhado/telefone";
+
 export const estadoReservaSchema = z.enum([
   "AGUARDANDO_PAGAMENTO",
   "AGUARDANDO_CONFIRMACAO",
@@ -89,7 +91,18 @@ const clienteReservaSchema = z
   .object({
     nome: z.string().trim().min(2).max(120),
     email: z.email().max(254),
-    telefoneWhatsapp: z.string().trim().regex(/^\d{10,15}$/),
+    telefoneWhatsapp: z
+      .string()
+      .trim()
+      .transform((val) => normalizarTelefoneParaE164(val))
+      .pipe(
+        z
+          .string()
+          .regex(
+            /^55\d{10,11}$/,
+            "Informe um telefone válido com DDD.",
+          ),
+      ),
   })
   .strict();
 

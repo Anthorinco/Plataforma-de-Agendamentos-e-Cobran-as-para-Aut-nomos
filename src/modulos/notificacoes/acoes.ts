@@ -5,6 +5,7 @@ import { exigirPerfilProfissional } from "@/compartilhado/acesso-profissional";
 import { ErroAplicacao } from "@/compartilhado/erro-aplicacao";
 import { registrarTentativaPublica } from "@/compartilhado/limite-publico";
 import { obterPrisma } from "@/compartilhado/prisma";
+import { normalizarTelefoneParaE164 } from "@/compartilhado/telefone";
 import { executarComValidacao } from "@/compartilhado/validacao-action";
 import type {
   AtalhoWhatsappDTO,
@@ -44,7 +45,7 @@ export async function obterAtalhoWhatsappAction(
         telefone = reserva.clienteTelefoneWhatsapp;
         mensagem = `Olá, ${reserva.clienteNome}. Quero falar sobre sua reserva de ${reserva.inicio.toLocaleString("pt-BR", { timeZone: perfil.fusoHorario })}.`;
       }
-      const numero = telefone.replace(/\D/g, "");
+      const numero = normalizarTelefoneParaE164(telefone);
       return {
         url: `https://wa.me/${numero}?text=${encodeURIComponent(mensagem)}`,
         telefone,
