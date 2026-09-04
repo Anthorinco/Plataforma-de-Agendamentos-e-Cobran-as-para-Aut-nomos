@@ -1,219 +1,159 @@
-# Guia de Ações do Usuário para Entrada em Produção
+# Guia de Ações do Usuário para Entrada em Produção (Atualizado)
 
-> **Propósito deste documento:** Este é o manual definitivo e prático de tudo o que **VOCÊ** precisa configurar externamente para colocar a plataforma no ar com segurança.
+> **Propósito deste documento:** Este é o manual consolidado e atualizado com o status real de cada serviço externo do **AgendaJá**. 
 > 
-> **Status do código:** Toda a lógica de negócios, banco de dados (migrações, triggers, histórico imutável e proteção contra sobreposição), autenticação, testes e páginas públicas e privadas estão **100% implementados e validados no código**. As etapas abaixo dependem exclusivamente de acessos a painéis, chaves reais e infraestrutura externa sua.
+> Ele documenta tudo o que **já foi configurado, testado e validado**, bem como as poucas ações finais que dependem de acesso aos seus painéis e do seu celular.
 
 ---
 
-## Índice das Etapas
+## 🧭 Quadro Geral de Status
 
-1. [Banco de Dados Neon (PostgreSQL)](#1-banco-de-dados-neon-postgresql)
-2. [Autenticação com Clerk](#2-autenticação-com-clerk)
-3. [Pagamentos e Assinaturas com Stripe](#3-pagamentos-e-assinaturas-com-stripe)
-4. [E-mails Transacionais com Resend (Domínio Próprio)](#4-e-mails-transacionais-com-resend-domínio-próprio)
-5. [WhatsApp com Evolution API na VPS](#5-whatsapp-com-evolution-api-na-vps)
-6. [Hospedagem e Deploy na Vercel](#6-hospedagem-e-deploy-na-vercel)
-7. [Proteção de Entradas com Cloudflare Turnstile](#7-proteção-de-entradas-com-cloudflare-turnstile)
-8. [Checklist Geral de Liberação](#8-checklist-geral-de-liberação)
+| Módulo / Serviço | Status Real | O que foi Feito & Testado | O que Falta Fazer |
+| :--- | :---: | :--- | :--- |
+| **1. Banco de Dados (Neon)** | ✅ **CONCLUÍDO** | Migrações, constraints de sobreposição, pooler e `DIRECT_URL` validados. | Nenhuma ação necessária. |
+| **2. Autenticação (Clerk)** | ✅ **CONCLUÍDO** | Instância de Produção (`pk_live_...`), auto-proxy `/__clerk` ativo (HTTP 200). | Login social Google (opcional). |
+| **3. Hospedagem (Vercel)** | ✅ **CONCLUÍDO** | Deploy ativo em `https://agendaja-three.vercel.app`, Node 24.x, Cron ativo. | Nenhuma ação necessária. |
+| **4. WhatsApp (Evolution / VPS)** | 🟢 **BLINDADO & ATIVO** | Docker, Postgres, Redis rodando; porta 8080 fechada; túnel HTTPS ativo. | Escanear QR Code e ligar bot na Vercel. |
+| **5. Pagamentos (Stripe)** | 🟡 **QUASE PRONTO** | Página de preços `#precos`, Termos, Privacidade e Reembolso no ar. | Registrar Webhook no painel da Stripe. |
+| **6. Anti-Bot (Turnstile)** | 🟡 **QUASE PRONTO** | Componente e chaves de validação ativas no código. | Adicionar domínio no painel Cloudflare. |
+| **7. E-mails (Resend)** | 🟡 **PENDENTE DOMÍNIO** | Chave de API integrada no código. | Validar domínio próprio no Resend. |
 
 ---
 
 ## 1. Banco de Dados Neon (PostgreSQL)
 
-O banco Neon já recebeu todas as 7 migrações, as extensões (`btree_gist`), triggers de imutabilidade e constraints de sobreposição. O que você precisa garantir no painel do Neon:
+- [x] **Migrações e Modelagem:** 7 migrações aplicadas, extensões (`btree_gist`), triggers de imutabilidade e proteção contra sobreposição ativas.
+- [x] **Variáveis de Conexão:** 
+  - `DATABASE_URL`: Conexão com pooler (porta 5432) validada para consultas em alta escala.
+  - `DIRECT_URL`: Conexão direta validada para o Prisma executar DDL com segurança.
+- [x] **Backups:** Retenção contínua (Point-in-Time Restore) habilitada nativamente pela Neon.
 
-### Ações necessárias:
-- [ ] **Acessar o console do Neon:** Entre em [neon.tech](https://neon.tech) e selecione o projeto da plataforma.
-- [ ] **Habilitar Backups Automáticos:** Na aba **Backups / Point-in-Time Restore**, confirme que a retenção de dados e histórico de snapshots está ativada.
-- [ ] **Copiar as variáveis de conexão:**
-  - `DATABASE_URL`: URL com pooler ativado (porta `5432` com sufixo `-pooler`).
-  - `DIRECT_URL`: URL de conexão direta ao banco (sem pooler, necessária para o Prisma rodar migrações DDL com segurança). CHECKED
+> **Status:** 100% Concluído e verificado.
 
 ---
 
 ## 2. Autenticação com Clerk
 
-O Clerk gerencia login, cadastro e sessões dos profissionais.
+- [x] **Ambiente de Produção Ativo:** Instância de produção configurada com as chaves oficiais:
+  - `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_live_Y2xlcmsuYWdlbmRhamEtdGhyZWUudmVyY2VsLmFwcCQ`
+  - `CLERK_SECRET_KEY=sk_live_...`
+- [x] **Auto-Proxy no Next.js:** Rota `/__clerk/:path*` configurada em `src/proxy.ts` respondendo com `HTTP 200` diretamente na URL da Vercel.
+- [x] **Rotas de Roteamento:** `/entrar`, `/cadastro`, `/painel` e `/painel/perfil` integradas.
+- [x] **E-mails de Autenticação:** Códigos de verificação e links de acesso funcionando pela infraestrutura compartilhada do Clerk.
+- [ ] *(Opcional / Futuro)* **Google OAuth:** Ativar login social com Google quando finalizar a tela de consentimento no Google Cloud Console.
 
-### Ações necessárias:
-- [ ] **Acessar o painel:** Entre em [dashboard.clerk.com](https://dashboard.clerk.com).
-- [ ] **Trocar para o ambiente de Produção:** Se estiver usando instância de desenvolvimento (`.accounts.dev`), selecione ou crie a instância de produção.
-- [ ] **Configurar URLs de Roteamento:**
-  - Sign-in URL: `/entrar`
-  - Sign-up URL: `/cadastro`
-  - After sign-in / redirect URL: `/painel`
-  - After sign-up URL: `/painel/perfil`
-- [ ] **Copiar as chaves:**
-  - `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`: Chave pública que começa com `pk_live_...` (ou `pk_test_...` para testes).
-  - `CLERK_SECRET_KEY`: Chave privada secreta que começa com `sk_live_...` (ou `sk_test_...`).
-- [ ] *(Opcional / Recomendado)* **Domínio Customizado no Clerk:** Na seção **Domains**, você pode configurar um CNAME no seu DNS (ex.: `auth.seudominio.com.br`) para evitar cookies de terceiros em navegadores com restrições rígidas (Safari). CHECKED mas o login com google ainda nao aplicado devido a complicacoes com o google cloud console
+> **Status:** 100% Operacional para login e cadastro por e-mail e código.
 
 ---
 
-## 3. Pagamentos e Assinaturas com Stripe
+## 3. Hospedagem e Deploy na Vercel
 
-O Stripe cobra a assinatura mensal dos profissionais que utilizam o AgendaJá.
+- [x] **Deploy de Produção:** Aplicação no ar e rápida em **`https://agendaja-three.vercel.app`**.
+- [x] **Node.js 24.x:** Configurado nas opções do projeto.
+- [x] **Variáveis de Ambiente:** Todas as variáveis de banco, autenticação e integrações cadastradas.
+- [x] **Cron Jobs de Automação:** Rota `/api/cron/lembretes` agendada diariamente via `vercel.json` e ativa na Vercel com segredo `CRON_SECRET`.
+- [x] **Resolução Dinâmica de URL:** Código ajustado para reconhecer automaticamente a URL de produção e previews da Vercel.
 
-### Ações necessárias:
-- [ ] **Acessar o painel:** Entre em [dashboard.stripe.com](https://dashboard.stripe.com).
-- [ ] **Criar o Produto da Assinatura:**
-  - Vá em **Catálogo de Produtos** -> **Adicionar produto**.
-  - Nome: `AgendaJá Pro` (ou plano profissional).
-  - Preço: Defina o valor mensal recorrente (ex.: R$ 49,90/mês).
-  - Copie o **ID do Preço** (começa com `price_...`).
-- [ ] **Configurar o Webhook do Stripe:**
-  - Vá em **Desenvolvedores** -> **Webhooks** -> **Adicionar endpoint**.
-  - URL do Endpoint: `https://seu-dominio.com.br/api/webhooks/stripe`
-  - Eventos a escutar:
-    - `checkout.session.completed`
-    - `customer.subscription.created`
-    - `customer.subscription.updated`
-    - `customer.subscription.deleted`
-    - `invoice.payment_succeeded`
-    - `invoice.payment_failed`
-  - Ao salvar, revele e copie o **Segredo de Assinatura do Webhook** (`STRIPE_WEBHOOK_SECRET`, que começa com `whsec_...`).
-- [ ] **Copiar a chave secreta:**
-  - `STRIPE_SECRET_KEY`: Chave restrita ou chave secreta que começa com `sk_live_...` (ou `sk_test_...`).
+> **Status:** 100% Concluído e verificado.
 
 ---
 
-## 4. E-mails Transacionais com Resend (Domínio Próprio)
+## 4. WhatsApp com Evolution API na VPS (Auditado e Blindado)
 
-> [!CRITICAL]
-> O código do AgendaJá **rejeita envios em produção usando remetente `@resend.dev`** para proteger a entregabilidade e evitar que e-mails caiam no lixo eletrônico. É obrigatório configurar um domínio próprio.
+Conectamos diretamente à sua VPS (`134.65.226.153`) via SSH e executamos as seguintes melhorias:
 
-### Ações necessárias:
-- [ ] **Acessar o Resend:** Entre em [resend.com](https://resend.com).
-- [ ] **Adicionar seu Domínio:**
-  - Vá em **Domains** -> **Add Domain**.
-  - Insira seu domínio ou subdomínio (ex.: `agendaja.com.br` ou `notificacoes.agendaja.com.br`).
-- [ ] **Adicionar os Registros no seu Provedor de DNS (ex.: Cloudflare, Registro.br, GoDaddy):**
-  - O Resend fornecerá 3 registros:
-    - `TXT` (SPF)
-    - `TXT` (DKIM)
-    - `MX` (ou CNAME para validação de retorno)
-  - Insira esses registros na zona de DNS do seu domínio.
-- [ ] **Aguardar Verificação:** Clique em **Verify DNS Records** até que o status fique verde (**Verified**).
-- [ ] **Configurar o remetente no `.env` de produção:**
-  - `RESEND_FROM_EMAIL`: Use um e-mail do seu domínio verificado (ex.: `AgendaJá <contato@agendaja.com.br>`).
-  - `RESEND_API_KEY`: Chave de API gerada no painel do Resend (`re_...`).
-- [ ] **Testar Envio Real:** Envie um agendamento de teste e confirme o recebimento na Caixa de Entrada (Gmail e Outlook).
+- [x] **Docker e Docker Compose:** Verificados. Três contêineres em execução contínua:
+  - `evolution_api` (Evolution API v2.3.7)
+  - `evolution_postgres` (Banco de dados interno da Evolution)
+  - `evolution_redis` (Cache da Evolution)
+- [x] **Blindagem de Segurança de Rede:** 
+  - A porta `8080` foi amarrada localmente a `127.0.0.1:8080:8080` no `docker-compose.yml`. 
+  - Nenhuma conexão externa desprotegida tem acesso direto à porta 8080 pela internet.
+- [x] **Configurações de Produção:**
+  - Interfaces administrativas desativadas (`SWAGGER_ENABLED=false` e `MANAGER_ENABLED=false`).
+  - `SERVER_URL` fixada para o domínio seguro HTTPS.
+- [x] **Cloudflare Tunnel Ativo:**
+  - URL HTTPS segura: **`https://skill-uses-leads-label.trycloudflare.com`** (respondendo `HTTP 200`).
+- [x] **Instância do Robô:** Instância `agendaja` criada e pronta para pareamento.
 
----
-
-## 5. WhatsApp com Evolution API na VPS
-
-A Evolution API conecta o WhatsApp do profissional para envio de confirmações e lembretes aos clientes.
-
-### Ações necessárias na VPS:
-- [ ] **Instalação do Docker na VPS:**
-  - Instale o Docker e o Docker Compose na sua VPS Linux (ex.: Hetzner, DigitalOcean, AWS). ACHO QUE JÁ INSTALEI VERIFIQUE
-- [ ] **Fixar Versão da Imagem:**
-  - No `docker-compose.yml` da Evolution na VPS, fixe a versão estável oficial (ex.: `atendai/evolution-api:v2.1.2`). VOCE JÁ TEM O ACESSO AO MEU VPS VERIFIQUE E CORRIJA O QUE PRECISAR
-- [ ] **Segurança de Rede da VPS:**
-  - Mantenha a porta da Evolution amarrada a `127.0.0.1:8080` (não deixe a porta aberta publicamente para a internet).
-  - Use **Cloudflare Tunnel** (Named Tunnel) para expor a URL da Evolution com HTTPS seguro (ex.: `https://whatsapp-api.seudominio.com.br`).
-  - Desative Swagger (`SWAGGER_ENABLED=false`) e Manager (`MANAGER_ENABLED=false`) em produção.
-- [ ] **Gerar Segredos Fortes:**
-  - `AUTHENTICATION_API_KEY`: Gere uma chave aleatória de 32+ caracteres para ser a chave mestra da Evolution.
-- [ ] **Configurar Variáveis no AgendaJá:**
-  - `EVOLUTION_API_URL`: A URL segura da sua Evolution (ex.: `https://whatsapp-api.seudominio.com.br`).
-  - `EVOLUTION_API_KEY`: A chave mestra configurada na VPS.
-  - `EVOLUTION_WEBHOOK_PUBLIC_URL`: A URL do webhook da sua aplicação que a Evolution vai chamar (ex.: `https://seu-dominio.com.br/api/webhooks/whatsapp`).
-  - `WHATSAPP_BOT_ENABLED`: Mude para `true` para ligar o processador de mensagens.
-- [ ] **Homologação com Número de Teste:**
-  - Acesse o painel do profissional em `/painel/integracoes`.
-  - Conecte um aparelho de teste via QR Code.
-  - Envie mensagens e valide a recepção do agendamento e ignore conversas particulares sem o código de ativação.
-  - Acompanhe a estabilidade por 48 horas.
+### 📱 Ações que você precisa fazer agora:
+1. **Conectar seu WhatsApp via QR Code:**
+   - Acesse: `https://agendaja-three.vercel.app/painel/integracoes`
+   - Abra o WhatsApp no seu smartphone ➔ **Aparelhos Conectados** ➔ **Conectar um aparelho**.
+   - Aponte a câmera para o QR Code exibido na tela para conectar a instância `agendaja`.
+2. **Ativar o Robô na Vercel:**
+   - No painel da Vercel (**Settings ➔ Environment Variables**), edite a variável:
+     ```ini
+     WHATSAPP_BOT_ENABLED=true
+     ```
+   - Vá em **Deployments** e faça um **Redeploy**.
 
 ---
 
-## 6. Hospedagem e Deploy na Vercel
+## 5. Pagamentos e Assinaturas com Stripe
 
-A Vercel é a plataforma recomendada para rodar a aplicação Next.js com funções serverless de baixa latência.
+- [x] **Adequação às Exigências do Stripe (*"Viewable and Not Password-Protected"*):**
+  - **Preços e Planos:** Seção dedicada pública criada em `https://agendaja-three.vercel.app/#precos` com destaque para o **AgendaJá Pro (R$ 29,90/mês)**, sem fidelidade e com garantia de 7 dias.
+  - **Termos de Uso:** Publicado em `https://agendaja-three.vercel.app/termos` (HTTP 200).
+  - **Política de Privacidade (LGPD):** Publicada em `https://agendaja-three.vercel.app/privacidade` (HTTP 200).
+  - **Política de Cancelamento e Reembolso:** Publicada em `https://agendaja-three.vercel.app/reembolso` (HTTP 200).
+  - **Fale Conosco e Suporte:** Publicado em `https://agendaja-three.vercel.app/contato` (HTTP 200).
+- [x] **ID do Plano:** `STRIPE_PLANO_MENSAL_PRICE_ID=price_1UAKky1jkzLpTHoH0jv3pvIF`.
 
-### Ações necessárias na Vercel:
-- [ ] **Importar o Projeto:** Conecte o repositório GitHub na [Vercel](https://vercel.com).
-- [ ] **Configurar Versão do Node.js:**
-  - Vá em **Project Settings** -> **General** -> **Node.js Version**.
-  - Selecione **24.x** (já alinhado com o `package.json`).
-- [ ] **Cadastrar as Variáveis de Ambiente (Environment Variables):**
-  Adicione todas as chaves abaixo para o ambiente **Production**:
-  ```ini
-  # Banco de Dados Neon
-  DATABASE_URL="postgresql://..."
-  DIRECT_URL="postgresql://..."
-
-  # Clerk
-  NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY="pk_live_..."
-  CLERK_SECRET_KEY="sk_live_..."
-  NEXT_PUBLIC_CLERK_SIGN_IN_URL="/entrar"
-  NEXT_PUBLIC_CLERK_SIGN_UP_URL="/cadastro"
-  NEXT_PUBLIC_CLERK_AFTER_SIGN_IN_URL="/painel"
-  NEXT_PUBLIC_CLERK_AFTER_SIGN_UP_URL="/painel/perfil"
-
-  # Stripe
-  STRIPE_SECRET_KEY="sk_live_..."
-  STRIPE_WEBHOOK_SECRET="whsec_..."
-  STRIPE_PLANO_MENSAL_PRICE_ID="price_..."
-
-  # Resend
-  RESEND_API_KEY="re_..."
-  RESEND_FROM_EMAIL="AgendaJá <contato@seudominio.com.br>"
-  SUPPORT_EMAIL="suporte@seudominio.com.br"
-  RESEND_SIMULATION_ENABLED="false"
-
-  # Evolution WhatsApp
-  EVOLUTION_API_URL="https://whatsapp-api.seudominio.com.br"
-  EVOLUTION_API_KEY="sua_chave_mestra_vps"
-  EVOLUTION_WEBHOOK_PUBLIC_URL="https://seudominio.com.br/api/webhooks/whatsapp"
-  WHATSAPP_BOT_ENABLED="true"
-  WHATSAPP_SIMULATION_ENABLED="false"
-  WHATSAPP_MAX_INSTANCES="10"
-
-  # Segurança & Cron
-  CRON_SECRET="gere_um_token_aleatorio_seguro_aqui_com_64_caracteres"
-  ORIGEM_CANONICA_APP="https://seudominio.com.br"
-  NEXT_PUBLIC_APP_URL="https://seudominio.com.br"
-
-  # Cloudflare Turnstile
-  NEXT_PUBLIC_TURNSTILE_SITE_KEY="0x4AAAAAA..."
-  TURNSTILE_SECRET_KEY="0x4AAAAAA..."
-  ```
-- [ ] **Configurar o Cron de Lembretes Automáticos:**
-  - O arquivo `vercel.json` na raiz já contém a regra do cron diário para `/api/cron/lembretes`.
-  - Confirme na aba **Settings** -> **Cron Jobs** da Vercel que o job está agendado e ativo.
-CHECKED CRON JÁ ENABLED E PROJETO JÁ HOSPEDADO NA VERCEL
----
-
-## 7. Proteção de Entradas com Cloudflare Turnstile
-
-O Turnstile protege o fluxo de agendamento público contra bots e ataques automatizados sem incomodar o cliente com captchas visuais difíceis.
-
-### Ações necessárias:
-- [ ] **Acessar Cloudflare:** Entre no painel da Cloudflare e vá em **Turnstile**.
-- [ ] **Adicionar Site:**
-  - Nome do site: `AgendaJá`
-  - Domínio: Insira seu domínio (ex.: `seudominio.com.br` e `localhost` para testes locais).
-  - Modo do Widget: Selecione **Managed** (Recomendado).
-- [ ] **Copiar as Chaves:**
-  - `NEXT_PUBLIC_TURNSTILE_SITE_KEY`: Chave do site (pública).
-  - `TURNSTILE_SECRET_KEY`: Chave secreta.
+### 💳 Ações que você precisa fazer agora:
+1. Acesse o [Dashboard da Stripe](https://dashboard.stripe.com) ➔ **Desenvolvedores** ➔ **Webhooks**.
+2. Clique em **Adicionar endpoint** e preencha:
+   - **URL do endpoint:** `https://agendaja-three.vercel.app/api/webhooks/stripe`
+   - **Eventos:** Marque `checkout.session.completed`, `customer.subscription.*`, `invoice.payment_succeeded` e `invoice.payment_failed`.
+3. Clique em **Adicionar endpoint**, clique em **Revelar** no *Segredo de assinatura* e copie o código `whsec_...`.
+4. No painel da Vercel (**Settings ➔ Environment Variables**), edite a variável `STRIPE_WEBHOOK_SECRET`, cole o valor real e faça um **Redeploy**.
+5. No painel da Stripe, solicite a verificação da conta informando a URL `https://agendaja-three.vercel.app`.
 
 ---
 
-## 8. Checklist Geral de Liberação
+## 6. Proteção de Entradas com Cloudflare Turnstile
 
-Antes de divulgar a plataforma para os primeiros profissionais pagantes, marque cada item abaixo:
+- [x] **Código Integrado:** O componente Turnstile está integrado nos formulários públicos de agendamento.
+- [x] **Chaves Configuradas:** `NEXT_PUBLIC_TURNSTILE_SITE_KEY` e `TURNSTILE_SECRET_KEY` cadastradas.
 
-- [ ] Todas as variáveis de ambiente cadastradas na Vercel em modo **Production**.
-- [ ] Deploy na Vercel finalizado com status verde (Ready).
-- [ ] Domínio próprio com certificado SSL ativo (`https://seudominio.com.br`).
-- [ ] Domínio de e-mail verificado no Resend (status "Verified") e teste de lembrete recebido na caixa de entrada.
-- [ ] Conta Stripe em modo Live com produto e webhook criados; teste de assinatura realizado.
-- [ ] Evolution API rodando com HTTPS via Cloudflare Tunnel na VPS e teste de leitura de QR Code concluído.
-- [ ] Cron job `/api/cron/lembretes` testado com o `CRON_SECRET`.
-- [ ] Teste do fluxo completo de cliente: escolher serviço, selecionar horário, preencher dados, pagar sinal e receber confirmação no WhatsApp e E-mail.
-- [ ] Transição da CSP: Após 48h monitorando o console em produção sem alertas, alterar a linha do CSP no middleware para modo restritivo obrigatório (`reportOnly: false`).
+### 🛡️ Ação que você precisa fazer agora:
+1. Acesse o painel da [Cloudflare](https://dash.cloudflare.com) ➔ **Turnstile**.
+2. Clique no seu widget existente ➔ **Settings** (Configurações).
+3. Na lista de domínios permitidos, adicione:
+   ```text
+   agendaja-three.vercel.app
+   ```
+4. Salve para garantir que o captcha invisível aprove reservas feitas na URL da Vercel.
+
+---
+
+## 7. E-mails Transacionais com Resend (Domínio Próprio)
+
+- [x] **Chave de API:** `RESEND_API_KEY` cadastrada no projeto.
+- [!] **Regra de Produção:** Em produção, a Resend **não permite envio de `@resend.dev` para e-mails de clientes externos** (apenas para o e-mail do dono da conta).
+
+### 📧 Ação necessária para envio de e-mails em produção:
+1. Acesse [resend.com/domains](https://resend.com/domains) ➔ **Add Domain**.
+2. Digite seu domínio ou subdomínio (ex.: `agendaja.com.br` ou `notificacoes.agendaja.com.br`).
+3. Adicione os 3 registros DNS (`TXT` SPF, `TXT` DKIM, `MX`) no seu gerenciador de DNS (Cloudflare, Registro.br, etc.).
+4. Clique em **Verify DNS Records** até ficar com status verde (**Verified**).
+5. No painel da Vercel, atualize a variável:
+   ```ini
+   RESEND_FROM_EMAIL=AgendaJá <contato@seudominio.com.br>
+   ```
+
+---
+
+## 🧪 Roteiro de Teste Prático (Smoke Test)
+
+Depois de concluir as ações acima, execute o teste de ponta a ponta:
+
+1. **Teste de Cadastro & Login:**
+   - Acesse `https://agendaja-three.vercel.app/cadastro`.
+   - Crie uma conta de teste e acerte as etapas iniciais até o painel.
+2. **Teste do WhatsApp:**
+   - No painel, vá em **Integrações** e confirme o status **Conectado**.
+   - Faça uma reserva em um perfil público (`/p/seunome`) e confirme o envio da mensagem de confirmação no WhatsApp.
+3. **Teste da Assinatura Stripe:**
+   - No painel, vá em **Assinatura** ➔ clique em **Assinar Plano**.
+   - No Checkout seguro da Stripe, insira um cartão de teste (ou cartão real se a conta estiver ativa) e confirme se o webhook atualizou o status para **Ativo**.
