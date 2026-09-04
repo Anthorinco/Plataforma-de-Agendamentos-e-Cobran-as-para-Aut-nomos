@@ -8,7 +8,7 @@ import {
   UnplugIcon,
 } from "lucide-react";
 import Image from "next/image";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/componentes/ui/alert";
 import { Badge } from "@/componentes/ui/badge";
@@ -50,6 +50,20 @@ export function GerenciarIntegracoes({
   const [qrExpiraEm, setQrExpiraEm] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [pendente, iniciarTransicao] = useTransition();
+
+  // Polling automático enquanto o QR Code estiver visível na tela
+  useEffect(() => {
+    if (status.estado !== "AGUARDANDO_QR" && !qrCode) return;
+    const intervalo = setInterval(async () => {
+      const resultado = await verificarConexaoWhatsAppAction();
+      if (resultado.sucesso && resultado.dados.estado === "CONECTADA") {
+        setStatus(resultado.dados);
+        setQrCode(null);
+        setQrExpiraEm(null);
+      }
+    }, 3000);
+    return () => clearInterval(intervalo);
+  }, [status.estado, qrCode]);
 
   function executar(tarefa: () => Promise<void>) {
     setErro(null);

@@ -63,6 +63,16 @@ function hashSegredo(segredo: string): string {
 function mascararNumero(numero: string | null): string | null {
   if (!numero) return null;
   const limpo = numero.replace(/\D/g, "");
+  if (limpo.length === 12 || limpo.length === 13) {
+    const ddd = limpo.slice(2, 4);
+    const final = limpo.slice(-4);
+    return `+55 (${ddd}) •••••-${final}`;
+  }
+  if (limpo.length === 10 || limpo.length === 11) {
+    const ddd = limpo.slice(0, 2);
+    const final = limpo.slice(-4);
+    return `(${ddd}) •••••-${final}`;
+  }
   if (limpo.length < 4) return "••••";
   return `••••••${limpo.slice(-4)}`;
 }
