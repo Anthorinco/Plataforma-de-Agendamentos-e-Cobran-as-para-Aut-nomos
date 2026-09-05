@@ -97,4 +97,29 @@ describe("caixa de saída do WhatsApp", () => {
     );
     expect(dependencias.reivindicar).not.toHaveBeenCalled();
   });
+
+  it("tolera pequenos desvios de relógio ao reivindicar a entrega imediata", async () => {
+    const adapter = {
+      prepararInstancia: vi.fn(),
+      obterEstado: vi.fn(),
+      desconectar: vi.fn(),
+      enviarTexto: vi.fn().mockResolvedValue({ identificadorExterno: "ext-1" }),
+    };
+
+    await expect(
+      entregarMensagemWhatsApp(
+        "entrega-1",
+        adapter,
+        new Date("2026-08-21T12:00:00.000Z"),
+      ),
+    ).resolves.toBe("ENVIADA");
+
+    expect(dependencias.reivindicar).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          proximaTentativaEm: { lte: new Date("2026-08-21T12:00:10.000Z") },
+        }),
+      }),
+    );
+  });
 });

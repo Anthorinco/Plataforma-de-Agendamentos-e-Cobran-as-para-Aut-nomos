@@ -473,7 +473,7 @@ export async function processarEventoWhatsApp(
       select: { id: true },
     });
     if (entrega) {
-      const resultado = await entregarMensagemWhatsApp(entrega.id, adapter, agora);
+      const resultado = await entregarMensagemWhatsApp(entrega.id, adapter);
       if (resultado === "ADIADA") throw new ErroTemporarioWhatsApp();
     }
     return { estado: "REPETIDO" };
@@ -584,6 +584,7 @@ export async function processarEventoWhatsApp(
           eventoWhatsAppRecebidoId: evento.id,
           numeroTelefone: mensagem.numeroTelefone,
           texto: resposta.texto,
+          proximaTentativaEm: new Date(),
         },
         select: { id: true },
       });
@@ -591,7 +592,6 @@ export async function processarEventoWhatsApp(
     const resultadoEntrega = await entregarMensagemWhatsApp(
       entrega.id,
       adapter,
-      agora,
     );
     if (resultadoEntrega === "ADIADA") throw new ErroTemporarioWhatsApp();
     return { estado: "PROCESSADO" };

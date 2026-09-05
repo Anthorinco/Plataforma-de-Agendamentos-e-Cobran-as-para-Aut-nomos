@@ -24,7 +24,7 @@ export async function entregarMensagemWhatsApp(
     where: {
       id: entregaId,
       tentativas: { lt: MAXIMO_TENTATIVAS },
-      proximaTentativaEm: { lte: agora },
+      proximaTentativaEm: { lte: new Date(agora.getTime() + 10_000) },
       OR: [
         {
           estado: { in: ["PENDENTE", "FALHOU"] },
