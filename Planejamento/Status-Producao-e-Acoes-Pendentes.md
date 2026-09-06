@@ -1,6 +1,6 @@
 # Status Atual de Produção e Ações Pendentes (Setembro/2026)
 
-Este documento reflete as configurações reais da infraestrutura e as verificações executadas diretamente no servidor VPS e no deploy da Vercel.
+Este documento reflete as configurações reais da infraestrutura, as verificações executadas diretamente no servidor VPS, no deploy da Vercel e nos testes de ponta a ponta.
 
 ---
 
@@ -8,46 +8,42 @@ Este documento reflete as configurações reais da infraestrutura e as verifica�
 
 | Módulo / Serviço | Status | O que já foi feito / resolvido | Pendências restantes |
 | :--- | :---: | :--- | :--- |
-| **1. Banco de Dados (Neon)** | ✅ **100% Pronto** | Migrações, pooler e `DIRECT_URL` validados | Nenhuma |
+| **1. Banco de Dados (Neon)** | ✅ **100% Pronto** | Migrações (7), pooler e `DIRECT_URL` validados | Nenhuma |
 | **2. Autenticação (Clerk)** | ✅ **100% Pronto** | Chaves de produção `pk_live_...` ativas e auto-proxy `/__clerk` operando com HTTP 200 | Login com Google opcional |
-| **3. Pagamentos (Stripe)** | 🟡 **Aguardando Webhook** | Página com preços `#precos`, Termos, Privacidade e Reembolso no ar | Registrar endpoint no Stripe e colar `whsec_...` na Vercel |
-| **4. E-mails (Resend)** | 🟡 **Aguardando Domínio** | API Key configurada no projeto | Cadastrar e validar domínio próprio no painel do Resend |
-| **5. WhatsApp (VPS / Evolution)** | 🟢 **VPS Configurada e Segura** | Docker, Redis, Postgres e Evolution API rodando; porta 8080 fechada externamente; Cloudflare Tunnel ativo | Escanear QR Code para parear WhatsApp e mudar `WHATSAPP_BOT_ENABLED=true` |
-| **6. Hospedagem (Vercel)** | ✅ **100% Pronto** | Site no ar em `https://agendaja-three.vercel.app`, CSP dinâmico, Cron ativo | Nenhuma |
-| **7. Anti-Bot (Turnstile)** | 🟡 **Ação no Painel** | Chaves configuradas no `.env` | Adicionar domínio `agendaja-three.vercel.app` no painel Cloudflare |
+| **3. WhatsApp (VPS / Evolution)** | ✅ **100% Operacional** | Pareado com o número `557996630993`, instância ativa (`open`), webhook configurado, bot habilitado, fluxo real testado e correções de loop/sessão/skew aplicadas | *(Opcional)* Configurar túnel nomeado permanente quando tiver domínio |
+| **4. Hospedagem (Vercel)** | ✅ **100% Pronto** | Site no ar em `https://agendaja-three.vercel.app`, CSP dinâmico, Cron ativo, região `gru1` (SP) | Nenhuma |
+| **5. Painel do SaaS (Agenda)** | ✅ **100% Pronto** | Gestão de reservas com novo card de Reservas Pendentes no topo do `/painel` | Nenhuma |
+| **6. Pagamentos (Stripe)** | 🟡 **Aguardando Webhook** | Página com preços `#precos`, Termos, Privacidade e Reembolso no ar | Registrar endpoint no Stripe e colar `whsec_...` na Vercel |
+| **7. Anti-Bot (Turnstile)** | 🟡 **Ação no Painel** | Chaves configuradas no `.env` e integradas no formulário | Adicionar domínio `agendaja-three.vercel.app` no painel Cloudflare |
+| **8. E-mails (Resend)** | 🟡 **Aguardando Domínio** | API Key configurada no projeto | Cadastrar e validar domínio próprio no painel do Resend |
 
 ---
 
-## 🖥️ 5. WhatsApp com Evolution API na VPS (Auditado e Corrigido por Nós)
+## 📱 3. WhatsApp com Evolution API na VPS (Conectado e Testado)
 
-Acessamos diretamente a sua VPS (`134.65.226.153`) via chave SSH e realizamos todas as verificações e endurecimento de segurança:
+Acessamos diretamente a sua VPS (`134.65.226.153`) e o sistema foi colocado em operação real:
 
-### O que encontramos e corrigimos na VPS:
-1. **Docker e Contêineres:**
-   * O Docker e o Docker Compose estão instalados e funcionando perfeitamente.
-   * Contêineres ativos: `evolution_api`, `evolution_postgres` e `evolution_redis`.
-2. **Correção de Segurança de Rede:**
-   * A porta `8080` estava exposta publicamente para toda a internet (`0.0.0.0:8080`).
-   * **Alteração realizada:** Atualizamos o `docker-compose.yml` da VPS para amarrar a porta estritamente a `127.0.0.1:8080:8080`. Agora a Evolution API não aceita conexões diretas desprotegidas pela internet.
-3. **Configuração de Produção:**
-   * Atualizamos o `.env` da VPS desativando interfaces administrativas expostas (`SWAGGER_ENABLED=false` e `MANAGER_ENABLED=false`).
-   * Fixamos `SERVER_URL=https://skill-uses-leads-label.trycloudflare.com`.
-4. **Cloudflare Tunnel:**
-   * O processo `cloudflared` está ativo no servidor rodando em segundo plano.
-   * URL pública segura ativa: `https://skill-uses-leads-label.trycloudflare.com` (respondendo `HTTP 200` com a versão `2.3.7` da Evolution API).
-5. **Instância `agendaja`:**
-   * A instância do robô já foi criada na Evolution API e está aguardando conexão.
-
-### O que falta para o WhatsApp funcionar 100%:
-- [ ] **Escanear o QR Code:**
-  - Acesse o painel da aplicação em `https://agendaja-three.vercel.app/painel/integracoes`.
-  - Conecte o aparelho de teste escaneando o QR Code pelo WhatsApp do celular.
-- [ ] **Ligar o Bot na Vercel:**
-  - No painel da Vercel (**Settings ➔ Environment Variables**), mude a variável `WHATSAPP_BOT_ENABLED` de `false` para `true` e faça um Redeploy.
+### O que já está 100% funcionando:
+1. **Infraestrutura da VPS:**
+   - Docker e Docker Compose rodando continuamente com `evolution_api`, `evolution_postgres` e `evolution_redis`.
+   - Porta 8080 fechada para acessos externos diretos (vinculada a `127.0.0.1:8080`).
+   - Cloudflare Tunnel ativo via `cloudflared`.
+2. **Pareamento e Conexão:**
+   - Instância `agendaja-15540e53-100c-48cf-a486-f9ae6bbe1a2f` conectada com status `open` ao número `557996630993` (Anthoni).
+   - Webhook registrado e apontando para `https://agendaja-three.vercel.app/api/webhooks/whatsapp` com token Bearer seguro.
+   - Variável `WHATSAPP_BOT_ENABLED=true` ativa na Vercel.
+3. **Melhorias de Atendimento e Correções de Bugs:**
+   - **Silenciamento no Menu:** O robô não entra mais em loop reenviando o menu para mensagens casuais.
+   - **Encerramento de Conversa:** Finalização imediata da sessão (`FINALIZADA`) ao terminar uma reserva, liberando profissional e cliente para conversarem normalmente.
+   - **Comandos Universais:** `SAIR` para encerrar em qualquer ponto e `CANCELAR` para cancelar o fluxo; reconhecimento de comandos com acentuação (`INÍCIO`, `SERVIÇOS`).
+   - **Skew de Relógio:** Tolerância de 10s para entrega imediata sem retenção na fila.
+   - **Validações Rígidas:** Aceitação de datas `DD/MM/AAAA` e `AAAA-MM-DD` com verificação de dias reais no calendário. Rejeição de números corrompidos (`1abc`).
+   - **Desempenho:** Região `gru1` (São Paulo) no `vercel.json`, exclusão de webhook do proxy Clerk e `linkPreview: false`.
+   - **Botão de Acesso:** Botão "Agendar pelo WhatsApp" disponível no perfil público do profissional com comando pré-preenchido.
 
 ---
 
-## 💳 3. Pagamentos e Assinaturas com Stripe (Ação no Painel Stripe)
+## 💳 6. Pagamentos e Assinaturas com Stripe (Ação no Painel Stripe)
 
 Todas as páginas exigidas pelo Stripe foram criadas e estão no ar:
 - Preços: `https://agendaja-three.vercel.app/#precos`
@@ -68,13 +64,22 @@ Todas as páginas exigidas pelo Stripe foram criadas e estão no ar:
    - `invoice.payment_succeeded`
    - `invoice.payment_failed`
 5. Salve o endpoint e copie o **Segredo de assinatura** (`whsec_...`).
-6. Vá na Vercel em **Settings ➔ Environment Variables**, edite `STRIPE_WEBHOOK_SECRET`, cole o valor copiado e dê **Redeploy**.
+6. Vá na Vercel em **Settings ➔ Environment Variables**, edite `STRIPE_WEBHOOK_SECRET`, cole o valor copiado e faça um **Redeploy**.
 
 ---
 
-## 📧 4. E-mails Transacionais com Resend (Domínio Próprio)
+## 🛡️ 7. Cloudflare Turnstile (Anti-Bot)
 
-A chave da API já está no projeto. Porém, em produção a Resend não permite enviar mensagens de `@resend.dev` para e-mails de clientes externos.
+Para evitar que o captcha bloqueie reservas legítimas no domínio da Vercel:
+1. Acesse o painel da [Cloudflare](https://dash.cloudflare.com) ➔ **Turnstile**.
+2. No seu widget existente, clique em **Settings**.
+3. Adicione o domínio `agendaja-three.vercel.app` na lista de domínios autorizados e salve.
+
+---
+
+## 📧 8. E-mails Transacionais com Resend (Domínio Próprio)
+
+A chave da API já está no projeto. Em produção, a Resend não permite enviar mensagens de `@resend.dev` para e-mails de clientes externos.
 
 ### O que falta você fazer no Resend:
 1. Acesse [resend.com/domains](https://resend.com/domains) e clique em **Add Domain**.
@@ -85,12 +90,3 @@ A chave da API já está no projeto. Porém, em produção a Resend não permite
    ```ini
    RESEND_FROM_EMAIL=AgendaJá <contato@seudominio.com.br>
    ```
-
----
-
-## 🛡️ 7. Cloudflare Turnstile (Anti-Bot)
-
-Para evitar que o captcha bloqueie reservas legítimas no domínio da Vercel:
-1. Acesse o painel da [Cloudflare](https://dash.cloudflare.com) ➔ **Turnstile**.
-2. No seu widget existente, clique em **Settings**.
-3. Adicione o domínio `agendaja-three.vercel.app` na lista de domínios autorizados e salve.
