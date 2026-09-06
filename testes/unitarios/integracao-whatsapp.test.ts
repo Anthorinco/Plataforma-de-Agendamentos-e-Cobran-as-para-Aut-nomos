@@ -169,3 +169,38 @@ describe("configuração Evolution", () => {
     expect(corpo).not.toHaveProperty("webhookBase64");
   });
 });
+
+
+describe("envio sem repetição imediata", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("deixa a nova tentativa para a fila quando a resposta da Evolution falha", async () => {
+    const enviar = vi.fn().mockRejectedValue(new Error("timeout após envio"));
+    vi.stubGlobal("fetch", enviar);
+    const cliente = criarClienteEvolution({
+      apiUrl: "https://evolution.agendaja.test", apiKey: "chave-de-teste",
+      webhookPublicUrl: "https://app.agendaja.test/api/webhooks/whatsapp",
+      maximoInstancias: 1, simulacaoAtiva: false,
+    });
+    await expect(cliente.enviarTexto("instancia", "5579999999999", "Olá")).rejects.toThrow();
+    expect(enviar).toHaveBeenCalledTimes(1);
+  });
+});
+
+
+describe("respostas de texto sem consulta para prévia de links", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  it("desliga a prévia mantendo o conteúdo e o destinatário", async () => {
+    const enviar = vi.fn().mockResolvedValue(new Response(JSON.stringify({ key: { id: "mensagem-1" } })));
+    vi.stubGlobal("fetch", enviar);
+    const cliente = criarClienteEvolution({
+      apiUrl: "https://evolution.agendaja.test", apiKey: "chave-de-teste",
+      webhookPublicUrl: "https://app.agendaja.test/api/webhooks/whatsapp",
+      maximoInstancias: 1, simulacaoAtiva: false,
+    });
+    await cliente.enviarTexto("instancia", "5579999999999", "Acesse https://app.agendaja.test");
+    expect(JSON.parse(enviar.mock.calls[0][1].body)).toEqual({
+      number: "5579999999999", text: "Acesse https://app.agendaja.test", linkPreview: false,
+    });
+  });
+});

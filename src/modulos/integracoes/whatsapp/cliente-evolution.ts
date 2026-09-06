@@ -213,25 +213,18 @@ function criarClienteReal(configuracao: ConfiguracaoEvolution): ClienteEvolution
     },
 
     async enviarTexto(nomeInstancia, numero, texto) {
-      let ultimoErro: unknown;
-      for (let tentativa = 0; tentativa < 2; tentativa += 1) {
-        try {
-          const resposta = await requisitar(
-            `/message/sendText/${encodeURIComponent(nomeInstancia)}`,
-            {
-              method: "POST",
-              body: JSON.stringify({ number: numero, text: texto }),
-            },
-          );
-          return {
-            identificadorExterno:
-              buscarTexto(resposta, [["key", "id"], ["id"]]) ?? randomUUID(),
-          };
-        } catch (erro) {
-          ultimoErro = erro;
-        }
-      }
-      throw ultimoErro;
+      // A fila controla as retentativas; repetir aqui pode duplicar um envio aceito antes do timeout.
+      const resposta = await requisitar(
+        `/message/sendText/${encodeURIComponent(nomeInstancia)}`,
+        {
+          method: "POST",
+          body: JSON.stringify({ number: numero, text: texto, linkPreview: false }),
+        },
+      );
+      return {
+        identificadorExterno:
+          buscarTexto(resposta, [["key", "id"], ["id"]]) ?? randomUUID(),
+      };
     },
   };
 }

@@ -14,6 +14,12 @@ import { calcularCombinacaoServicos } from "@/modulos/servicos";
 
 const DURACAO_SESSAO_MS = 30 * 60_000;
 const DURACAO_BLOQUEIO_EVENTO_MS = 60_000;
+const ROTULOS_ESTADO: Record<string, string> = {
+  AGUARDANDO_PAGAMENTO: "aguardando pagamento",
+  AGUARDANDO_CONFIRMACAO: "aguardando confirmação do profissional",
+  CONFIRMADA: "confirmada",
+  ALTERACAO_SOLICITADA: "alteração em análise",
+};
 
 type DadosSessao = Readonly<{
   servicoIds?: readonly string[];
@@ -88,11 +94,12 @@ function menu(nomePublico: string, nomeCliente?: string | null): string {
   return [
     saudacao,
     "",
-    "Digite:",
+    "Como posso ajudar? Responda com uma opção:",
     "1 — agendar um horário",
     "2 — consultar suas próximas reservas",
     "3 — informar que realizou o pagamento",
-    "MENU — ver estas opções novamente",
+    "MENU — voltar ao início",
+    "SAIR — encerrar o atendimento automático",
   ].join("\n");
 }
 
@@ -124,10 +131,21 @@ async function responderMenuOuAcao(
   });
   if (!perfil) throw new ErroTemporarioWhatsApp();
 
-  const comando = mensagem.texto.trim().toUpperCase();
+  const comando = mensagem.texto.trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
   const dados = dadosDaSessao(sessao.dadosTemporarios);
+  if (["SAIR", "FECHAR", "TCHAU", "FINALIZAR", "ENCERRAR"].includes(comando)) {
+    return respostaBot(
+      "Atendimento encerrado. Se precisar, envie MENU.",
+      "FINALIZADA",
+      null,
+    );
+  }
+
   if (["MENU", "INICIO", "VOLTAR", "CANCELAR", "0"].includes(comando)) {
-    return respostaBot(menu(perfil.nomePublico), "MENU_PRINCIPAL", null);
+    return respostaBot(
+      (comando === "CANCELAR" ? "Etapa interrompida. Nenhuma reserva existente foi cancelada.\n\n" : "") + menu(perfil.nomePublico),
+      "MENU_PRINCIPAL", null,
+    );
   }
 
   if (sessao.etapa === "MENU_PRINCIPAL") {
@@ -142,14 +160,14 @@ async function responderMenuOuAcao(
       }
       return respostaBot(
         [
-          "Escolha um ou mais serviços compatíveis, separados por vírgula:",
+          "Qual serviço você deseja? Envie o número ou combine opções separadas por vírgula:",
           "",
           ...servicos.map(
             (servico, indice) =>
               `${indice + 1} — ${servico.nome} (${formatarDinheiro(servico.precoCentavos)})`,
           ),
           "",
-          "Exemplo: 1,2",
+          "Exemplo: 1 ou 1,2. Para voltar, envie MENU. Para encerrar, SAIR.",
         ].join("\n"),
         "ESCOLHENDO_SERVICOS",
         { servicoIds: servicos.map(({ id }) => id) },
@@ -169,6 +187,10 @@ async function responderMenuOuAcao(
             ],
           },
           fim: { gt: new Date() },
+          OR: [
+            { estado: { not: "AGUARDANDO_PAGAMENTO" } },
+            { expiraEm: { gt: new Date() } },
+          ],
           estado: {
             in: [
               "AGUARDANDO_PAGAMENTO",
@@ -190,7 +212,7 @@ async function responderMenuOuAcao(
           "Suas próximas reservas:",
           ...reservas.map(
             (reserva) =>
-              `• ${dataHoraLocal(reserva.inicio, perfil.fusoHorario)} — ${reserva.servicos.map(({ nome }) => nome).join(", ")} — ${reserva.estado}`,
+              `• ${dataHoraLocal(reserva.inicio, perfil.fusoHorario)} — ${reserva.servicos.map(({ nome }) => nome).join(", ")} — ${ROTULOS_ESTADO[reserva.estado] ?? reserva.estado}`,
           ),
         ].join("\n"),
       };
@@ -224,17 +246,10 @@ async function responderMenuOuAcao(
       });
       return {
         texto:
-          "Pagamento informado. O horário seguirá bloqueado até a decisão do profissional no painel.",
+          "Recebemos seu aviso de pagamento! O profissional ainda precisa conferir e confirmar a reserva. Envie RESERVAS para acompanhar.",
       };
     }
 
-    if (["SAIR", "FECHAR", "TCHAU", "FINALIZAR", "ENCERRAR"].includes(comando)) {
-      return respostaBot(
-        "Atendimento encerrado. Se precisar, envie MENU.",
-        "FINALIZADA",
-        null,
-      );
-    }
 
     // Se o cliente enviar qualquer texto não reconhecido enquanto estiver no menu principal,
     // silenciamos para evitar eco/spam em conversas humanas.
@@ -243,7 +258,7 @@ async function responderMenuOuAcao(
 
   if (sessao.etapa === "ESCOLHENDO_SERVICOS") {
     const indices = [...new Set(
-      mensagem.texto.split(",").map((item) => Number.parseInt(item.trim(), 10) - 1),
+      mensagem.texto.split(",").map((item) => /^\d+$/.test(item.trim()) ? Number(item.trim()) - 1 : NaN),
     )];
     const catalogo = dados.servicoIds ?? [];
     if (
@@ -257,6 +272,9 @@ async function responderMenuOuAcao(
     const servicos = await prisma.servico.findMany({
       where: { id: { in: servicoIds }, perfilProfissionalId: perfil.id, ativo: true },
     });
+    if (servicos.length !== servicoIds.length) {
+      return respostaBot("Um dos serviços não está mais disponível. Envie 1 para ver a lista atualizada.", "MENU_PRINCIPAL", null);
+    }
     try {
       calcularCombinacaoServicos(servicos);
     } catch {
@@ -266,20 +284,22 @@ async function responderMenuOuAcao(
       };
     }
     return respostaBot(
-      "Informe a data desejada no formato AAAA-MM-DD. Exemplo: 2026-09-15",
+      "Para qual dia? Envie a data no formato DD/MM/AAAA (exemplo: 15/09/2026). Para voltar ao início, envie MENU.",
       "ESCOLHENDO_DATA",
       { servicoIds },
     );
   }
 
   if (sessao.etapa === "ESCOLHENDO_DATA") {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(mensagem.texto.trim()) || !dados.servicoIds) {
-      return { texto: "Informe uma data válida no formato AAAA-MM-DD." };
+    const data = mensagem.texto.trim().replace(/^(\d{2})\/(\d{2})\/(\d{4})$/, "$3-$2-$1");
+    const instante = new Date(`${data}T12:00:00.000Z`);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(data) || Number.isNaN(instante.getTime()) || instante.toISOString().slice(0, 10) !== data || !dados.servicoIds?.length) {
+      return { texto: "Informe uma data válida no formato DD/MM/AAAA. Exemplo: 15/09/2026." };
     }
     const horarios = await calcularHorariosDisponiveis(
       perfil.slug,
       dados.servicoIds,
-      mensagem.texto.trim(),
+      data,
     );
     const exibidos = horarios.slice(0, 8);
     if (exibidos.length === 0) {
@@ -302,13 +322,13 @@ async function responderMenuOuAcao(
   }
 
   if (sessao.etapa === "ESCOLHENDO_HORARIO") {
-    const indice = Number.parseInt(mensagem.texto.trim(), 10) - 1;
+    const indice = /^\d+$/.test(mensagem.texto.trim()) ? Number(mensagem.texto.trim()) - 1 : NaN;
     const inicio = dados.horariosDisponiveis?.[indice];
     if (!inicio || !dados.servicoIds) {
       return { texto: "Escolha um dos números de horário exibidos." };
     }
     return respostaBot(
-      "Para concluir, informe seu nome completo.",
+      `Horário escolhido: ${dataHoraLocal(new Date(inicio), perfil.fusoHorario)}.\nPara solicitar a reserva, informe seu nome completo.\nMENU — recomeçar | SAIR — encerrar`,
       "SOLICITANDO_NOME",
       { servicoIds: dados.servicoIds, inicio },
     );
@@ -339,8 +359,16 @@ async function responderMenuOuAcao(
       });
       return respostaBot(
         reserva.estado === "AGUARDANDO_PAGAMENTO"
-          ? `Pré-reserva criada. Informe o pagamento em até 30 minutos e depois envie PAGUEI. Total: ${formatarDinheiro(reserva.precoTotalCentavos)}.`
-          : "Reserva criada e aguardando a confirmação do profissional no painel.",
+          ? [
+              `Pré-reserva criada para ${dataHoraLocal(new Date(reserva.inicio), perfil.fusoHorario)}.`,
+              `Total dos serviços: ${formatarDinheiro(reserva.precoTotalCentavos)}.`,
+              `Valor a pagar agora: ${formatarDinheiro(reserva.valorAntecipadoCentavos)}.`,
+              reserva.instrucoesCobrancaExterna || "Peça ao profissional as instruções para realizar o pagamento.",
+              reserva.expiraEm ? `Prazo para informar o pagamento: ${dataHoraLocal(new Date(reserva.expiraEm), perfil.fusoHorario)}.` : "",
+              "Após pagar, envie PAGUEI. A reserva ainda depende da confirmação do profissional.",
+              "Para consultar suas reservas, envie RESERVAS.",
+            ].filter(Boolean).join("\n")
+          : `Solicitação recebida para ${dataHoraLocal(new Date(reserva.inicio), perfil.fusoHorario)}! Aguarde a confirmação do profissional.\nPara acompanhar, envie RESERVAS.`,
         "FINALIZADA",
         null,
       );
@@ -444,7 +472,7 @@ export async function processarEventoWhatsApp(
   const ativa = Boolean(
     sessao && sessao.expiraEm > agora && sessao.etapa !== "FINALIZADA",
   );
-  const comandoTexto = mensagem.texto.trim().toUpperCase();
+  const comandoTexto = mensagem.texto.trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
   const ativacaoValida =
     codigoRecebido(mensagem.texto) === integracao.codigoAtivacaoPublico;
   const COMANDOS_ATIVACAO_EXPLICITA = new Set([

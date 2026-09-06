@@ -30,10 +30,12 @@ export default clerkMiddleware({
 
 export const config = {
   matcher: [
-    // Pula arquivos estáticos e internos do Next.js, executando nas demais rotas
-    "/((?!_next|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest)).*)",
-    // Sempre executa para rotas de API e auto-proxy do Clerk
-    "/(api|trpc)(.*)",
+    // O webhook WhatsApp autentica o segredo da instância na própria rota.
+    // Evita executar Clerk e gerar CSP para cada mensagem recebida.
+    "/((?!api/webhooks/whatsapp/?$|_next|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest)).*)",
+    // Preserva as demais APIs e o auto-proxy do Clerk.
+    "/api/((?!webhooks/whatsapp/?$).*)",
+    "/trpc(.*)",
     "/__clerk/:path*",
   ],
 };
