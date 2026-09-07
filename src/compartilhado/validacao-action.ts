@@ -53,7 +53,12 @@ function traduzirErro(erro: unknown): ErroActionDTO {
     };
   }
 
-  if (codigoPrisma === "P2034") {
+  if (
+    codigoPrisma === "P2034" ||
+    (codigoPrisma === "P2010" &&
+      (metadadosPrisma.includes("40001") ||
+        metadadosPrisma.includes("40P01")))
+  ) {
     return {
       codigo: "CONFLITO",
       mensagem: "Os dados mudaram durante a operação. Tente novamente.",

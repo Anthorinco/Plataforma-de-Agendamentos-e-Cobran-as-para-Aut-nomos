@@ -74,6 +74,67 @@ function correlacao(valor?: string): string {
   return valor ?? randomUUID();
 }
 
+function traduzirErroConcorrencia(erro: unknown): never {
+  if (erro instanceof ErroAplicacao) throw erro;
+
+  const codigoPrisma =
+    typeof erro === "object" && erro !== null && "code" in erro
+      ? String(erro.code)
+      : null;
+  const metadadosPrisma = (() => {
+    if (typeof erro !== "object" || erro === null || !("meta" in erro)) {
+      return "";
+    }
+    try {
+      return JSON.stringify(erro.meta);
+    } catch {
+      return String(erro.meta);
+    }
+  })();
+
+  if (
+    codigoPrisma === "P2004" ||
+    (codigoPrisma === "P2010" &&
+      (metadadosPrisma.includes("23P01") ||
+        metadadosPrisma.includes("Reserva_sem_sobreposicao_ativa")))
+  ) {
+    throw new ErroAplicacao("CONFLITO", "O horário não está mais disponível.");
+  }
+
+  if (
+    codigoPrisma === "P2034" ||
+    (codigoPrisma === "P2010" &&
+      (metadadosPrisma.includes("40001") ||
+        metadadosPrisma.includes("40P01")))
+  ) {
+    throw new ErroAplicacao(
+      "CONFLITO",
+      "Os dados mudaram durante a operação. Tente novamente.",
+    );
+  }
+
+  if (codigoPrisma === "P2002") {
+    throw new ErroAplicacao("CONFLITO", "Já existe um registro com esses dados.");
+  }
+
+  if (codigoPrisma === "P2025") {
+    throw new ErroAplicacao("NAO_ENCONTRADO", "O registro solicitado não foi encontrado.");
+  }
+
+  throw erro;
+}
+
+async function executarTransacaoCiclo<T>(
+  operacao: (transacao: Transacao) => Promise<T>,
+): Promise<T> {
+  const prisma = obterPrisma();
+  try {
+    return await prisma.$transaction(operacao, { isolationLevel: "Serializable" });
+  } catch (erro) {
+    traduzirErroConcorrencia(erro);
+  }
+}
+
 async function registrarHistorico(
   transacao: Transacao,
   dados: Readonly<{
@@ -208,26 +269,26 @@ async function obterPorToken(
   tokenReserva: string,
   audiencia: AudienciaReserva,
 ): Promise<ReservaDTO> {
-  const prisma = obterPrisma();
   const agora = new Date();
   const idCorrelacao = correlacao();
 
-  return prisma.$transaction(async (transacao) => {
+  const reserva = await executarTransacaoCiclo(async (transacao) => {
     await expirarReservaPorToken(
       transacao,
       tokenReserva,
       agora,
       idCorrelacao,
     );
-    const reserva = await transacao.reserva.findUnique({
+    const registro = await transacao.reserva.findUnique({
       where: { tokenPublico: tokenReserva },
       include: inclusaoReservaDTO,
     });
-    if (!reserva) {
+    if (!registro) {
       throw new ErroAplicacao("NAO_ENCONTRADO", "A reserva não foi encontrada.");
     }
-    return paraReservaDTO(reserva, audiencia);
+    return registro;
   });
+  return paraReservaDTO(reserva, audiencia);
 }
 
 async function criar({
@@ -238,11 +299,10 @@ async function criar({
   chaveIdempotenciaOrigem,
 }: CriarReservaNoCicloInput): Promise<ReservaDTO> {
   const perfilPublico = await obterPerfilPublicavelPorSlug(dados.perfilSlug);
-  const prisma = obterPrisma();
   const agora = new Date();
   const idCorrelacao = correlacao(correlacaoId);
 
-  const reserva = await prisma.$transaction(
+  const reserva = await executarTransacaoCiclo(
     async (transacao) => {
       if (chaveIdempotenciaOrigem) {
         const existente = await transacao.reserva.findUnique({
@@ -340,7 +400,6 @@ async function criar({
         include: inclusaoReservaDTO,
       });
     },
-    { isolationLevel: "Serializable" },
   );
 
   return paraReservaDTO(reserva, "CLIENTE");
@@ -370,7 +429,7 @@ async function informarPagamento({
     }
   }
 
-  await prisma.$transaction((transacao) =>
+  await executarTransacaoCiclo((transacao) =>
     expirarReservaPorToken(
       transacao,
       dados.tokenReserva,
@@ -379,7 +438,7 @@ async function informarPagamento({
     ),
   );
 
-  const reserva = await prisma.$transaction(
+  const reserva = await executarTransacaoCiclo(
     async (transacao) => {
       const atual = await transacao.reserva.findUnique({
         where: { tokenPublico: dados.tokenReserva },
@@ -421,7 +480,6 @@ async function informarPagamento({
         include: inclusaoReservaDTO,
       });
     },
-    { isolationLevel: "Serializable" },
   );
 
   return paraReservaDTO(reserva, "CLIENTE");
@@ -432,11 +490,10 @@ async function decidir({
   perfilProfissionalId,
   correlacaoId,
 }: DecidirReservaNoCicloInput): Promise<ReservaDTO> {
-  const prisma = obterPrisma();
   const agora = new Date();
   const idCorrelacao = correlacao(correlacaoId);
 
-  const reserva = await prisma.$transaction(
+  const reserva = await executarTransacaoCiclo(
     async (transacao) => {
       const atual = await transacao.reserva.findFirst({
         where: { id: dados.reservaId, perfilProfissionalId },
@@ -486,7 +543,6 @@ async function decidir({
         include: inclusaoReservaDTO,
       });
     },
-    { isolationLevel: "Serializable" },
   );
 
   return paraReservaDTO(reserva, "PROFISSIONAL");
@@ -497,11 +553,10 @@ async function solicitarAlteracao({
   origem,
   correlacaoId,
 }: SolicitarAlteracaoNoCicloInput): Promise<ReservaDTO> {
-  const prisma = obterPrisma();
   const agora = new Date();
   const idCorrelacao = correlacao(correlacaoId);
 
-  await prisma.$transaction((transacao) =>
+  await executarTransacaoCiclo((transacao) =>
     expirarReservaPorToken(
       transacao,
       dados.tokenReserva,
@@ -510,7 +565,7 @@ async function solicitarAlteracao({
     ),
   );
 
-  const reserva = await prisma.$transaction(
+  const reserva = await executarTransacaoCiclo(
     async (transacao) => {
       const atual = await transacao.reserva.findUnique({
         where: { tokenPublico: dados.tokenReserva },
@@ -580,7 +635,6 @@ async function solicitarAlteracao({
         include: inclusaoReservaDTO,
       });
     },
-    { isolationLevel: "Serializable" },
   );
 
   return paraReservaDTO(reserva, "CLIENTE");
@@ -591,11 +645,10 @@ async function decidirAlteracao({
   perfilProfissionalId,
   correlacaoId,
 }: DecidirAlteracaoNoCicloInput): Promise<ReservaDTO> {
-  const prisma = obterPrisma();
   const agora = new Date();
   const idCorrelacao = correlacao(correlacaoId);
 
-  const reserva = await prisma.$transaction(
+  const reserva = await executarTransacaoCiclo(
     async (transacao) => {
       const atual = await transacao.reserva.findFirst({
         where: { id: dados.reservaId, perfilProfissionalId },
@@ -682,7 +735,6 @@ async function decidirAlteracao({
         include: inclusaoReservaDTO,
       });
     },
-    { isolationLevel: "Serializable" },
   );
 
   return paraReservaDTO(reserva, "PROFISSIONAL");
@@ -693,11 +745,10 @@ async function registrarResultado({
   perfilProfissionalId,
   correlacaoId,
 }: RegistrarResultadoNoCicloInput): Promise<ReservaDTO> {
-  const prisma = obterPrisma();
   const agora = new Date();
   const idCorrelacao = correlacao(correlacaoId);
 
-  const reserva = await prisma.$transaction(
+  const reserva = await executarTransacaoCiclo(
     async (transacao) => {
       const atual = await transacao.reserva.findFirst({
         where: { id: dados.reservaId, perfilProfissionalId },
@@ -739,7 +790,6 @@ async function registrarResultado({
         include: inclusaoReservaDTO,
       });
     },
-    { isolationLevel: "Serializable" },
   );
 
   return paraReservaDTO(reserva, "PROFISSIONAL");
