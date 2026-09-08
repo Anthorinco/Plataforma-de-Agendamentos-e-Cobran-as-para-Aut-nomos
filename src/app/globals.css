@@ -155,3 +155,67 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Movimento restrito à home: preserva rolagem nativa e conteúdo sem JavaScript. */
+[data-home-motion] main section[id] {
+  scroll-margin-top: 5.5rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:has([data-home-motion]) {
+    scroll-behavior: smooth;
+  }
+
+  .home-introducao > * {
+    animation: home-entrada 620ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .home-introducao > :nth-child(2) { animation-delay: 70ms; }
+  .home-introducao > :nth-child(3) { animation-delay: 140ms; }
+  .home-produto-inicial {
+    animation: home-entrada 780ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  [data-home-motion] [data-revelado="true"] {
+    animation: home-revelar 650ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  [data-home-motion] [data-revelado]:focus-within {
+    animation: none;
+  }
+
+  [data-home-motion] a[data-slot="button"] {
+    transition-property: color, background-color, border-color, box-shadow, transform;
+    transition-duration: 180ms;
+    transition-timing-function: ease-out;
+  }
+
+  [data-home-motion] a[data-slot="button"]:active {
+    transform: translateY(1px) scale(0.98);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    [data-home-motion] main a[data-slot="button"]:hover:not(:active) {
+      transform: translateY(-2px);
+    }
+
+    [data-home-motion] main a[data-slot="button"] > svg {
+      transition: transform 180ms ease-out;
+    }
+
+    [data-home-motion] main a[data-slot="button"]:hover > svg {
+      transform: translateX(3px);
+    }
+  }
+}
+
+/* A entrada do hero não esconde título ou imagem durante o carregamento. */
+@keyframes home-entrada {
+  from { transform: translateY(16px); }
+  to { transform: translateY(0); }
+}
+
+@keyframes home-revelar {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}

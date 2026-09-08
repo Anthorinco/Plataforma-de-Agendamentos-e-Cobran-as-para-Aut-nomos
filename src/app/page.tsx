@@ -11,6 +11,7 @@ import Link from "next/link";
 
 import { formatarDinheiro } from "@/compartilhado/formatacao";
 import { CabecalhoPublico } from "@/componentes/cabecalho-publico";
+import { MovimentoHome } from "@/componentes/landing/movimento-home";
 import { MolduraProduto } from "@/componentes/landing/moldura-produto";
 import { RodapePublico } from "@/componentes/rodape-publico";
 import { Button } from "@/componentes/ui/button";
@@ -51,13 +52,13 @@ const compromissos = [
 
 export default function PaginaInicial() {
   return (
-    <div className="min-h-[100dvh] bg-background text-foreground selection:bg-primary/20 selection:text-primary">
+    <MovimentoHome className="min-h-[100dvh] bg-background text-foreground selection:bg-primary/20 selection:text-primary">
       <CabecalhoPublico />
 
       <main id="conteudo-principal">
         <section className="relative overflow-hidden border-b">
           <div className="mx-auto grid min-h-[calc(100dvh-4rem)] max-w-7xl 2xl:max-w-[1536px] items-center gap-12 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-12 lg:gap-10 lg:px-8 lg:py-16">
-            <div className="flex flex-col items-start lg:col-span-6">
+            <div className="home-introducao flex flex-col items-start lg:col-span-6">
               <h1 className="max-w-2xl font-display text-4xl font-extrabold leading-[1.05] tracking-tight text-foreground sm:text-5xl lg:text-[3.35rem]">
                 Não perca seu dia organizando horários.
               </h1>
@@ -93,14 +94,14 @@ export default function PaginaInicial() {
               sizes="(max-width: 1023px) 100vw, 50vw"
               principal
               inclinada
-              className="mx-auto w-full max-w-2xl lg:col-span-6"
+              className="home-produto-inicial mx-auto w-full max-w-2xl lg:col-span-6"
             />
           </div>
         </section>
 
         <section id="jornada" className="border-b py-16 sm:py-20 lg:py-24">
           <div className="mx-auto max-w-7xl 2xl:max-w-[1536px] px-4 sm:px-6 lg:px-8">
-            <div className="mx-auto max-w-2xl text-center">
+            <div data-revelar className="mx-auto max-w-2xl text-center">
               <h2 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
                 A rotina inteira fica mais clara.
               </h2>
@@ -109,7 +110,7 @@ export default function PaginaInicial() {
               </p>
             </div>
 
-            <div className="mt-14 grid items-center gap-10 lg:mt-20 lg:grid-cols-12 lg:gap-16">
+            <div data-revelar className="mt-14 grid items-center gap-10 lg:mt-20 lg:grid-cols-12 lg:gap-16">
               <div className="lg:col-span-5">
                 <h3 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
                   Veja o dia antes de começar.
@@ -127,7 +128,7 @@ export default function PaginaInicial() {
               />
             </div>
 
-            <div className="mt-20 grid items-center gap-10 lg:mt-28 lg:grid-cols-12 lg:gap-16">
+            <div data-revelar className="mt-20 grid items-center gap-10 lg:mt-28 lg:grid-cols-12 lg:gap-16">
               <div className="lg:col-span-5 lg:col-start-8">
                 <h3 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
                   Do Pix à confirmação, sem perder o controle.
@@ -159,7 +160,7 @@ export default function PaginaInicial() {
             </div>
 
             <div className="mt-12 grid gap-12 lg:grid-cols-12 lg:gap-10">
-              <article className="lg:col-span-7">
+              <article data-revelar className="lg:col-span-7">
                 <MolduraProduto
                   alt="Serviços cadastrados na agendaJá com preços e formas de cobrança"
                   imagemClara="/prints/servicos-claro.png"
@@ -177,7 +178,7 @@ export default function PaginaInicial() {
                 </div>
               </article>
 
-              <article className="lg:col-span-5 lg:pt-16">
+              <article data-revelar className="lg:col-span-5 lg:pt-16">
                 <MolduraProduto
                   alt="Plano mensal da agendaJá com recursos incluídos"
                   imagemClara="/prints/plano-claro.png"
@@ -203,7 +204,7 @@ export default function PaginaInicial() {
 
         <section id="precos" className="border-b bg-card/30 py-16 sm:py-20 lg:py-24">
           <div className="mx-auto max-w-7xl 2xl:max-w-[1536px] px-4 sm:px-6 lg:px-8">
-            <div className="mx-auto max-w-2xl text-center">
+            <div data-revelar className="mx-auto max-w-2xl text-center">
               <span className="inline-flex items-center rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
                 Plano Simples e Transparente
               </span>
@@ -215,7 +216,7 @@ export default function PaginaInicial() {
               </p>
             </div>
 
-            <div className="mx-auto mt-12 max-w-lg rounded-2xl border bg-card p-8 shadow-sm sm:p-10">
+            <div data-revelar className="mx-auto mt-12 max-w-lg rounded-2xl border bg-card p-8 shadow-sm sm:p-10">
               <div className="flex items-center justify-between gap-4">
                 <div>
                   <h3 className="font-display text-2xl font-bold text-foreground">
@@ -304,7 +305,7 @@ export default function PaginaInicial() {
         </section>
 
         <section className="border-b bg-card/40 py-16 sm:py-20 lg:py-24">
-          <div className="mx-auto grid max-w-7xl 2xl:max-w-[1536px] gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:gap-16 lg:px-8">
+          <div data-revelar className="mx-auto grid max-w-7xl 2xl:max-w-[1536px] gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:gap-16 lg:px-8">
             <div className="lg:col-span-5">
               <h2 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
                 Comece sem complicar sua rotina.
@@ -335,7 +336,7 @@ export default function PaginaInicial() {
         </section>
 
         <section className="py-16 sm:py-20 lg:py-24">
-          <div className="mx-auto max-w-5xl px-4 text-center sm:px-6 lg:px-8">
+          <div data-revelar className="mx-auto max-w-5xl px-4 text-center sm:px-6 lg:px-8">
             <ShieldCheckIcon
               className="mx-auto size-9 text-primary"
               aria-hidden="true"
@@ -372,6 +373,6 @@ export default function PaginaInicial() {
       </main>
 
       <RodapePublico />
-    </div>
+    </MovimentoHome>
   );
 }
