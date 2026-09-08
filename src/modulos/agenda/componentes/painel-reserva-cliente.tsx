@@ -114,20 +114,45 @@ function DialogoAlteracao({ reserva, tipo, aoAtualizar }: DialogoAlteracaoProps)
   const [controleUltimaResposta] = useState(criarControleUltimaResposta);
   const [pendente, iniciarTransicao] = useTransition();
   const remarcacao = tipo === "REMARCACAO";
+  const hoje = obterHojeNoFuso(reserva.profissional.fusoHorario, new Date());
+  const ultimaDataConsultadaRef = useRef<string | null>(null);
 
-  function consultarHorarios(formData: FormData) {
-    const data = String(formData.get("dataLocal") ?? "");
-    setDataLocal(data);
-    setNovoInicio(null);
-    const aplicarSeAtual = controleUltimaResposta.iniciar();
-    iniciarTransicao(async () => {
-      const resultado = await calcularHorariosDisponiveisAction({
+  const consultarHorariosParaData = useCallback(
+    (data: string) => {
+      if (!data) return;
+      setDataLocal(data);
+      setNovoInicio(null);
+      const aplicarSeAtual = controleUltimaResposta.iniciar();
+      iniciarTransicao(async () => {
+        const resultado = await calcularHorariosDisponiveisAction({
           perfilSlug: reserva.profissional.slug,
           servicoIds: reserva.servicos.map((servico) => servico.servicoId),
           dataLocal: data,
         });
-      aplicarSeAtual(() => setHorarios(resultado));
-    });
+        aplicarSeAtual(() => setHorarios(resultado));
+      });
+    },
+    [controleUltimaResposta, reserva.profissional.slug, reserva.servicos],
+  );
+
+  useEffect(() => {
+    if (aberto && remarcacao) {
+      const dataAlvo = dataLocal || hoje;
+      if (!horarios && ultimaDataConsultadaRef.current !== dataAlvo) {
+        ultimaDataConsultadaRef.current = dataAlvo;
+        consultarHorariosParaData(dataAlvo);
+      }
+    }
+  }, [aberto, remarcacao, dataLocal, hoje, horarios, consultarHorariosParaData]);
+
+  function aoMudarAberto(novoAberto: boolean) {
+    setAberto(novoAberto);
+    if (!novoAberto) {
+      ultimaDataConsultadaRef.current = null;
+      setDataLocal("");
+      setHorarios(null);
+      setNovoInicio(null);
+    }
   }
 
   function enviar(formData: FormData) {
@@ -141,7 +166,7 @@ function DialogoAlteracao({ reserva, tipo, aoAtualizar }: DialogoAlteracaoProps)
       });
       if (resultado.sucesso) {
         aoAtualizar(resultado.dados);
-        setAberto(false);
+        aoMudarAberto(false);
         toast.success(
           remarcacao
             ? "Solicitação de remarcação enviada! O profissional irá analisar."
@@ -154,7 +179,7 @@ function DialogoAlteracao({ reserva, tipo, aoAtualizar }: DialogoAlteracaoProps)
   }
 
   return (
-    <Dialog open={aberto} onOpenChange={setAberto}>
+    <Dialog open={aberto} onOpenChange={aoMudarAberto}>
       <DialogTrigger asChild>
         <Button variant="outline" size="sm">
           <CalendarClockIcon aria-hidden="true" />
@@ -174,7 +199,18 @@ function DialogoAlteracao({ reserva, tipo, aoAtualizar }: DialogoAlteracaoProps)
         </DialogHeader>
 
         {remarcacao ? (
-          <form action={consultarHorarios} className="grid gap-3 rounded-lg border bg-muted/20 p-4">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const formData = new FormData(e.currentTarget);
+              const data = String(formData.get("dataLocal") ?? "");
+              if (data) {
+                ultimaDataConsultadaRef.current = data;
+                consultarHorariosParaData(data);
+              }
+            }}
+            className="grid gap-3 rounded-lg border bg-muted/20 p-4"
+          >
             <div className="grid gap-2">
               <Label htmlFor="data-remarcacao">Escolha a nova data desejada</Label>
               <Input
@@ -182,15 +218,26 @@ function DialogoAlteracao({ reserva, tipo, aoAtualizar }: DialogoAlteracaoProps)
                 name="dataLocal"
                 type="date"
                 required
-                defaultValue={dataLocal}
-                min={obterHojeNoFuso(
-                  reserva.profissional.fusoHorario,
-                  new Date(),
-                )}
+                value={dataLocal || hoje}
+                onChange={(e) => {
+                  const novaData = e.target.value;
+                  setDataLocal(novaData);
+                  if (
+                    /^\d{4}-\d{2}-\d{2}$/.test(novaData) &&
+                    novaData !== ultimaDataConsultadaRef.current
+                  ) {
+                    ultimaDataConsultadaRef.current = novaData;
+                    consultarHorariosParaData(novaData);
+                  }
+                }}
+                min={hoje}
                 className="h-10"
               />
             </div>
             <Button type="submit" size="sm" variant="default" disabled={pendente}>
+              {pendente ? (
+                <LoaderCircleIcon className="size-4 animate-spin mr-1.5" aria-hidden="true" />
+              ) : null}
               {pendente ? "Consultando…" : "Ver horários disponíveis nesta data"}
             </Button>
             {horarios?.sucesso ? (

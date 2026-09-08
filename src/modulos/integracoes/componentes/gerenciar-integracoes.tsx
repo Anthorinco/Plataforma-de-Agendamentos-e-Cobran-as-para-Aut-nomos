@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useState, useTransition } from "react";
+import { toast } from "sonner";
 
 import { Alert, AlertDescription, AlertTitle } from "@/componentes/ui/alert";
 import { Badge } from "@/componentes/ui/badge";
@@ -60,6 +61,7 @@ export function GerenciarIntegracoes({
         setStatus(resultado.dados);
         setQrCode(null);
         setQrExpiraEm(null);
+        toast.success("WhatsApp conectado com sucesso!");
       }
     }, 3000);
     return () => clearInterval(intervalo);
@@ -69,7 +71,9 @@ export function GerenciarIntegracoes({
     setErro(null);
     iniciarTransicao(() => {
       void tarefa().catch(() => {
-        setErro("Não foi possível concluir a operação. Tente novamente.");
+        const mensagemFalha = "Não foi possível concluir a operação. Tente novamente.";
+        setErro(mensagemFalha);
+        toast.error(mensagemFalha);
       });
     });
   }
@@ -81,6 +85,7 @@ export function GerenciarIntegracoes({
       });
       if (!resultado.sucesso) {
         setErro(resultado.erro.mensagem);
+        toast.error(resultado.erro.mensagem);
         return;
       }
       setQrCode(resultado.dados.qrCodeDataUrl);
@@ -92,6 +97,7 @@ export function GerenciarIntegracoes({
         riscoNumeroPessoalAceitoEm: new Date().toISOString(),
         erroCodigo: null,
       }));
+      toast.success("QR Code gerado! Aponte a câmera do WhatsApp para conectar.");
     });
   }
 
@@ -100,12 +106,24 @@ export function GerenciarIntegracoes({
       const resultado = await verificarConexaoWhatsAppAction();
       if (!resultado.sucesso) {
         setErro(resultado.erro.mensagem);
+        toast.error(resultado.erro.mensagem);
         return;
       }
       setStatus(resultado.dados);
       if (resultado.dados.estado === "CONECTADA") {
         setQrCode(null);
         setQrExpiraEm(null);
+        toast.success("WhatsApp conectado com sucesso!");
+      } else if (resultado.dados.estado === "AGUARDANDO_QR") {
+        toast.info("Aguardando leitura do QR Code pelo WhatsApp.");
+      } else if (resultado.dados.estado === "DESCONECTADA") {
+        toast.warning("O WhatsApp está desconectado. Gere um novo QR Code para conectar.");
+      } else {
+        const mensagemErro = resultado.dados.erroCodigo
+          ? `Falha na verificação da conexão (${resultado.dados.erroCodigo}). Gere um novo QR Code.`
+          : "Falha na verificação da conexão com o WhatsApp. Gere um novo QR Code.";
+        setErro(mensagemErro);
+        toast.error(mensagemErro);
       }
     });
   }
@@ -115,9 +133,15 @@ export function GerenciarIntegracoes({
       const resultado = await alterarBotWhatsAppAction({ ativo });
       if (!resultado.sucesso) {
         setErro(resultado.erro.mensagem);
+        toast.error(resultado.erro.mensagem);
         return;
       }
       setStatus(resultado.dados);
+      if (resultado.dados.botAtivo) {
+        toast.success("Bot de atendimento ativado no WhatsApp!");
+      } else {
+        toast.info("Bot de atendimento pausado.");
+      }
     });
   }
 
@@ -126,6 +150,7 @@ export function GerenciarIntegracoes({
       const resultado = await desconectarWhatsAppAction();
       if (!resultado.sucesso) {
         setErro(resultado.erro.mensagem);
+        toast.error(resultado.erro.mensagem);
         return;
       }
       setStatus({
@@ -139,6 +164,7 @@ export function GerenciarIntegracoes({
       setQrCode(null);
       setQrExpiraEm(null);
       setAceitouRiscos(false);
+      toast.success("WhatsApp desconectado com sucesso.");
     });
   }
 
@@ -256,6 +282,12 @@ export function GerenciarIntegracoes({
             </label>
           ) : null}
 
+          {status.estado === "ERRO" && !erro ? (
+            <p role="alert" className="text-sm font-medium text-destructive">
+              A conexão precisa de verificação. Clique em &ldquo;Verificar conexão&rdquo; ou gere um novo QR Code.
+            </p>
+          ) : null}
+
           {erro ? (
             <p role="alert" className="text-sm font-medium text-destructive">
               {erro}
@@ -265,19 +297,23 @@ export function GerenciarIntegracoes({
           <div className="flex flex-wrap gap-2">
             {status.estado !== "CONECTADA" ? (
               <Button disabled={!podeConectar || pendente} onClick={iniciarConexao}>
-                {pendente ? <LoaderCircleIcon className="animate-spin" /> : null}
+                {pendente ? <LoaderCircleIcon className="animate-spin" aria-hidden="true" /> : null}
                 Gerar QR Code
               </Button>
             ) : null}
             {status.estado !== "DESCONECTADA" ? (
               <Button variant="outline" disabled={pendente} onClick={verificarConexao}>
-                <RefreshCwIcon />
-                Verificar conexão
+                <RefreshCwIcon className={pendente ? "animate-spin" : ""} aria-hidden="true" />
+                {pendente ? "Verificando..." : "Verificar conexão"}
               </Button>
             ) : null}
             {status.estado === "CONECTADA" || status.estado === "ERRO" ? (
               <Button variant="destructive" disabled={pendente} onClick={desconectar}>
-                <UnplugIcon />
+                {pendente ? (
+                  <LoaderCircleIcon className="animate-spin" aria-hidden="true" />
+                ) : (
+                  <UnplugIcon aria-hidden="true" />
+                )}
                 Desconectar
               </Button>
             ) : null}

@@ -10,7 +10,7 @@ import {
   LoaderCircleIcon,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useReducer, useState, useTransition } from "react";
+import { useCallback, useEffect, useReducer, useRef, useState, useTransition } from "react";
 
 import type { ErroActionDTO } from "@/compartilhado/contratos-action";
 import { converterErrosPorCampo } from "@/compartilhado/erros-formulario";
@@ -81,37 +81,55 @@ export function FluxoReserva({ perfilSlug, fusoHorario, servicos }: FluxoReserva
     despachar({ tipo: "ALTERNAR_SERVICO", servicoId: servico.id });
   }
 
-  function buscarHorarios(formData: FormData) {
-    const data = String(formData.get("dataLocal") ?? "");
-    despachar({ tipo: "BUSCAR_HORARIOS", dataLocal: data });
-    const aplicarSeAtual = controleUltimaResposta.iniciar();
-    iniciarBusca(async () => {
-      let resultado;
-      try {
-        resultado = await calcularHorariosDisponiveisAction({
-          perfilSlug,
-          servicoIds,
-          dataLocal: data,
-        });
-      } catch {
-        resultado = {
-          sucesso: false as const,
-          erro: {
-            codigo: "ERRO_INTERNO" as const,
-            mensagem: "Não foi possível consultar os horários. Tente novamente.",
-            campos: [],
-          },
-        };
+  const buscarHorariosParaData = useCallback(
+    (data: string) => {
+      if (!data) return;
+      despachar({ tipo: "BUSCAR_HORARIOS", dataLocal: data });
+      const aplicarSeAtual = controleUltimaResposta.iniciar();
+      iniciarBusca(async () => {
+        let resultado;
+        try {
+          resultado = await calcularHorariosDisponiveisAction({
+            perfilSlug,
+            servicoIds,
+            dataLocal: data,
+          });
+        } catch {
+          resultado = {
+            sucesso: false as const,
+            erro: {
+              codigo: "ERRO_INTERNO" as const,
+              mensagem: "Não foi possível consultar os horários. Tente novamente.",
+              campos: [],
+            },
+          };
+        }
+        aplicarSeAtual(() =>
+          despachar({
+            tipo: "RECEBER_HORARIOS",
+            dataLocal: data,
+            resultado,
+          }),
+        );
+      });
+    },
+    [controleUltimaResposta, perfilSlug, servicoIds],
+  );
+
+  const ultimaDataConsultadaRef = useRef<string | null>(null);
+
+  // Consulta automática ao entrar na etapa de horários (trocando ou não a data)
+  useEffect(() => {
+    if (etapa === "HORARIO") {
+      const dataAlvo = dataLocal || hojeMinimo;
+      if (!resultadoHorarios && ultimaDataConsultadaRef.current !== dataAlvo) {
+        ultimaDataConsultadaRef.current = dataAlvo;
+        buscarHorariosParaData(dataAlvo);
       }
-      aplicarSeAtual(() =>
-        despachar({
-          tipo: "RECEBER_HORARIOS",
-          dataLocal: data,
-          resultado,
-        }),
-      );
-    });
-  }
+    } else {
+      ultimaDataConsultadaRef.current = null;
+    }
+  }, [etapa, resultadoHorarios, dataLocal, hojeMinimo, buscarHorariosParaData]);
 
   function criarReserva(formData: FormData) {
     if (estadoFluxo.etapa !== "DADOS") return;
@@ -290,7 +308,18 @@ export function FluxoReserva({ perfilSlug, fusoHorario, servicos }: FluxoReserva
               Selecione uma data no calendário abaixo para consultar os horários livres em tempo real.
             </p>
 
-            <form action={buscarHorarios} className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-end">
+            <form
+              onSubmit={(evento) => {
+                evento.preventDefault();
+                const formData = new FormData(evento.currentTarget);
+                const data = String(formData.get("dataLocal") ?? "");
+                if (data) {
+                  ultimaDataConsultadaRef.current = data;
+                  buscarHorariosParaData(data);
+                }
+              }}
+              className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-end"
+            >
               <div className="grid flex-1 gap-2">
                 <Label htmlFor="dataLocal">Dia do atendimento</Label>
                 <Input
@@ -299,12 +328,26 @@ export function FluxoReserva({ perfilSlug, fusoHorario, servicos }: FluxoReserva
                   type="date"
                   min={hojeMinimo}
                   required
-                  defaultValue={dataLocal || hojeMinimo}
+                  value={dataLocal || hojeMinimo}
+                  onChange={(evento) => {
+                    const novaData = evento.target.value;
+                    if (
+                      /^\d{4}-\d{2}-\d{2}$/.test(novaData) &&
+                      novaData !== ultimaDataConsultadaRef.current
+                    ) {
+                      ultimaDataConsultadaRef.current = novaData;
+                      buscarHorariosParaData(novaData);
+                    }
+                  }}
                   className="h-10"
                 />
               </div>
               <Button type="submit" variant="default" disabled={buscandoHorarios} className="h-10">
-                <CalendarDaysIcon aria-hidden="true" />
+                {buscandoHorarios ? (
+                  <LoaderCircleIcon className="size-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <CalendarDaysIcon aria-hidden="true" />
+                )}
                 {buscandoHorarios ? "Consultando…" : "Ver horários livres"}
               </Button>
             </form>

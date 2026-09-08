@@ -6,6 +6,7 @@ const dependencias = vi.hoisted(() => ({
   update: vi.fn(),
   delete: vi.fn(),
   desconectar: vi.fn(),
+  obterEstado: vi.fn(),
   botHabilitado: vi.fn(),
 }));
 
@@ -30,6 +31,7 @@ vi.mock("@/modulos/integracoes/whatsapp/cliente-evolution", () => ({
   },
   clienteEvolution: {
     desconectar: dependencias.desconectar,
+    obterEstado: dependencias.obterEstado,
   },
 }));
 vi.mock("@/modulos/integracoes/whatsapp/configuracao", () => ({
@@ -41,7 +43,9 @@ import {
   alterarBotWhatsAppAction,
   desconectarWhatsAppAction,
   iniciarConexaoWhatsAppAction,
+  verificarConexaoWhatsAppAction,
 } from "@/modulos/integracoes/whatsapp/acoes";
+import { ErroEvolution } from "@/modulos/integracoes/whatsapp/cliente-evolution";
 
 const integracao = {
   id: "integracao-1",
@@ -107,5 +111,60 @@ describe("Server Actions do WhatsApp", () => {
         data: expect.objectContaining({ estado: "ERRO", botAtivo: false }),
       }),
     );
+  });
+
+  it("verifica conexão com sucesso e atualiza estado para CONECTADA quando a Evolution retorna open", async () => {
+    dependencias.obterEstado.mockResolvedValue({
+      estado: "open",
+      numeroConectado: "5579999999999",
+    });
+    const resultado = await verificarConexaoWhatsAppAction();
+    expect(resultado).toMatchObject({
+      sucesso: true,
+      dados: {
+        estado: "CONECTADA",
+        numeroMascarado: expect.any(String),
+      },
+    });
+    expect(dependencias.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: "integracao-1" },
+        data: expect.objectContaining({ estado: "CONECTADA" }),
+      }),
+    );
+  });
+
+  it("marca como ERRO e preserva código quando a Evolution falha na verificação", async () => {
+    dependencias.obterEstado.mockRejectedValue(new ErroEvolution("EVOLUTION_TIMEOUT"));
+    const resultado = await verificarConexaoWhatsAppAction();
+    expect(resultado).toMatchObject({
+      sucesso: true,
+      dados: {
+        estado: "ERRO",
+        erroCodigo: "EVOLUTION_TIMEOUT",
+      },
+    });
+    expect(dependencias.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: "integracao-1" },
+        data: expect.objectContaining({
+          estado: "ERRO",
+          erroCodigo: "EVOLUTION_TIMEOUT",
+        }),
+      }),
+    );
+  });
+
+  it("retorna DESCONECTADA quando o perfil não possui integração configurada", async () => {
+    dependencias.findUnique.mockResolvedValue(null);
+    const resultado = await verificarConexaoWhatsAppAction();
+    expect(resultado).toMatchObject({
+      sucesso: true,
+      dados: {
+        estado: "DESCONECTADA",
+        numeroMascarado: null,
+      },
+    });
+    expect(dependencias.obterEstado).not.toHaveBeenCalled();
   });
 });

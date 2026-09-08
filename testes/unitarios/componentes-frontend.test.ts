@@ -219,4 +219,49 @@ describe("estados iniciais dos módulos visuais", () => {
     expect(html).not.toContain("Google Agenda");
     expect(html).not.toContain("100% automático");
   });
+
+  it("renderiza controles de bot e verificação quando o WhatsApp está conectado", () => {
+    const html = renderToStaticMarkup(
+      createElement(GerenciarIntegracoes, {
+        statusInicial: {
+          estado: "CONECTADA",
+          botAtivo: true,
+          numeroMascarado: "+55 (79) 9****-9999",
+          ultimaVerificacaoEm: "2026-09-08T12:00:00.000Z",
+          riscoNumeroPessoalAceitoEm: "2026-09-08T11:00:00.000Z",
+          erroCodigo: null,
+        },
+      }),
+    );
+
+    expect(html).toContain("Conectado");
+    expect(html).toContain("Bot de atendimento");
+    expect(html).toContain("+55 (79) 9****-9999");
+    expect(html).toContain("Verificar conexão");
+    expect(html).toContain("Desconectar");
+    expect(html).not.toContain("Gerar QR Code");
+    expect(html).not.toContain("Li e entendi");
+  });
+
+  it("exibe alerta visual quando a integração com WhatsApp está em estado de erro", () => {
+    const html = renderToStaticMarkup(
+      createElement(GerenciarIntegracoes, {
+        statusInicial: {
+          estado: "ERRO",
+          botAtivo: false,
+          numeroMascarado: null,
+          ultimaVerificacaoEm: "2026-09-08T12:00:00.000Z",
+          riscoNumeroPessoalAceitoEm: "2026-09-08T11:00:00.000Z",
+          erroCodigo: "EVOLUTION_TIMEOUT",
+        },
+      }),
+    );
+
+    expect(html).toContain("Verificação necessária");
+    expect(html).toContain("A conexão precisa de verificação");
+    expect(html).toContain("Verificar conexão");
+    expect(html).toContain("Gerar QR Code");
+    expect(html).toContain("Desconectar");
+  });
 });
+
