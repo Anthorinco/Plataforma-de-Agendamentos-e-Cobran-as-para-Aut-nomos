@@ -280,11 +280,11 @@ async function responderMenuOuAcao(
     } catch {
       return {
         texto:
-          "Esses serviços não podem ser combinados. Escolha serviços com o mesmo local.",
+          "Esses serviços não podem ser combinados no mesmo agendamento. Escolha serviços que tenham o mesmo local de atendimento.",
       };
     }
     return respostaBot(
-      "Para qual dia? Envie a data no formato DD/MM/AAAA (exemplo: 15/09/2026). Para voltar ao início, envie MENU.",
+      "Para qual dia você deseja agendar? Envie a data no formato DD/MM/AAAA (exemplo: 15/09/2026). Para voltar ao início, envie MENU.",
       "ESCOLHENDO_DATA",
       { servicoIds },
     );
@@ -294,7 +294,7 @@ async function responderMenuOuAcao(
     const data = mensagem.texto.trim().replace(/^(\d{2})\/(\d{2})\/(\d{4})$/, "$3-$2-$1");
     const instante = new Date(`${data}T12:00:00.000Z`);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(data) || Number.isNaN(instante.getTime()) || instante.toISOString().slice(0, 10) !== data || !dados.servicoIds?.length) {
-      return { texto: "Informe uma data válida no formato DD/MM/AAAA. Exemplo: 15/09/2026." };
+      return { texto: "Por favor, informe uma data válida no formato DD/MM/AAAA. Exemplo: 15/09/2026." };
     }
     const horarios = await calcularHorariosDisponiveis(
       perfil.slug,
@@ -303,11 +303,11 @@ async function responderMenuOuAcao(
     );
     const exibidos = horarios.slice(0, 8);
     if (exibidos.length === 0) {
-      return { texto: "Não há horários livres nessa data. Envie outra data." };
+      return { texto: "Não encontramos horários livres nessa data. Por favor, envie outra data (DD/MM/AAAA) ou digite MENU para voltar." };
     }
     return respostaBot(
       [
-        "Escolha um horário:",
+        "Escolha um dos horários disponíveis:",
         ...exibidos.map(
           ({ inicio }, indice) =>
             `${indice + 1} — ${dataHoraLocal(new Date(inicio), perfil.fusoHorario)}`,
@@ -325,10 +325,10 @@ async function responderMenuOuAcao(
     const indice = /^\d+$/.test(mensagem.texto.trim()) ? Number(mensagem.texto.trim()) - 1 : NaN;
     const inicio = dados.horariosDisponiveis?.[indice];
     if (!inicio || !dados.servicoIds) {
-      return { texto: "Escolha um dos números de horário exibidos." };
+      return { texto: "Por favor, responda com um dos números de horário exibidos na lista." };
     }
     return respostaBot(
-      `Horário escolhido: ${dataHoraLocal(new Date(inicio), perfil.fusoHorario)}.\nPara solicitar a reserva, informe seu nome completo.\nMENU — recomeçar | SAIR — encerrar`,
+      `Horário escolhido: ${dataHoraLocal(new Date(inicio), perfil.fusoHorario)}.\nPara solicitar o agendamento, informe seu nome completo.\nMENU — recomeçar | SAIR — encerrar`,
       "SOLICITANDO_NOME",
       { servicoIds: dados.servicoIds, inicio },
     );
@@ -337,7 +337,7 @@ async function responderMenuOuAcao(
   if (sessao.etapa === "SOLICITANDO_NOME") {
     const nome = mensagem.texto.trim();
     if (nome.length < 2 || nome.length > 120 || !dados.inicio || !dados.servicoIds) {
-      return { texto: "Informe um nome entre 2 e 120 caracteres." };
+      return { texto: "Por favor, informe seu nome completo para prosseguir (entre 2 e 120 caracteres)." };
     }
     try {
       const reserva = await cicloReserva.criar({

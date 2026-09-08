@@ -134,7 +134,7 @@ export async function iniciarCheckoutAssinaturaAction(): Promise<
       if (!priceId) {
         throw new ErroAplicacao(
           "INTEGRACAO_INDISPONIVEL",
-          "O preço do plano mensal não está configurado no Stripe.",
+          "O serviço de pagamento está temporariamente indisponível. Tente novamente em alguns minutos.",
         );
       }
       let customerId = perfil.assinatura?.stripeCustomerId ?? null;
@@ -175,7 +175,7 @@ export async function abrirPortalAssinaturaAction(): Promise<
       if (!customerId) {
         throw new ErroAplicacao(
           "NAO_ENCONTRADO",
-          "Ainda não existe uma assinatura para gerenciar.",
+          "Ainda não encontramos uma assinatura ativa para gerenciar.",
         );
       }
       return criarPortalStripe(customerId, urlRetorno);

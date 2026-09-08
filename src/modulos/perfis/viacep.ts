@@ -35,7 +35,7 @@ type Fetcher = (
 function normalizarCep(cep: string): string {
   const digitos = cep.replace(/\D/g, "");
   if (digitos.length !== 8) {
-    throw new ErroConsultaCep("CEP_INVALIDO", "Informe um CEP com 8 números.");
+    throw new ErroConsultaCep("CEP_INVALIDO", "Informe um CEP válido com 8 números.");
   }
   return digitos;
 }
@@ -53,7 +53,7 @@ function validarRespostaViaCep(valor: unknown): EnderecoCep {
   if (!valor || typeof valor !== "object") {
     throw new ErroConsultaCep(
       "RESPOSTA_INVALIDA",
-      "O ViaCEP devolveu uma resposta inválida.",
+      "Não foi possível localizar o endereço deste CEP.",
     );
   }
 
@@ -69,7 +69,7 @@ function validarRespostaViaCep(valor: unknown): EnderecoCep {
   ) {
     throw new ErroConsultaCep(
       "RESPOSTA_INVALIDA",
-      "O ViaCEP devolveu um endereço incompleto.",
+      "As informações deste CEP estão incompletas.",
     );
   }
 
@@ -109,7 +109,7 @@ export function criarAdaptadorViaCepHttp({
         if (!resposta.ok) {
           throw new ErroConsultaCep(
             "INDISPONIVEL",
-            "O ViaCEP está indisponível no momento.",
+            "O serviço de busca de CEP está temporariamente indisponível.",
           );
         }
 
@@ -119,7 +119,7 @@ export function criarAdaptadorViaCepHttp({
         } catch {
           throw new ErroConsultaCep(
             "RESPOSTA_INVALIDA",
-            "O ViaCEP devolveu uma resposta inválida.",
+            "Não foi possível ler as informações deste CEP.",
           );
         }
         return validarRespostaViaCep(dados);
@@ -130,13 +130,13 @@ export function criarAdaptadorViaCepHttp({
         if (tempoEsgotado) {
           throw new ErroConsultaCep(
             "TEMPO_ESGOTADO",
-            "A consulta de CEP demorou demais.",
+            "A consulta de CEP demorou para responder.",
           );
         }
         if (erro instanceof ErroConsultaCep) throw erro;
         throw new ErroConsultaCep(
           "INDISPONIVEL",
-          "Não foi possível consultar o CEP.",
+          "Não foi possível consultar o CEP automaticamente.",
         );
       } finally {
         clearTimeout(temporizador);

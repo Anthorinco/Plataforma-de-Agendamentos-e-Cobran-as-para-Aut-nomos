@@ -21,7 +21,7 @@ const intervaloSchema = z
   .object({ inicio: dataHoraSchema, fim: dataHoraSchema })
   .refine(({ inicio, fim }) => new Date(inicio) < new Date(fim), {
     path: ["fim"],
-    message: "O fim deve ocorrer depois do início.",
+    message: "O horário de término deve ser posterior ao horário de início.",
   });
 
 const janelaAtendimentoSchema = z
@@ -33,7 +33,7 @@ const janelaAtendimentoSchema = z
   .strict()
   .refine(({ inicioMinutos, fimMinutos }) => inicioMinutos < fimMinutos, {
     path: ["fimMinutos"],
-    message: "O fim deve ocorrer depois do início.",
+    message: "O horário de término deve ser posterior ao horário de início.",
   });
 
 export const salvarGradeSemanalSchema = z
@@ -52,7 +52,7 @@ export const salvarGradeSemanalSchema = z
         contexto.addIssue({
           code: "custom",
           path: ["janelas", indice],
-          message: "As janelas do mesmo dia não podem se sobrepor.",
+          message: "Não é permitido ter horários sobrepostos no mesmo dia da semana.",
         });
       }
     }
@@ -60,7 +60,7 @@ export const salvarGradeSemanalSchema = z
 
 export const listarBloqueiosAgendaSchema = intervaloSchema;
 export const criarBloqueioAgendaSchema = intervaloSchema.extend({
-  motivo: z.string().trim().max(300).nullable(),
+  motivo: z.string().trim().max(300, "O motivo deve ter no máximo 300 caracteres.").nullable(),
 });
 export const removerBloqueioAgendaSchema = z
   .object({ bloqueioId: idSchema })
@@ -84,13 +84,19 @@ export const calcularHorariosDisponiveisSchema = z
   .strict()
   .refine(({ servicoIds }) => new Set(servicoIds).size === servicoIds.length, {
     path: ["servicoIds"],
-    message: "Não repita serviços.",
+    message: "Selecione serviços diferentes para o agendamento.",
   });
 
 const clienteReservaSchema = z
   .object({
-    nome: z.string().trim().min(2).max(120),
-    email: z.email().max(254),
+    nome: z
+      .string()
+      .trim()
+      .min(2, "Informe seu nome completo (pelo menos 2 caracteres).")
+      .max(120, "O nome deve ter no máximo 120 caracteres."),
+    email: z
+      .email("Informe um endereço de e-mail válido (ex.: seuemail@exemplo.com).")
+      .max(254, "O e-mail deve ter no máximo 254 caracteres."),
     telefoneWhatsapp: z
       .string()
       .trim()
@@ -100,7 +106,7 @@ const clienteReservaSchema = z
           .string()
           .regex(
             /^55\d{10,11}$/,
-            "Informe um telefone válido com DDD.",
+            "Informe um número de WhatsApp válido com DDD.",
           ),
       ),
   })
@@ -112,12 +118,12 @@ export const criarReservaSchema = z
     servicoIds: z.array(idSchema).min(1).max(20),
     inicio: dataHoraSchema,
     cliente: clienteReservaSchema,
-    observacoes: z.string().trim().max(1_000).nullable(),
+    observacoes: z.string().trim().max(1_000, "As observações devem ter no máximo 1.000 caracteres.").nullable(),
   })
   .strict()
   .refine(({ servicoIds }) => new Set(servicoIds).size === servicoIds.length, {
     path: ["servicoIds"],
-    message: "Não repita serviços.",
+    message: "Selecione serviços diferentes para o agendamento.",
   });
 
 export const obterReservaPublicaSchema = z
@@ -129,7 +135,7 @@ export const decidirReservaSchema = z
   .object({
     reservaId: idSchema,
     decisao: z.enum(["CONFIRMAR", "RECUSAR"]),
-    motivo: z.string().trim().max(500).nullable(),
+    motivo: z.string().trim().max(500, "O motivo deve ter no máximo 500 caracteres.").nullable(),
   })
   .strict()
   .superRefine(({ decisao, motivo }, contexto) => {
@@ -137,7 +143,7 @@ export const decidirReservaSchema = z
       contexto.addIssue({
         code: "custom",
         path: ["motivo"],
-        message: "Informe o motivo da recusa.",
+        message: "Por favor, explique o motivo da recusa para o cliente entender.",
       });
     }
   });
@@ -146,7 +152,11 @@ export const solicitarAlteracaoReservaSchema = z
   .object({
     tokenReserva: tokenSchema,
     tipo: z.enum(["CANCELAMENTO", "REMARCACAO"]),
-    motivo: z.string().trim().min(3).max(500),
+    motivo: z
+      .string()
+      .trim()
+      .min(3, "Por favor, explique o motivo da solicitação (mínimo de 3 caracteres).")
+      .max(500, "O motivo deve ter no máximo 500 caracteres."),
     novoInicio: dataHoraSchema.nullable(),
   })
   .strict()
@@ -155,14 +165,14 @@ export const solicitarAlteracaoReservaSchema = z
       contexto.addIssue({
         code: "custom",
         path: ["novoInicio"],
-        message: "Escolha o novo horário.",
+        message: "Por favor, escolha a nova data e o novo horário desejado.",
       });
     }
     if (tipo === "CANCELAMENTO" && novoInicio) {
       contexto.addIssue({
         code: "custom",
         path: ["novoInicio"],
-        message: "Cancelamentos não recebem um novo horário.",
+        message: "Para cancelamento, não é necessário escolher um novo horário.",
       });
     }
   });

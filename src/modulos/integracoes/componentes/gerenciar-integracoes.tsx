@@ -120,8 +120,8 @@ export function GerenciarIntegracoes({
         toast.warning("O WhatsApp está desconectado. Gere um novo QR Code para conectar.");
       } else {
         const mensagemErro = resultado.dados.erroCodigo
-          ? `Falha na verificação da conexão (${resultado.dados.erroCodigo}). Gere um novo QR Code.`
-          : "Falha na verificação da conexão com o WhatsApp. Gere um novo QR Code.";
+          ? `Não foi possível confirmar a conexão (${resultado.dados.erroCodigo}). Por favor, gere um novo QR Code.`
+          : "Não foi possível confirmar a conexão com o WhatsApp. Por favor, gere um novo QR Code.";
         setErro(mensagemErro);
         toast.error(mensagemErro);
       }

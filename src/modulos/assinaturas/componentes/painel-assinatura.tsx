@@ -238,7 +238,7 @@ export function PainelAssinatura({
                   <CreditCardIcon aria-hidden="true" />
                 )}
                 {assinatura.estado === "ATIVA"
-                  ? "Abrir checkout mensal"
+                  ? "Renovar ou atualizar plano mensal"
                   : `Assinar plano ${PLANO_MENSAL.nome} (${formatarDinheiro(PLANO_MENSAL.precoCentavos)})`}
               </Button>
 

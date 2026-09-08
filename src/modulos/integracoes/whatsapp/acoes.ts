@@ -113,7 +113,7 @@ function codigoErroEvolution(erro: unknown): string {
 function falhaIntegracao(): never {
   throw new ErroAplicacao(
     "INTEGRACAO_INDISPONIVEL",
-    "O WhatsApp está indisponível no momento. Tente novamente.",
+    "O serviço de conexão com o WhatsApp está temporariamente indisponível. Por favor, tente novamente em instantes.",
   );
 }
 
@@ -147,7 +147,7 @@ export async function iniciarConexaoWhatsAppAction(
         if (existente?.estado === "CONECTADA") {
           throw new ErroAplicacao(
             "CONFLITO",
-            "Este perfil já possui um WhatsApp conectado.",
+            "Já existe um WhatsApp conectado a este perfil profissional.",
           );
         }
 
@@ -156,7 +156,7 @@ export async function iniciarConexaoWhatsAppAction(
           if (total >= configuracao.maximoInstancias) {
             throw new ErroAplicacao(
               "LIMITE_EXCEDIDO",
-              "O limite de conexões do WhatsApp foi atingido.",
+              "O limite de conexões simultâneas do WhatsApp foi atingido. Tente novamente mais tarde.",
             );
           }
         }
@@ -270,18 +270,18 @@ export async function alterarBotWhatsAppAction(
       where: { perfilProfissionalId: perfil.id },
     });
     if (!integracao) {
-      throw new ErroAplicacao("NAO_ENCONTRADO", "Conecte o WhatsApp primeiro.");
+      throw new ErroAplicacao("NAO_ENCONTRADO", "Para usar o assistente virtual, conecte o WhatsApp primeiro lendo o QR Code.");
     }
     if (ativo && !botWhatsAppEstaHabilitado()) {
       throw new ErroAplicacao(
         "INTEGRACAO_INDISPONIVEL",
-        "O bot ainda não foi liberado pelo AgendaJá.",
+        "O assistente virtual no WhatsApp ainda não foi liberado para sua conta.",
       );
     }
     if (ativo && integracao.estado !== "CONECTADA") {
       throw new ErroAplicacao(
         "ESTADO_INVALIDO",
-        "O WhatsApp precisa estar conectado para ativar o bot.",
+        "O WhatsApp precisa estar com status 'Conectado' para ativar o assistente.",
       );
     }
     const atualizada = await prisma.integracaoWhatsApp.update({

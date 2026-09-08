@@ -99,7 +99,7 @@ export function FluxoReserva({ perfilSlug, fusoHorario, servicos }: FluxoReserva
             sucesso: false as const,
             erro: {
               codigo: "ERRO_INTERNO" as const,
-              mensagem: "Não foi possível consultar os horários. Tente novamente.",
+              mensagem: "Não foi possível carregar os horários disponíveis. Por favor, tente novamente em instantes.",
               campos: [],
             },
           };
@@ -153,7 +153,7 @@ export function FluxoReserva({ perfilSlug, fusoHorario, servicos }: FluxoReserva
       } catch {
         setErroReserva({
           codigo: "ERRO_INTERNO",
-          mensagem: "Não foi possível solicitar a reserva. Tente novamente.",
+          mensagem: "Não foi possível concluir a solicitação do seu agendamento. Por favor, tente novamente.",
           campos: [],
         });
         return;

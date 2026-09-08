@@ -81,10 +81,10 @@ export function EditorBloqueios({
     } catch {
       const erroDatas: ErroActionDTO = {
         codigo: "DADOS_INVALIDOS",
-        mensagem: "Informe datas e horários válidos.",
+        mensagem: "Por favor, informe a data e os horários de início e término.",
         campos: [
-          { campo: "inicio", mensagens: ["Informe um início válido."] },
-          { campo: "fim", mensagens: ["Informe um fim válido."] },
+          { campo: "inicio", mensagens: ["Informe o dia e horário inicial."] },
+          { campo: "fim", mensagens: ["Informe o dia e horário final."] },
         ],
       };
       setErro(erroDatas);
@@ -94,11 +94,11 @@ export function EditorBloqueios({
     if (new Date(inicio).getTime() >= new Date(fim).getTime()) {
       const erroPeriodo: ErroActionDTO = {
         codigo: "DADOS_INVALIDOS",
-        mensagem: "O fim do bloqueio deve ser depois do início.",
+        mensagem: "O término do bloqueio deve ser posterior ao início.",
         campos: [
           {
             campo: "fim",
-            mensagens: ["Escolha um horário posterior ao início."],
+            mensagens: ["O horário final precisa ser posterior ao horário de início."],
           },
         ],
       };
@@ -120,7 +120,7 @@ export function EditorBloqueios({
       } catch {
         setErro({
           codigo: "ERRO_INTERNO",
-          mensagem: "Não foi possível criar o bloqueio. Tente novamente.",
+          mensagem: "Não foi possível salvar o bloqueio na agenda. Por favor, tente novamente.",
           campos: [],
         });
         return;
@@ -138,7 +138,7 @@ export function EditorBloqueios({
         ),
       );
       formularioElemento.reset();
-      toast.success("Período bloqueado.");
+      toast.success("Horário bloqueado na agenda com sucesso!");
     });
   }
 
@@ -154,7 +154,7 @@ export function EditorBloqueios({
       } catch {
         setErro({
           codigo: "ERRO_INTERNO",
-          mensagem: "Não foi possível remover o bloqueio. Tente novamente.",
+          mensagem: "Não foi possível remover o bloqueio. Por favor, tente novamente.",
           campos: [],
         });
         return;
@@ -167,7 +167,7 @@ export function EditorBloqueios({
         atuais.filter((item) => item.id !== resultado.dados.bloqueioId),
       );
       setBloqueioParaRemover(null);
-      toast.success("Bloqueio removido.");
+      toast.success("Bloqueio removido com sucesso!");
     });
   }
 

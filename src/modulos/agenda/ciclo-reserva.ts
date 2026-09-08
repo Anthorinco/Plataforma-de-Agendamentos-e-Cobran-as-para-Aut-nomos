@@ -319,7 +319,7 @@ async function criar({
       if (!perfil || !assinaturaPermiteReservas(perfil.assinatura, agora)) {
         throw new ErroAplicacao(
           "ASSINATURA_INATIVA",
-          "O profissional não está recebendo novas reservas.",
+          "O profissional não está recebendo novos agendamentos no momento.",
         );
       }
 
@@ -333,7 +333,7 @@ async function criar({
       const porId = new Map(servicos.map((servico) => [servico.id, servico]));
       const selecionados = dados.servicoIds.map((id) => porId.get(id));
       if (selecionados.some((servico) => !servico)) {
-        throw new ErroAplicacao("NAO_ENCONTRADO", "Um serviço não está disponível.");
+        throw new ErroAplicacao("NAO_ENCONTRADO", "Um dos serviços escolhidos não está mais disponível.");
       }
       const servicosValidos = selecionados.filter(
         (servico) => servico !== undefined,
@@ -463,7 +463,7 @@ async function informarPagamento({
       if (atualizadas.count !== 1) {
         throw new ErroAplicacao(
           "ESTADO_INVALIDO",
-          "A reserva não aguarda pagamento ou o prazo terminou.",
+          "Este agendamento não está aguardando pagamento ou o prazo limite expirou.",
         );
       }
 
@@ -520,7 +520,7 @@ async function decidir({
       if (alteradas.count !== 1) {
         throw new ErroAplicacao(
           "ESTADO_INVALIDO",
-          "Essa decisão não é permitida no estado atual.",
+          "Não foi possível registrar essa decisão pois o agendamento já foi atualizado.",
         );
       }
 
@@ -580,12 +580,12 @@ async function solicitarAlteracao({
         "CONFIRMADA",
       ] as const;
       if (!permitidos.includes(atual.estado as (typeof permitidos)[number])) {
-        throw new ErroAplicacao("ESTADO_INVALIDO", "A reserva não aceita alterações.");
+        throw new ErroAplicacao("ESTADO_INVALIDO", "Este agendamento não aceita mais alterações.");
       }
       if (dados.tipo === "REMARCACAO" && atual.estado !== "CONFIRMADA") {
         throw new ErroAplicacao(
           "ESTADO_INVALIDO",
-          "Somente reservas confirmadas podem ser remarcadas.",
+          "Somente agendamentos já confirmados podem ser remarcados.",
         );
       }
       if (dados.novoInicio) {
@@ -609,7 +609,7 @@ async function solicitarAlteracao({
       if (alteradas.count !== 1) {
         throw new ErroAplicacao(
           "CONFLITO",
-          "A reserva mudou durante a solicitação. Tente novamente.",
+          "O status do agendamento mudou durante a solicitação. Por favor, tente novamente.",
         );
       }
       await transacao.solicitacaoAlteracaoReserva.create({
@@ -663,7 +663,7 @@ async function decidirAlteracao({
       });
       const solicitacao = atual?.solicitacoesAlteracao[0];
       if (!atual || atual.estado !== "ALTERACAO_SOLICITADA" || !solicitacao) {
-        throw new ErroAplicacao("ESTADO_INVALIDO", "Não há alteração pendente.");
+        throw new ErroAplicacao("ESTADO_INVALIDO", "Não há solicitação de alteração pendente para este agendamento.");
       }
 
       let estadoNovo = solicitacao.estadoAnterior;
@@ -711,7 +711,7 @@ async function decidirAlteracao({
       if (solicitacoesAlteradas.count !== 1 || reservasAlteradas.count !== 1) {
         throw new ErroAplicacao(
           "CONFLITO",
-          "A solicitação mudou durante a decisão. Tente novamente.",
+          "A solicitação foi atualizada recentemente. Por favor, recarregue a página e tente novamente.",
         );
       }
 
@@ -771,7 +771,7 @@ async function registrarResultado({
       if (alteradas.count !== 1) {
         throw new ErroAplicacao(
           "ESTADO_INVALIDO",
-          "O resultado só pode ser registrado após o início do atendimento.",
+          "O encerramento do atendimento só pode ser registrado após o seu horário de início.",
         );
       }
 

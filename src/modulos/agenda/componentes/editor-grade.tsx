@@ -71,14 +71,14 @@ function validarGrade(linhas: readonly LinhaGrade[]):
     if (inicioMinutos === null || fimMinutos === null) {
       campos.push({
         campo: `janelas.${indice}`,
-        mensagens: ["Informe o horário inicial e final."],
+        mensagens: ["Informe o horário de início e de término."],
       });
       return;
     }
     if (inicioMinutos >= fimMinutos) {
       campos.push({
         campo: `janelas.${indice}`,
-        mensagens: ["O horário final deve ser depois do inicial."],
+        mensagens: ["O horário de término deve ser posterior ao de início."],
       });
       return;
     }
@@ -94,7 +94,7 @@ function validarGrade(linhas: readonly LinhaGrade[]):
         sucesso: false,
         erro: {
           codigo: "DADOS_INVALIDOS",
-          mensagem: "Revise os horários indicados.",
+          mensagem: "Verifique os horários informados. O término deve ser após o início e não pode haver sobreposição de horários no mesmo dia.",
           campos,
         },
       }
@@ -166,7 +166,7 @@ export function EditorGrade({
       } catch {
         setErro({
           codigo: "ERRO_INTERNO",
-          mensagem: "Não foi possível salvar a disponibilidade. Tente novamente.",
+          mensagem: "Não foi possível salvar os horários de atendimento. Por favor, tente novamente em instantes.",
           campos: [],
         });
         return;
@@ -177,7 +177,7 @@ export function EditorGrade({
         return;
       }
       setLinhas(linhasDaGrade(resultado.dados));
-      toast.success("Disponibilidade salva.");
+      toast.success("Horários de atendimento salvos com sucesso!");
     });
   }
 

@@ -49,9 +49,13 @@ export function ReservasPendentes({
           return;
         }
         setAcaoSelecionada(null);
-        toast.success(tipo === "CONFIRMAR" ? "Reserva confirmada." : "Reserva recusada.");
+        toast.success(
+          tipo === "CONFIRMAR"
+            ? "Agendamento confirmado com sucesso!"
+            : "Agendamento recusado com sucesso.",
+        );
       } catch {
-        toast.error("Não foi possível atualizar a reserva. Tente novamente.");
+        toast.error("Não foi possível atualizar o agendamento. Por favor, tente novamente.");
       }
     });
   }

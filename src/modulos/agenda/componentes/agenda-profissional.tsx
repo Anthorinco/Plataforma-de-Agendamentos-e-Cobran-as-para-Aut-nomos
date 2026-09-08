@@ -151,7 +151,7 @@ export function AgendaProfissional({
         }
       } catch {
         setErroCarregamento(
-          "Não foi possível carregar a agenda. Tente novamente.",
+          "Não foi possível carregar seus agendamentos. Por favor, tente novamente em instantes.",
         );
       } finally {
         setCarregandoAgenda(false);
@@ -252,7 +252,7 @@ export function AgendaProfissional({
       }
 
       if (resultado && resultado.sucesso) {
-        toast.success("Reserva atualizada com sucesso.");
+        toast.success("Agendamento atualizado com sucesso!");
         setAcaoSelecionada(null);
         recarregarAgenda();
       } else if (resultado) {

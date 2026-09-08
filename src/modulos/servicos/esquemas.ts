@@ -15,13 +15,29 @@ export const tipoLocalSchema = z.enum([
 export const salvarServicoSchema = z
   .object({
     servicoId: z.string().cuid().nullable(),
-    nome: z.string().trim().min(1).max(120),
-    descricao: z.string().trim().max(1_000).nullable(),
-    duracaoMinutos: z.number().int().min(1).max(1_440),
-    intervaloAposMinutos: z.number().int().min(0).max(1_440),
-    precoCentavos: z.number().int().min(0).max(100_000_000),
+    nome: z
+      .string()
+      .trim()
+      .min(1, "Informe o nome do serviço.")
+      .max(120, "O nome do serviço deve ter no máximo 120 caracteres."),
+    descricao: z.string().trim().max(1_000, "A descrição deve ter no máximo 1.000 caracteres.").nullable(),
+    duracaoMinutos: z
+      .number()
+      .int("A duração deve ser em minutos inteiros.")
+      .min(1, "A duração mínima do serviço é de 1 minuto.")
+      .max(1_440, "A duração máxima do serviço é de 24 horas (1.440 minutos)."),
+    intervaloAposMinutos: z
+      .number()
+      .int("O intervalo deve ser em minutos inteiros.")
+      .min(0, "O intervalo não pode ser negativo.")
+      .max(1_440, "O intervalo máximo é de 24 horas (1.440 minutos)."),
+    precoCentavos: z
+      .number()
+      .int("O preço do serviço deve ser válido.")
+      .min(0, "O preço do serviço não pode ser negativo.")
+      .max(100_000_000, "Valor acima do limite permitido."),
     regraCobranca: regraCobrancaSchema,
-    valorSinalCentavos: z.number().int().positive().nullable(),
+    valorSinalCentavos: z.number().int("O valor do sinal deve ser válido.").positive("O valor do sinal deve ser maior que zero.").nullable(),
     tipoLocal: tipoLocalSchema,
   })
   .strict()
@@ -34,7 +50,7 @@ export const salvarServicoSchema = z
       contexto.addIssue({
         code: "custom",
         path: ["valorSinalCentavos"],
-        message: "O sinal deve ser maior que zero e não superar o preço.",
+        message: "O valor do sinal deve ser maior que zero e não pode ultrapassar o preço total do serviço.",
       });
     }
 
@@ -45,7 +61,7 @@ export const salvarServicoSchema = z
       contexto.addIssue({
         code: "custom",
         path: ["valorSinalCentavos"],
-        message: "O sinal só é permitido para cobrança do tipo SINAL.",
+        message: "O valor de sinal só deve ser preenchido quando a regra for 'Cobrar sinal'.",
       });
     }
   });

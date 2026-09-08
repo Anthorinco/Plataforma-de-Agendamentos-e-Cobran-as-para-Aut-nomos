@@ -40,7 +40,7 @@ function traduzirErro(erro: unknown): ErroActionDTO {
   ) {
     return {
       codigo: "CONFLITO",
-      mensagem: "O horário não está mais disponível.",
+      mensagem: "Este horário acabou de ser reservado por outro cliente. Por favor, escolha outro horário.",
       campos: [],
     };
   }
@@ -61,7 +61,7 @@ function traduzirErro(erro: unknown): ErroActionDTO {
   ) {
     return {
       codigo: "CONFLITO",
-      mensagem: "Os dados mudaram durante a operação. Tente novamente.",
+      mensagem: "As informações foram atualizadas recentemente. Por favor, recarregue a página e tente novamente.",
       campos: [],
     };
   }
@@ -69,7 +69,7 @@ function traduzirErro(erro: unknown): ErroActionDTO {
   if (codigoPrisma === "P2025") {
     return {
       codigo: "NAO_ENCONTRADO",
-      mensagem: "O registro solicitado não foi encontrado.",
+      mensagem: "As informações solicitadas não foram encontradas ou não estão mais disponíveis.",
       campos: [],
     };
   }
@@ -79,7 +79,7 @@ function traduzirErro(erro: unknown): ErroActionDTO {
 
   return {
     codigo: "ERRO_INTERNO",
-    mensagem: "Não foi possível concluir a operação.",
+    mensagem: "Ocorreu uma instabilidade momentânea. Por favor, tente novamente em instantes.",
     campos: [],
   };
 }
@@ -110,7 +110,7 @@ export async function executarComValidacao<
       sucesso: false,
       erro: {
         codigo: "DADOS_INVALIDOS",
-        mensagem: "Revise os dados informados.",
+        mensagem: "Por favor, confira os campos destacados e tente novamente.",
         campos,
       },
     };
