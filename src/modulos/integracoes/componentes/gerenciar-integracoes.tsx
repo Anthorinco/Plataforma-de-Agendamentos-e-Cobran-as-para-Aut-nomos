@@ -179,15 +179,17 @@ export function GerenciarIntegracoes({
       <Alert variant="destructive">
         <AlertTriangleIcon aria-hidden="true" />
         <AlertTitle>Leia antes de conectar um número</AlertTitle>
-        <AlertDescription>
+        <AlertDescription className="space-y-2">
           <p>
-            A Evolution funciona como um aparelho conectado ao WhatsApp. As
-            mensagens passam pela VPS usada pelo AgendaJá.
+            Ao conectar seu WhatsApp, o AgendaJá funcionará como um aparelho
+            conectado (como no WhatsApp Web) para atender seus clientes e agendar
+            horários de forma automática.
           </p>
           <p>
-            Os filtros reduzem o acesso a conversas pessoais, mas não eliminam
-            totalmente o risco. Recomendamos um número exclusivo de trabalho;
-            você é responsável por escolher o número conectado.
+            Nosso sistema foi projetado para responder apenas a solicitações de agendamento,
+            mas, para garantir total privacidade das suas conversas particulares,{" "}
+            <strong>recomendamos um número exclusivo de trabalho</strong>. Você tem total
+            liberdade para escolher qual número deseja conectar.
           </p>
         </AlertDescription>
       </Alert>
@@ -200,11 +202,10 @@ export function GerenciarIntegracoes({
                 className="size-5 shrink-0 text-emerald-600"
                 aria-hidden="true"
               />
-              <CardTitle className="text-xl">WhatsApp pela Evolution</CardTitle>
+              <CardTitle className="text-xl">Atendimento via WhatsApp</CardTitle>
             </div>
             <CardDescription>
-              Conecte, verifique e pause o bot. Reservas continuam sendo
-              confirmadas ou recusadas somente pelo painel.
+              Conecte seu WhatsApp para responder clientes e agendar horários automaticamente. As confirmações continuam sob seu controle no painel.
             </CardDescription>
           </div>
           <Badge variant="outline" className="shrink-0">
@@ -233,7 +234,7 @@ export function GerenciarIntegracoes({
               <div>
                 <p className="font-medium">Bot de atendimento</p>
                 <p className="text-sm text-muted-foreground">
-                  Mensagens sem o código do link público são ignoradas.
+                  O assistente responde automaticamente os clientes que iniciarem a conversa pelo link do seu perfil.
                 </p>
               </div>
               <div className="flex items-center gap-2">
@@ -275,9 +276,9 @@ export function GerenciarIntegracoes({
                 onChange={(evento) => setAceitouRiscos(evento.target.checked)}
               />
               <span>
-                <strong>Li e entendi.</strong> Aceito os riscos de conectar o
-                número escolhido e recebi a recomendação de usar um número de
-                trabalho.
+                <strong>Li e entendi.</strong> Estou ciente da recomendação de usar
+                um <strong>número exclusivo de trabalho</strong> e desejo prosseguir
+                com a conexão deste número.
               </span>
             </label>
           ) : null}
