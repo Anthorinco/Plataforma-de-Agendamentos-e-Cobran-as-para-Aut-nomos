@@ -55,7 +55,9 @@ export function ReservasPendentes({
             : "Agendamento recusado com sucesso.",
         );
       } catch {
-        toast.error("Não foi possível atualizar o agendamento. Por favor, tente novamente.");
+        toast.error(
+          "Não foi possível atualizar o agendamento. Por favor, tente novamente.",
+        );
       }
     });
   }
@@ -67,18 +69,22 @@ export function ReservasPendentes({
       <Card
         role="region"
         aria-labelledby="reservas-pendentes-titulo"
-        className="mb-6 gap-0 overflow-hidden border-l-4 border-l-amber-500 py-0 shadow-none"
+        className="mb-6 gap-0 overflow-hidden border-l-4 border-l-attention py-0 shadow-none"
       >
-        <CardHeader className="bg-amber-500/5 px-4 py-4 sm:px-6">
+        <CardHeader className="bg-attention/5 px-4 py-4 sm:px-6">
           <h2
             id="reservas-pendentes-titulo"
             className="flex items-start gap-2 font-display text-base font-semibold"
           >
-            <AlertTriangleIcon className="size-5 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+            <AlertTriangleIcon
+              className="size-5 shrink-0 text-attention"
+              aria-hidden="true"
+            />
             <span>{`Reservas aguardando sua confirmação (${reservas.length})`}</span>
           </h2>
           <CardDescription>
-            Pendências de todas as datas futuras, da mais próxima à mais distante.
+            Pendências de todas as datas futuras, da mais próxima à mais
+            distante.
           </CardDescription>
         </CardHeader>
         <CardContent className="px-0">
@@ -89,7 +95,9 @@ export function ReservasPendentes({
                 className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6"
               >
                 <div className="min-w-0 space-y-1">
-                  <h3 className="break-words font-semibold">{reserva.cliente.nome}</h3>
+                  <h3 className="break-words font-semibold">
+                    {reserva.cliente.nome}
+                  </h3>
                   <p className="text-sm font-medium">
                     <time dateTime={reserva.inicio}>
                       {formatarDataHora(reserva.inicio, fusoHorario)}
@@ -97,15 +105,22 @@ export function ReservasPendentes({
                   </p>
                   <p className="break-words text-sm text-muted-foreground">
                     {reserva.servicos.map((servico) => servico.nome).join(", ")}
-                    {" · "}{formatarDinheiro(reserva.precoTotalCentavos)}
+                    {" · "}
+                    {formatarDinheiro(reserva.precoTotalCentavos)}
                   </p>
                 </div>
                 <div className="flex shrink-0 flex-wrap gap-2">
                   <Button
                     type="button"
                     className="min-h-11 flex-1 sm:flex-none"
-                    disabled={pendente || somenteLeitura || !reserva.permissoes.podeConfirmar}
-                    onClick={() => setAcaoSelecionada({ reserva, tipo: "CONFIRMAR" })}
+                    disabled={
+                      pendente ||
+                      somenteLeitura ||
+                      !reserva.permissoes.podeConfirmar
+                    }
+                    onClick={() =>
+                      setAcaoSelecionada({ reserva, tipo: "CONFIRMAR" })
+                    }
                   >
                     <CheckIcon aria-hidden="true" />
                     Confirmar
@@ -114,8 +129,14 @@ export function ReservasPendentes({
                     type="button"
                     variant="outline"
                     className="min-h-11 flex-1 text-destructive hover:text-destructive sm:flex-none"
-                    disabled={pendente || somenteLeitura || !reserva.permissoes.podeRecusar}
-                    onClick={() => setAcaoSelecionada({ reserva, tipo: "RECUSAR" })}
+                    disabled={
+                      pendente ||
+                      somenteLeitura ||
+                      !reserva.permissoes.podeRecusar
+                    }
+                    onClick={() =>
+                      setAcaoSelecionada({ reserva, tipo: "RECUSAR" })
+                    }
                   >
                     <XIcon aria-hidden="true" />
                     Recusar

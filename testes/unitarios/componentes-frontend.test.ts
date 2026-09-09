@@ -83,10 +83,14 @@ describe("estados iniciais dos módulos visuais", () => {
       createElement(FormularioPerfil, { perfil: null }),
     );
 
-    expect(html).toContain("Identidade e Apresentação");
-    expect(html).toContain("Contato, Localização e Pagamento");
-    expect(html).toContain("Regras da Agenda e Horários");
+    expect(html).toContain("Apresentação");
+    expect(html).toContain("Contato e pagamento");
+    expect(html).toContain("Regras da agenda");
     expect(html).toContain('name="cep"');
+    expect(html).toContain('<details id="regras-agenda"');
+    expect(html).toContain('name="instrucoesCobrancaExterna"');
+    expect(html).toContain('href="/painel/servicos"');
+    expect(html).toContain('href="/painel/agenda?aba=horarios"');
   });
 
   it("mantém a lista de serviços consultável em somente leitura", () => {
@@ -146,11 +150,11 @@ describe("estados iniciais dos módulos visuais", () => {
   });
 
   it.each<[EstadoAssinatura, string]>([
-    ["TESTE_ATIVO", "Período de Teste Grátis"],
-    ["ATIVA", "Plano Ativo"],
-    ["PAGAMENTO_ATRASADO", "Pagamento Pendente"],
-    ["CANCELAMENTO_AGENDADO", "Cancelamento Agendado"],
-    ["INATIVA", "Plano Inativo"],
+    ["TESTE_ATIVO", "Teste gratuito"],
+    ["ATIVA", "Plano ativo"],
+    ["PAGAMENTO_ATRASADO", "Pagamento pendente"],
+    ["CANCELAMENTO_AGENDADO", "Cancelamento agendado"],
+    ["INATIVA", "Plano inativo"],
   ])("representa a assinatura %s", (estado, rotulo) => {
     const html = renderToStaticMarkup(
       createElement(PainelAssinatura, {
@@ -169,13 +173,34 @@ describe("estados iniciais dos módulos visuais", () => {
     );
 
     expect(html).toContain("R$\u00a029,99");
-    expect(html).toContain("Plano mensal");
+    expect(html).toContain("Assinar plano mensal");
     expect(html).not.toContain("Trimestral");
     expect(html).not.toContain("Anual");
     expect(html).toContain("conferência do profissional");
     expect(html).not.toContain("Cobrança automática");
     expect(html).not.toContain("Bot oficial");
   });
+
+  it.each(["ATIVA", "PAGAMENTO_ATRASADO", "CANCELAMENTO_AGENDADO"] as const)(
+    "direciona %s ao portal sem oferecer outra assinatura",
+    (estado) => {
+      const html = renderToStaticMarkup(
+        createElement(PainelAssinatura, {
+          assinatura: criarAssinatura(estado),
+        }),
+      );
+      expect(html).not.toContain("Assinar plano mensal");
+      expect(html).toContain(
+        estado === "PAGAMENTO_ATRASADO"
+          ? "Atualizar pagamento"
+          : "Gerenciar assinatura",
+      );
+      if (estado === "CANCELAMENTO_AGENDADO") {
+        expect(html).toContain("Acesso até");
+        expect(html).not.toContain("Próxima renovação");
+      }
+    },
+  );
 
   it("mantém exatamente cinco destinos na navegação móvel", () => {
     const html = renderToStaticMarkup(createElement(NavegacaoPainel));
@@ -264,4 +289,3 @@ describe("estados iniciais dos módulos visuais", () => {
     expect(html).toContain("Desconectar");
   });
 });
-

@@ -3,6 +3,7 @@
 import { AlertCircleIcon } from "lucide-react";
 import { useEffect } from "react";
 
+import { RodapePublico } from "@/componentes/rodape-publico";
 import { CabecalhoPublico } from "@/componentes/cabecalho-publico";
 import { Alert, AlertDescription, AlertTitle } from "@/componentes/ui/alert";
 import { Button } from "@/componentes/ui/button";
@@ -28,13 +29,17 @@ export function ErroRotaPublica({ error, retry }: ErroRotaPublicaProps) {
           <AlertCircleIcon aria-hidden="true" />
           <AlertTitle>Não foi possível abrir esta página</AlertTitle>
           <AlertDescription className="space-y-4">
-            <p>O problema pode ser temporário. Tente carregar o conteúdo novamente.</p>
+            <p>
+              O problema pode ser temporário. Tente carregar o conteúdo
+              novamente.
+            </p>
             <Button type="button" variant="outline" onClick={retry}>
               Tentar novamente
             </Button>
           </AlertDescription>
         </Alert>
       </main>
+      <RodapePublico />
     </div>
   );
 }

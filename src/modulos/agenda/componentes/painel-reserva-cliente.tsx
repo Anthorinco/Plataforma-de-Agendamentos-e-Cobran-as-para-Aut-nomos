@@ -14,7 +14,10 @@ import Script from "next/script";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 
-import type { ErroActionDTO, ResultadoAction } from "@/compartilhado/contratos-action";
+import type {
+  ErroActionDTO,
+  ResultadoAction,
+} from "@/compartilhado/contratos-action";
 import { formatarDataHora, formatarDinheiro } from "@/compartilhado/formatacao";
 import { criarControleUltimaResposta } from "@/compartilhado/ultima-resposta";
 import { combinarClasses } from "@/compartilhado/utils";
@@ -94,7 +97,11 @@ function ContagemRegressiva({
 
   return (
     <span>
-      ⏳ Você tem <strong>{minutos} min e {String(segundos).padStart(2, "0")} seg</strong> para realizar o Pix antes que o horário seja liberado.
+      Você tem{" "}
+      <strong>
+        {minutos} min e {String(segundos).padStart(2, "0")} seg
+      </strong>{" "}
+      para realizar o Pix antes que o horário seja liberado.
     </span>
   );
 }
@@ -105,10 +112,16 @@ type DialogoAlteracaoProps = Readonly<{
   aoAtualizar: (reserva: ReservaDTO) => void;
 }>;
 
-function DialogoAlteracao({ reserva, tipo, aoAtualizar }: DialogoAlteracaoProps) {
+function DialogoAlteracao({
+  reserva,
+  tipo,
+  aoAtualizar,
+}: DialogoAlteracaoProps) {
   const [aberto, setAberto] = useState(false);
   const [dataLocal, setDataLocal] = useState("");
-  const [horarios, setHorarios] = useState<ResultadoAction<readonly HorarioDisponivelDTO[]> | null>(null);
+  const [horarios, setHorarios] = useState<ResultadoAction<
+    readonly HorarioDisponivelDTO[]
+  > | null>(null);
   const [novoInicio, setNovoInicio] = useState<string | null>(null);
   const [erro, setErro] = useState<ErroActionDTO | null>(null);
   const [controleUltimaResposta] = useState(criarControleUltimaResposta);
@@ -143,7 +156,14 @@ function DialogoAlteracao({ reserva, tipo, aoAtualizar }: DialogoAlteracaoProps)
         consultarHorariosParaData(dataAlvo);
       }
     }
-  }, [aberto, remarcacao, dataLocal, hoje, horarios, consultarHorariosParaData]);
+  }, [
+    aberto,
+    remarcacao,
+    dataLocal,
+    hoje,
+    horarios,
+    consultarHorariosParaData,
+  ]);
 
   function aoMudarAberto(novoAberto: boolean) {
     setAberto(novoAberto);
@@ -183,13 +203,17 @@ function DialogoAlteracao({ reserva, tipo, aoAtualizar }: DialogoAlteracaoProps)
       <DialogTrigger asChild>
         <Button variant="outline" size="sm">
           <CalendarClockIcon aria-hidden="true" />
-          {remarcacao ? "Solicitar remarcação de horário" : "Solicitar cancelamento"}
+          {remarcacao
+            ? "Solicitar remarcação de horário"
+            : "Solicitar cancelamento"}
         </Button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>
-            {remarcacao ? "Escolher uma nova data ou horário" : "Cancelar este agendamento"}
+            {remarcacao
+              ? "Escolher uma nova data ou horário"
+              : "Cancelar este agendamento"}
           </DialogTitle>
           <DialogDescription>
             {remarcacao
@@ -212,7 +236,9 @@ function DialogoAlteracao({ reserva, tipo, aoAtualizar }: DialogoAlteracaoProps)
             className="grid gap-3 rounded-lg border bg-muted/20 p-4"
           >
             <div className="grid gap-2">
-              <Label htmlFor="data-remarcacao">Escolha a nova data desejada</Label>
+              <Label htmlFor="data-remarcacao">
+                Escolha a nova data desejada
+              </Label>
               <Input
                 id="data-remarcacao"
                 name="dataLocal"
@@ -234,11 +260,21 @@ function DialogoAlteracao({ reserva, tipo, aoAtualizar }: DialogoAlteracaoProps)
                 className="h-10"
               />
             </div>
-            <Button type="submit" size="sm" variant="default" disabled={pendente}>
+            <Button
+              type="submit"
+              size="sm"
+              variant="default"
+              disabled={pendente}
+            >
               {pendente ? (
-                <LoaderCircleIcon className="size-4 animate-spin mr-1.5" aria-hidden="true" />
+                <LoaderCircleIcon
+                  className="size-4 animate-spin mr-1.5"
+                  aria-hidden="true"
+                />
               ) : null}
-              {pendente ? "Consultando…" : "Ver horários disponíveis nesta data"}
+              {pendente
+                ? "Consultando…"
+                : "Ver horários disponíveis nesta data"}
             </Button>
             {horarios?.sucesso ? (
               horarios.dados.length ? (
@@ -252,7 +288,9 @@ function DialogoAlteracao({ reserva, tipo, aoAtualizar }: DialogoAlteracaoProps)
                         key={h.inicio}
                         type="button"
                         size="sm"
-                        variant={novoInicio === h.inicio ? "default" : "outline"}
+                        variant={
+                          novoInicio === h.inicio ? "default" : "outline"
+                        }
                         aria-pressed={novoInicio === h.inicio}
                         onClick={() => setNovoInicio(h.inicio)}
                         className={novoInicio === h.inicio ? "font-bold" : ""}
@@ -268,11 +306,14 @@ function DialogoAlteracao({ reserva, tipo, aoAtualizar }: DialogoAlteracaoProps)
                 </div>
               ) : (
                 <p className="text-sm text-destructive mt-1">
-                  Não há vagas disponíveis nesta data. Por favor, escolha outro dia acima.
+                  Não há vagas disponíveis nesta data. Por favor, escolha outro
+                  dia acima.
                 </p>
               )
             ) : horarios ? (
-              <p className="text-sm text-destructive">{horarios.erro.mensagem}</p>
+              <p className="text-sm text-destructive">
+                {horarios.erro.mensagem}
+              </p>
             ) : null}
           </form>
         ) : null}
@@ -291,7 +332,11 @@ function DialogoAlteracao({ reserva, tipo, aoAtualizar }: DialogoAlteracaoProps)
             />
           </div>
           {erro ? (
-            <p role="alert" aria-live="polite" className="text-sm font-medium text-destructive">
+            <p
+              role="alert"
+              aria-live="polite"
+              className="text-sm font-medium text-destructive"
+            >
               {erro.mensagem}
             </p>
           ) : null}
@@ -300,8 +345,15 @@ function DialogoAlteracao({ reserva, tipo, aoAtualizar }: DialogoAlteracaoProps)
               type="submit"
               disabled={pendente || (remarcacao && !novoInicio)}
             >
-              {pendente ? <LoaderCircleIcon className="mr-2 animate-spin" aria-hidden="true" /> : null}
-              {remarcacao ? "Enviar pedido de remarcação" : "Confirmar cancelamento"}
+              {pendente ? (
+                <LoaderCircleIcon
+                  className="mr-2 animate-spin"
+                  aria-hidden="true"
+                />
+              ) : null}
+              {remarcacao
+                ? "Enviar pedido de remarcação"
+                : "Confirmar cancelamento"}
             </Button>
           </DialogFooter>
         </form>
@@ -315,7 +367,10 @@ type DialogoAvaliacaoProps = Readonly<{
   turnstileSiteKey: string | null;
 }>;
 
-function DialogoAvaliacao({ reserva, turnstileSiteKey }: DialogoAvaliacaoProps) {
+function DialogoAvaliacao({
+  reserva,
+  turnstileSiteKey,
+}: DialogoAvaliacaoProps) {
   const [erro, setErro] = useState<string | null>(null);
   const [enviada, setEnviada] = useState(false);
   const [pendente, iniciarTransicao] = useTransition();
@@ -329,7 +384,9 @@ function DialogoAvaliacao({ reserva, turnstileSiteKey }: DialogoAvaliacaoProps) 
         nomeAutor: String(formData.get("nomeAutor") ?? "").trim(),
         nota: nota as 1 | 2 | 3 | 4 | 5,
         comentario: String(formData.get("comentario") ?? "").trim(),
-        tokenTurnstile: String(formData.get("cf-turnstile-response") ?? "ignorar-local"),
+        tokenTurnstile: String(
+          formData.get("cf-turnstile-response") ?? "ignorar-local",
+        ),
       });
       if (resultado.sucesso) {
         setEnviada(true);
@@ -350,17 +407,24 @@ function DialogoAvaliacao({ reserva, turnstileSiteKey }: DialogoAvaliacaoProps) 
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Avaliar atendimento com {reserva.profissional.nomePublico}</DialogTitle>
+          <DialogTitle>
+            Avaliar atendimento com {reserva.profissional.nomePublico}
+          </DialogTitle>
           <DialogDescription>
-            Sua opinião ajuda outros clientes a conhecerem a qualidade deste profissional.
+            Sua opinião ajuda outros clientes a conhecerem a qualidade deste
+            profissional.
           </DialogDescription>
         </DialogHeader>
         {enviada ? (
           <Alert>
-            <CheckCircle2Icon className="size-4 text-emerald-600" aria-hidden="true" />
+            <CheckCircle2Icon
+              className="size-4 text-success"
+              aria-hidden="true"
+            />
             <AlertTitle>Avaliação enviada com sucesso!</AlertTitle>
             <AlertDescription>
-              Muito obrigado por compartilhar sua experiência. Ela já está visível no perfil do profissional.
+              Muito obrigado por compartilhar sua experiência. Ela já está
+              visível no perfil do profissional.
             </AlertDescription>
           </Alert>
         ) : (
@@ -387,15 +451,17 @@ function DialogoAvaliacao({ reserva, turnstileSiteKey }: DialogoAvaliacaoProps) 
                 defaultValue="5"
                 className="h-10 rounded-md border bg-background px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <option value="5">⭐⭐⭐⭐⭐ (5 estrelas - Excelente)</option>
-                <option value="4">⭐⭐⭐⭐ (4 estrelas - Muito bom)</option>
-                <option value="3">⭐⭐⭐ (3 estrelas - Bom)</option>
-                <option value="2">⭐⭐ (2 estrelas - Regular)</option>
-                <option value="1">⭐ (1 estrela - Ruim)</option>
+                <option value="5">5 estrelas - Excelente</option>
+                <option value="4">4 estrelas - Muito bom</option>
+                <option value="3">3 estrelas - Bom</option>
+                <option value="2">2 estrelas - Regular</option>
+                <option value="1">1 estrela - Ruim</option>
               </select>
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="comentario">O que você achou do atendimento?</Label>
+              <Label htmlFor="comentario">
+                O que você achou do atendimento?
+              </Label>
               <Textarea
                 id="comentario"
                 name="comentario"
@@ -408,14 +474,34 @@ function DialogoAvaliacao({ reserva, turnstileSiteKey }: DialogoAvaliacaoProps) 
             </div>
             {turnstileSiteKey ? (
               <>
-                <Script src="https://challenges.cloudflare.com/turnstile/v0/api.js" strategy="afterInteractive" />
-                <div className="cf-turnstile" data-sitekey={turnstileSiteKey} data-theme="auto" />
+                <Script
+                  src="https://challenges.cloudflare.com/turnstile/v0/api.js"
+                  strategy="afterInteractive"
+                />
+                <div
+                  className="cf-turnstile"
+                  data-sitekey={turnstileSiteKey}
+                  data-theme="auto"
+                />
               </>
             ) : null}
-            {erro ? <p role="alert" aria-live="polite" className="text-sm font-medium text-destructive">{erro}</p> : null}
+            {erro ? (
+              <p
+                role="alert"
+                aria-live="polite"
+                className="text-sm font-medium text-destructive"
+              >
+                {erro}
+              </p>
+            ) : null}
             <DialogFooter>
               <Button type="submit" disabled={pendente}>
-                {pendente ? <LoaderCircleIcon className="mr-2 animate-spin" aria-hidden="true" /> : null}
+                {pendente ? (
+                  <LoaderCircleIcon
+                    className="mr-2 animate-spin"
+                    aria-hidden="true"
+                  />
+                ) : null}
                 Publicar avaliação
               </Button>
             </DialogFooter>
@@ -471,7 +557,9 @@ export function PainelReservaCliente({
       });
       if (resultado.sucesso) {
         setReserva(resultado.dados);
-        toast.success("Aviso enviado! O profissional irá conferir seu pagamento.");
+        toast.success(
+          "Aviso enviado! O profissional irá conferir seu pagamento.",
+        );
       } else {
         setErroAcao(resultado.erro.mensagem);
       }
@@ -515,7 +603,9 @@ export function PainelReservaCliente({
       toast.success("Dados do Pix copiados com sucesso!");
       setTimeout(() => setCopiado(false), 3000);
     } catch {
-      toast.error("Não foi possível copiar automaticamente. Selecione o texto e copie manualmente.");
+      toast.error(
+        "Não foi possível copiar automaticamente. Selecione o texto e copie manualmente.",
+      );
     }
   }
 
@@ -525,7 +615,7 @@ export function PainelReservaCliente({
         {/* STATUS DO AGENDAMENTO */}
         <section
           className={combinarClasses(
-            "rounded-xl border border-l-4 bg-card p-5 sm:p-6 shadow-sm",
+            "rounded-lg border border-l-2 bg-card p-5 sm:p-6",
             configuracao.borda,
           )}
         >
@@ -540,7 +630,7 @@ export function PainelReservaCliente({
                 {configuracao.descricaoCliente}
               </p>
               {reserva.expiraEm && reserva.estado === "AGUARDANDO_PAGAMENTO" ? (
-                <div className="mt-4 rounded-lg bg-amber-500/10 border border-amber-500/20 p-3 text-xs text-amber-900 dark:text-amber-200">
+                <div className="mt-4 rounded-lg bg-attention/5 border border-attention/25 p-3 text-xs text-attention">
                   <ContagemRegressiva
                     expiraEm={reserva.expiraEm}
                     aoExpirar={atualizarReservaExpirada}
@@ -549,99 +639,111 @@ export function PainelReservaCliente({
               ) : null}
             </div>
           </div>
-        </section>
-
-        {/* INSTRUÇÕES DE PAGAMENTO (SE PENDENTE) */}
-        {comandos.COPIAR_COBRANCA.visivel ? (
-          <section
-            className="rounded-xl border bg-card p-5 sm:p-6 shadow-sm"
-            aria-labelledby="titulo-cobranca"
-          >
-            <div className="flex items-center gap-2">
-              <h2 id="titulo-cobranca" className="font-display text-lg font-bold">
-                Como fazer o pagamento externo do sinal (Pix)
-              </h2>
-            </div>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Use as instruções do profissional. Depois, avise que pagou para que ele confira o recebimento e confirme a reserva.
-            </p>
-
-            <div className="mt-4 rounded-lg bg-muted/40 border p-4 text-sm leading-6 relative">
-              <p className="whitespace-pre-wrap font-mono text-sm">
-                {reserva.instrucoesCobrancaExterna}
+          {/* INSTRUÇÕES DE PAGAMENTO (SE PENDENTE) */}
+          {comandos.COPIAR_COBRANCA.visivel ? (
+            <section
+              className="mt-6 border-t pt-5"
+              aria-labelledby="titulo-cobranca"
+            >
+              <div className="flex items-center gap-2">
+                <h2
+                  id="titulo-cobranca"
+                  className="font-display text-lg font-bold"
+                >
+                  Pagamento direto ao profissional
+                </h2>
+              </div>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Use as instruções do profissional. Depois, avise que pagou para
+                que ele confira o recebimento e confirme a reserva.
               </p>
-            </div>
 
-            <div className="mt-4 flex flex-wrap items-center gap-3">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={copiarCobranca}
-                className="gap-2"
-              >
-                {copiado ? (
-                  <>
-                    <ClipboardCheckIcon className="size-4 text-emerald-600" aria-hidden="true" />
-                    Copiado para a área de transferência!
-                  </>
-                ) : (
-                  <>
-                    <ClipboardIcon className="size-4" aria-hidden="true" />
-                    Copiar chave Pix
-                  </>
-                )}
-              </Button>
+              <div className="mt-4 rounded-lg bg-muted/40 border p-4 text-sm leading-6 relative">
+                <p className="whitespace-pre-wrap break-words text-sm">
+                  {reserva.instrucoesCobrancaExterna}
+                </p>
+              </div>
 
-              {comandos.INFORMAR_PAGAMENTO.visivel ? (
+              <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
                 <Button
                   type="button"
-                  onClick={informarPagamento}
-                  disabled={pendente || comandos.INFORMAR_PAGAMENTO.desabilitado}
-                  title={comandos.INFORMAR_PAGAMENTO.motivo ?? undefined}
-                  className="bg-emerald-600 hover:bg-emerald-700 text-white gap-2 font-semibold"
+                  variant="outline"
+                  onClick={copiarCobranca}
+                  className="gap-2"
                 >
-                  <CheckCircle2Icon className="size-4" aria-hidden="true" />
-                  Já fiz o Pix / Avisar profissional
+                  {copiado ? (
+                    <>
+                      <ClipboardCheckIcon
+                        className="size-4 text-success"
+                        aria-hidden="true"
+                      />
+                      Instruções copiadas
+                    </>
+                  ) : (
+                    <>
+                      <ClipboardIcon className="size-4" aria-hidden="true" />
+                      Copiar instruções
+                    </>
+                  )}
                 </Button>
+
+                {comandos.INFORMAR_PAGAMENTO.visivel ? (
+                  <Button
+                    type="button"
+                    onClick={informarPagamento}
+                    disabled={
+                      pendente || comandos.INFORMAR_PAGAMENTO.desabilitado
+                    }
+                    title={comandos.INFORMAR_PAGAMENTO.motivo ?? undefined}
+                    className="gap-2 font-semibold"
+                  >
+                    <CheckCircle2Icon className="size-4" aria-hidden="true" />
+                    Já fiz o Pix
+                  </Button>
+                ) : null}
+              </div>
+
+              <span className="sr-only" role="status" aria-live="polite">
+                {copiado ? "Instruções de pagamento copiadas." : ""}
+              </span>
+
+              {comandos.INFORMAR_PAGAMENTO.motivo ? (
+                <p className="mt-3 text-xs text-muted-foreground" role="status">
+                  {comandos.INFORMAR_PAGAMENTO.motivo}
+                </p>
               ) : null}
-            </div>
 
-            <span className="sr-only" role="status" aria-live="polite">
-              {copiado ? "Instruções de pagamento copiadas." : ""}
-            </span>
-
-            {comandos.INFORMAR_PAGAMENTO.motivo ? (
-              <p className="mt-3 text-xs text-muted-foreground" role="status">
-                {comandos.INFORMAR_PAGAMENTO.motivo}
+              <p className="mt-3 text-xs text-muted-foreground">
+                Após fazer o Pix no seu banco, clique em{" "}
+                <strong>“Já fiz o Pix”</strong>. A agendaJá não consulta sua
+                conta bancária; o profissional precisa conferir e aprovar a
+                reserva.
               </p>
-            ) : null}
-
-            <p className="mt-3 text-xs text-muted-foreground">
-              Após fazer o Pix no seu banco, clique em <strong>“Já fiz o Pix”</strong>. A agendaJá não consulta sua conta bancária; o profissional precisa conferir e aprovar a reserva.
-            </p>
-          </section>
-        ) : null}
+            </section>
+          ) : null}
+        </section>
 
         {/* AÇÕES DISPONÍVEIS */}
-        <section
-          className="rounded-xl border bg-card p-5 sm:p-6 shadow-sm"
-          aria-labelledby="titulo-acoes-reserva"
-        >
-          <h2 id="titulo-acoes-reserva" className="font-display text-lg font-bold">
+        <section className="px-1 py-2" aria-labelledby="titulo-acoes-reserva">
+          <h2
+            id="titulo-acoes-reserva"
+            className="font-display text-lg font-bold"
+          >
             Opções do agendamento
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Precisa falar com o profissional ou mudar de horário? Use as opções abaixo:
+            Precisa falar com o profissional ou mudar de horário? Use as opções
+            abaixo:
           </p>
 
           <div className="mt-5 flex flex-wrap items-center gap-3">
             {comandos.ABRIR_WHATSAPP.visivel ? (
               <Button
                 type="button"
-                variant="default"
+                variant="outline"
                 disabled={pendente}
                 onClick={abrirWhatsapp}
-                className="bg-emerald-600 hover:bg-emerald-700 text-white gap-2"
+                className="gap-2"
               >
                 <MessageCircleIcon className="size-4" aria-hidden="true" />
                 Conversar no WhatsApp
@@ -683,7 +785,11 @@ export function PainelReservaCliente({
           </div>
 
           {erroAcao ? (
-            <div role="alert" aria-live="polite" className="mt-4 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm font-medium text-destructive">
+            <div
+              role="alert"
+              aria-live="polite"
+              className="mt-4 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm font-medium text-destructive"
+            >
               {erroAcao}
             </div>
           ) : null}
@@ -692,16 +798,19 @@ export function PainelReservaCliente({
 
       {/* RESUMO LATERAL */}
       <aside
-        className="rounded-xl border bg-card p-5 sm:p-6 shadow-sm lg:self-start"
+        className="rounded-lg border bg-card p-5 sm:p-6 lg:self-start"
         aria-labelledby="titulo-resumo-reserva"
       >
-        <h2 id="titulo-resumo-reserva" className="font-display text-lg font-bold">
+        <h2
+          id="titulo-resumo-reserva"
+          className="font-display text-lg font-bold"
+        >
           Detalhes do atendimento
         </h2>
 
         <dl className="mt-5 grid gap-4 text-sm">
           <div>
-            <dt className="text-xs font-semibold uppercase text-muted-foreground">
+            <dt className="text-xs font-semibold text-muted-foreground">
               Profissional
             </dt>
             <dd className="mt-1 font-medium text-foreground">
@@ -710,29 +819,35 @@ export function PainelReservaCliente({
           </div>
 
           <div>
-            <dt className="text-xs font-semibold uppercase text-muted-foreground">
+            <dt className="text-xs font-semibold text-muted-foreground">
               Data e horário
             </dt>
             <dd className="mt-1 font-medium text-foreground">
-              {formatarDataHora(reserva.inicio, reserva.profissional.fusoHorario)}
+              {formatarDataHora(
+                reserva.inicio,
+                reserva.profissional.fusoHorario,
+              )}
             </dd>
           </div>
 
           <div>
-            <dt className="text-xs font-semibold uppercase text-muted-foreground">
+            <dt className="text-xs font-semibold text-muted-foreground">
               Serviços selecionados
             </dt>
             <dd className="mt-1 grid gap-1">
               {reserva.servicos.map((servico) => (
-                <span key={servico.servicoId} className="font-medium text-foreground">
-                  • {servico.nome}
+                <span
+                  key={servico.servicoId}
+                  className="font-medium text-foreground"
+                >
+                  {servico.nome}
                 </span>
               ))}
             </dd>
           </div>
 
           <div className="border-t pt-4">
-            <dt className="text-xs font-semibold uppercase text-muted-foreground">
+            <dt className="text-xs font-semibold text-muted-foreground">
               Valor total
             </dt>
             <dd className="mt-1 font-display text-xl font-bold text-foreground">
@@ -742,7 +857,7 @@ export function PainelReservaCliente({
 
           {reserva.valorAntecipadoCentavos > 0 ? (
             <div>
-              <dt className="text-xs font-semibold uppercase text-primary">
+              <dt className="text-xs font-semibold text-primary">
                 Sinal antecipado (Pix)
               </dt>
               <dd className="mt-1 font-semibold text-primary">
@@ -753,7 +868,7 @@ export function PainelReservaCliente({
 
           {reserva.observacoes ? (
             <div>
-              <dt className="text-xs font-semibold uppercase text-muted-foreground">
+              <dt className="text-xs font-semibold text-muted-foreground">
                 Suas observações
               </dt>
               <dd className="mt-1 whitespace-pre-wrap text-muted-foreground">

@@ -8,7 +8,6 @@ type MolduraProdutoProps = Readonly<{
   imagemEscura: string;
   sizes: string;
   principal?: boolean;
-  inclinada?: boolean;
   className?: string;
 }>;
 
@@ -18,7 +17,6 @@ export function MolduraProduto({
   imagemEscura,
   sizes,
   principal = false,
-  inclinada = false,
   className,
 }: MolduraProdutoProps) {
   return (
@@ -27,24 +25,8 @@ export function MolduraProduto({
       aria-label={alt}
       className={combinarClasses("group relative isolate", className)}
     >
-      <div
-        className="pointer-events-none absolute -inset-3 rounded-2xl bg-primary/10 blur-3xl sm:-inset-5 dark:bg-primary/5"
-        aria-hidden="true"
-      />
-      <div
-        className={combinarClasses(
-          "relative overflow-hidden rounded-2xl border bg-card p-1.5 shadow-xl shadow-primary/10 ring-1 ring-border/70 transition-transform duration-500 supports-[backdrop-filter]:bg-card/80 supports-[backdrop-filter]:backdrop-blur-xl dark:bg-card dark:shadow-none dark:supports-[backdrop-filter]:bg-card/85 motion-reduce:transition-none",
-          inclinada &&
-            "lg:rotate-[1.5deg] lg:group-hover:rotate-[0.5deg]",
-        )}
-      >
-        <div
-          className="flex h-8 items-center border-b bg-muted/70 px-3 dark:bg-muted/45"
-          aria-hidden="true"
-        >
-          <span className="h-1.5 w-14 rounded-full bg-border" />
-        </div>
-        <div className="relative aspect-[16/10] overflow-hidden rounded-b-xl bg-muted">
+      <div className="overflow-hidden rounded-xl border bg-card">
+        <div className="relative aspect-[16/10] overflow-hidden bg-muted">
           <Image
             src={imagemClara}
             alt=""

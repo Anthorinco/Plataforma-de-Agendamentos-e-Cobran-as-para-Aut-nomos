@@ -5,7 +5,12 @@ import Link from "next/link";
 import { CabecalhoPublico } from "@/componentes/cabecalho-publico";
 import { RodapePublico } from "@/componentes/rodape-publico";
 import { Button } from "@/componentes/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/componentes/ui/card";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@/componentes/ui/card";
 
 export const metadata: Metadata = {
   title: "Contato e Suporte - agendaJá",
@@ -22,10 +27,11 @@ export default function PaginaContato() {
         <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
           <header className="border-b pb-8 text-center sm:text-left">
             <h1 className="font-display text-3xl font-extrabold tracking-tight sm:text-4xl lg:text-5xl">
-              Fale Conosco
+              Fale conosco
             </h1>
             <p className="mt-4 text-base text-muted-foreground">
-              Estamos aqui para ajudar você a simplificar sua rotina e crescer o seu negócio.
+              Estamos aqui para ajudar você a simplificar sua rotina e crescer o
+              seu negócio.
             </p>
           </header>
 
@@ -35,11 +41,14 @@ export default function PaginaContato() {
                 <div className="flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
                   <MailIcon className="size-5" aria-hidden="true" />
                 </div>
-                <CardTitle className="mt-3 text-lg font-bold">Suporte por E-mail</CardTitle>
+                <CardTitle className="mt-3 text-lg font-bold">
+                  Suporte por e-mail
+                </CardTitle>
               </CardHeader>
               <CardContent className="space-y-2 text-sm text-muted-foreground">
                 <p>
-                  Para suporte técnico, dúvidas sobre assinaturas, cancelamento ou faturamento:
+                  Para suporte técnico, dúvidas sobre assinaturas, cancelamento
+                  ou faturamento:
                 </p>
                 <p className="pt-2 font-medium text-foreground">
                   <a
@@ -60,7 +69,9 @@ export default function PaginaContato() {
                 <div className="flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
                   <ClockIcon className="size-5" aria-hidden="true" />
                 </div>
-                <CardTitle className="mt-3 text-lg font-bold">Horário de Atendimento</CardTitle>
+                <CardTitle className="mt-3 text-lg font-bold">
+                  Horário de atendimento
+                </CardTitle>
               </CardHeader>
               <CardContent className="space-y-2 text-sm text-muted-foreground">
                 <p>Nossa equipe técnica atende nos seguintes horários:</p>
@@ -69,7 +80,8 @@ export default function PaginaContato() {
                   <li>Sábados: Plantão para emergências técnicas</li>
                 </ul>
                 <p className="text-xs text-muted-foreground">
-                  Finais de semana e feriados nacionais: atendimento em regime de plantão.
+                  Finais de semana e feriados nacionais: atendimento em regime
+                  de plantão.
                 </p>
               </CardContent>
             </Card>
@@ -85,21 +97,23 @@ export default function PaginaContato() {
                   Sobre a Plataforma agendaJá
                 </h2>
                 <p className="text-sm leading-relaxed text-muted-foreground">
-                  O <strong className="text-foreground">agendaJá</strong> é uma plataforma SaaS dedicada ao desenvolvimento de ferramentas modernas de produtividade, gestão de horários e atendimento ao cliente para profissionais autônomos de todo o Brasil.
+                  O <strong className="text-foreground">agendaJá</strong> é uma
+                  plataforma SaaS dedicada ao desenvolvimento de ferramentas
+                  modernas de produtividade, gestão de horários e atendimento ao
+                  cliente para profissionais autônomos de todo o Brasil.
                 </p>
                 <p className="text-sm leading-relaxed text-muted-foreground">
-                  Todos os pagamentos de assinaturas são intermediados e assegurados pela infraestrutura global do <strong className="text-foreground">Stripe</strong>.
+                  Todos os pagamentos de assinaturas são intermediados e
+                  assegurados pela infraestrutura global do{" "}
+                  <strong className="text-foreground">Stripe</strong>.
                 </p>
               </div>
             </div>
           </div>
 
           <div className="mt-10 flex flex-col items-center justify-center gap-4 text-center sm:flex-row">
-            <Button asChild size="lg" className="font-semibold">
-              <Link href="/cadastro">Começar a Usar Gratuitamente</Link>
-            </Button>
             <Button asChild variant="outline" size="lg">
-              <Link href="/#precos">Ver Detalhes do Plano</Link>
+              <Link href="/#precos">Ver detalhes do plano</Link>
             </Button>
           </div>
         </div>

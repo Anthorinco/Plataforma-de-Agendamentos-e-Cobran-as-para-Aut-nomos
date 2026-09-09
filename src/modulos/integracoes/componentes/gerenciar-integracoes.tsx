@@ -37,7 +37,7 @@ type GerenciarIntegracoesProps = Readonly<{
 
 const rotulosEstado: Readonly<Record<StatusWhatsAppDTO["estado"], string>> = {
   DESCONECTADA: "Desconectado",
-  AGUARDANDO_QR: "Aguardando QR Code",
+  AGUARDANDO_QR: "Aguardando leitura do QR",
   CONECTADA: "Conectado",
   ERRO: "Verificação necessária",
 };
@@ -71,7 +71,8 @@ export function GerenciarIntegracoes({
     setErro(null);
     iniciarTransicao(() => {
       void tarefa().catch(() => {
-        const mensagemFalha = "Não foi possível concluir a operação. Tente novamente.";
+        const mensagemFalha =
+          "Não foi possível concluir a operação. Tente novamente.";
         setErro(mensagemFalha);
         toast.error(mensagemFalha);
       });
@@ -97,7 +98,9 @@ export function GerenciarIntegracoes({
         riscoNumeroPessoalAceitoEm: new Date().toISOString(),
         erroCodigo: null,
       }));
-      toast.success("QR Code gerado! Aponte a câmera do WhatsApp para conectar.");
+      toast.success(
+        "QR Code gerado! Aponte a câmera do WhatsApp para conectar.",
+      );
     });
   }
 
@@ -117,7 +120,9 @@ export function GerenciarIntegracoes({
       } else if (resultado.dados.estado === "AGUARDANDO_QR") {
         toast.info("Aguardando leitura do QR Code pelo WhatsApp.");
       } else if (resultado.dados.estado === "DESCONECTADA") {
-        toast.warning("O WhatsApp está desconectado. Gere um novo QR Code para conectar.");
+        toast.warning(
+          "O WhatsApp está desconectado. Gere um novo QR Code para conectar.",
+        );
       } else {
         const mensagemErro = resultado.dados.erroCodigo
           ? `Não foi possível confirmar a conexão (${resultado.dados.erroCodigo}). Por favor, gere um novo QR Code.`
@@ -176,48 +181,99 @@ export function GerenciarIntegracoes({
 
   return (
     <div className="grid gap-6">
-      <Alert variant="destructive">
+      <Alert variant="warning">
         <AlertTriangleIcon aria-hidden="true" />
         <AlertTitle>Leia antes de conectar um número</AlertTitle>
         <AlertDescription className="space-y-2">
           <p>
             Ao conectar seu WhatsApp, o AgendaJá funcionará como um aparelho
-            conectado (como no WhatsApp Web) para atender seus clientes e agendar
-            horários de forma automática.
+            conectado (como no WhatsApp Web) para atender seus clientes e
+            agendar horários de forma automática.
           </p>
           <p>
-            Nosso sistema foi projetado para responder apenas a solicitações de agendamento,
-            mas, para garantir total privacidade das suas conversas particulares,{" "}
-            <strong>recomendamos um número exclusivo de trabalho</strong>. Você tem total
-            liberdade para escolher qual número deseja conectar.
+            Nosso sistema foi projetado para responder apenas a solicitações de
+            agendamento, mas, para garantir total privacidade das suas conversas
+            particulares,{" "}
+            <strong>recomendamos um número exclusivo de trabalho</strong>. Você
+            tem total liberdade para escolher qual número deseja conectar.
           </p>
         </AlertDescription>
       </Alert>
 
       <Card>
-        <CardHeader className="flex-row items-start justify-between gap-4">
+        <CardHeader className="flex-col sm:flex-row items-start justify-between gap-4">
           <div className="grid min-w-0 gap-1">
             <div className="flex items-center gap-2">
               <MessageSquareIcon
-                className="size-5 shrink-0 text-emerald-600"
+                className="size-5 shrink-0 text-success"
                 aria-hidden="true"
               />
-              <CardTitle className="text-xl">Atendimento via WhatsApp</CardTitle>
+              <CardTitle className="text-xl">
+                Atendimento via WhatsApp
+              </CardTitle>
             </div>
             <CardDescription>
-              Conecte seu WhatsApp para responder clientes e agendar horários automaticamente. As confirmações continuam sob seu controle no painel.
+              Conecte seu WhatsApp para responder clientes e agendar horários
+              automaticamente. As confirmações continuam sob seu controle no
+              painel.
             </CardDescription>
           </div>
-          <Badge variant="outline" className="shrink-0">
+          <Badge
+            variant="outline"
+            className={`shrink-0 ${status.estado === "CONECTADA" ? "text-success border-success/25" : status.estado === "DESCONECTADA" ? "text-muted-foreground" : "text-attention border-attention/25"}`}
+          >
             {rotulosEstado[status.estado]}
           </Badge>
         </CardHeader>
 
         <CardContent className="grid gap-5">
+          {status.estado !== "CONECTADA" ? (
+            <label className="flex items-start gap-3 rounded-lg border p-4 text-sm">
+              <input
+                className="mt-0.5 size-4 rounded border-input outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                type="checkbox"
+                checked={aceitouRiscos}
+                onChange={(evento) => setAceitouRiscos(evento.target.checked)}
+              />
+              <span>
+                <strong>Li e entendi.</strong> Estou ciente da recomendação de
+                usar um <strong>número exclusivo de trabalho</strong> e desejo
+                prosseguir com a conexão deste número.
+              </span>
+            </label>
+          ) : null}
+
+          {qrCode ? (
+            <div className="grid justify-items-center gap-3 rounded-lg border border-primary/30 bg-muted/20 p-5 text-center">
+              <p className="font-medium">Escaneie o QR Code no WhatsApp</p>
+              <p className="max-w-sm text-sm text-muted-foreground">
+                Abra o WhatsApp no celular, acesse Aparelhos conectados e
+                escolha Conectar aparelho.
+              </p>
+              <Image
+                src={qrCode}
+                alt="QR Code para conectar o WhatsApp"
+                width={240}
+                height={240}
+                className="h-auto max-w-full rounded-md bg-white p-2"
+                unoptimized
+              />
+              <p className="text-xs text-muted-foreground">
+                Este código expira em{" "}
+                {qrExpiraEm
+                  ? new Date(qrExpiraEm).toLocaleTimeString("pt-BR")
+                  : "breve"}
+                .
+              </p>
+            </div>
+          ) : null}
+
           <dl className="grid gap-3 rounded-lg border bg-muted/20 p-4 text-sm sm:grid-cols-2">
             <div>
               <dt className="text-muted-foreground">Número conectado</dt>
-              <dd className="font-medium">{status.numeroMascarado ?? "Não identificado"}</dd>
+              <dd className="font-medium">
+                {status.numeroMascarado ?? "Não identificado"}
+              </dd>
             </div>
             <div>
               <dt className="text-muted-foreground">Última verificação</dt>
@@ -234,7 +290,8 @@ export function GerenciarIntegracoes({
               <div>
                 <p className="font-medium">Bot de atendimento</p>
                 <p className="text-sm text-muted-foreground">
-                  O assistente responde automaticamente os clientes que iniciarem a conversa pelo link do seu perfil.
+                  O assistente responde automaticamente os clientes que
+                  iniciarem a conversa pelo link do seu perfil.
                 </p>
               </div>
               <div className="flex items-center gap-2">
@@ -251,41 +308,10 @@ export function GerenciarIntegracoes({
             </div>
           ) : null}
 
-          {qrCode ? (
-            <div className="grid justify-items-start gap-3 rounded-lg border p-4">
-              <p className="font-medium">Escaneie o QR Code no WhatsApp</p>
-              <Image
-                src={qrCode}
-                alt="QR Code para conectar o WhatsApp"
-                width={240}
-                height={240}
-                unoptimized
-              />
-              <p className="text-xs text-muted-foreground">
-                Este código expira em {qrExpiraEm ? new Date(qrExpiraEm).toLocaleTimeString("pt-BR") : "breve"}.
-              </p>
-            </div>
-          ) : null}
-
-          {status.estado !== "CONECTADA" ? (
-            <label className="flex items-start gap-3 rounded-lg border p-4 text-sm">
-              <input
-                className="mt-0.5 size-4 rounded border-input outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                type="checkbox"
-                checked={aceitouRiscos}
-                onChange={(evento) => setAceitouRiscos(evento.target.checked)}
-              />
-              <span>
-                <strong>Li e entendi.</strong> Estou ciente da recomendação de usar
-                um <strong>número exclusivo de trabalho</strong> e desejo prosseguir
-                com a conexão deste número.
-              </span>
-            </label>
-          ) : null}
-
           {status.estado === "ERRO" && !erro ? (
             <p role="alert" className="text-sm font-medium text-destructive">
-              A conexão precisa de verificação. Clique em &ldquo;Verificar conexão&rdquo; ou gere um novo QR Code.
+              A conexão precisa de verificação. Clique em &ldquo;Verificar
+              conexão&rdquo; ou gere um novo QR Code.
             </p>
           ) : null}
 
@@ -297,21 +323,45 @@ export function GerenciarIntegracoes({
 
           <div className="flex flex-wrap gap-2">
             {status.estado !== "CONECTADA" ? (
-              <Button disabled={!podeConectar || pendente} onClick={iniciarConexao}>
-                {pendente ? <LoaderCircleIcon className="animate-spin" aria-hidden="true" /> : null}
+              <Button
+                variant={qrCode ? "outline" : "default"}
+                disabled={!podeConectar || pendente}
+                onClick={iniciarConexao}
+              >
+                {pendente ? (
+                  <LoaderCircleIcon
+                    className="animate-spin"
+                    aria-hidden="true"
+                  />
+                ) : null}
                 Gerar QR Code
               </Button>
             ) : null}
             {status.estado !== "DESCONECTADA" ? (
-              <Button variant="outline" disabled={pendente} onClick={verificarConexao}>
-                <RefreshCwIcon className={pendente ? "animate-spin" : ""} aria-hidden="true" />
+              <Button
+                variant={qrCode ? "default" : "outline"}
+                disabled={pendente}
+                onClick={verificarConexao}
+              >
+                <RefreshCwIcon
+                  className={pendente ? "animate-spin" : ""}
+                  aria-hidden="true"
+                />
                 {pendente ? "Verificando..." : "Verificar conexão"}
               </Button>
             ) : null}
             {status.estado === "CONECTADA" || status.estado === "ERRO" ? (
-              <Button variant="destructive" disabled={pendente} onClick={desconectar}>
+              <Button
+                variant="ghost"
+                className="text-destructive"
+                disabled={pendente}
+                onClick={desconectar}
+              >
                 {pendente ? (
-                  <LoaderCircleIcon className="animate-spin" aria-hidden="true" />
+                  <LoaderCircleIcon
+                    className="animate-spin"
+                    aria-hidden="true"
+                  />
                 ) : (
                   <UnplugIcon aria-hidden="true" />
                 )}

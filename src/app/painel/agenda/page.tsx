@@ -128,11 +128,12 @@ export default async function PaginaAgenda({ searchParams }: PaginaAgendaProps) 
         descricao="Veja reservas por semana, responda clientes e controle sua disponibilidade."
       />
       {contexto.somenteLeitura ? (
-        <Alert className="mb-5" variant="destructive">
+        <Alert className="mb-5" variant="warning">
           <AlertTriangleIcon aria-hidden="true" />
           <AlertTitle>Somente leitura</AlertTitle>
           <AlertDescription>
             As reservas continuam visíveis, mas alterações estão bloqueadas.
+            {" "}<Link href="/painel/assinatura" className="font-semibold underline">Ver meu plano</Link>
           </AlertDescription>
         </Alert>
       ) : null}

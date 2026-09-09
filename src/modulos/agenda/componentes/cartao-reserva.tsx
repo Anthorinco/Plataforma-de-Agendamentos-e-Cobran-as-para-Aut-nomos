@@ -72,7 +72,7 @@ export function CartaoReserva({
 
   return (
     <article
-      className={`border-l-4 bg-card ${configuracaoEstadoReserva[reserva.estado].borda} ${compacto ? "p-3" : "rounded-r-lg border-y border-r p-4"}`}
+      className={`min-w-0 rounded-lg border-y border-r border-l-2 bg-card ${configuracaoEstadoReserva[reserva.estado].borda} ${compacto ? "p-3" : "rounded-r-lg border-y border-r p-4"}`}
     >
       <p className="text-xs font-semibold text-muted-foreground">
         {formatarHora(reserva.inicio, fusoHorario)}
@@ -85,7 +85,8 @@ export function CartaoReserva({
         <BadgeEstadoReserva estado={reserva.estado} />
       </div>
 
-      {reserva.estado === "ALTERACAO_SOLICITADA" && reserva.solicitacaoAlteracao ? (
+      {reserva.estado === "ALTERACAO_SOLICITADA" &&
+      reserva.solicitacaoAlteracao ? (
         <dl className="mt-3 grid gap-1 rounded-md border bg-muted/35 p-3 text-xs">
           <div>
             <dt className="font-semibold">Pedido</dt>
@@ -97,7 +98,9 @@ export function CartaoReserva({
           </div>
           <div>
             <dt className="font-semibold">Motivo</dt>
-            <dd className="whitespace-pre-wrap">{reserva.solicitacaoAlteracao.motivo}</dd>
+            <dd className="whitespace-pre-wrap">
+              {reserva.solicitacaoAlteracao.motivo}
+            </dd>
           </div>
           {reserva.solicitacaoAlteracao.novoInicio ? (
             <div>
@@ -122,7 +125,7 @@ export function CartaoReserva({
           {comandos.CONFIRMAR.visivel ? (
             <Button
               size="sm"
-              className="min-h-11 flex-1 bg-emerald-600 text-white hover:bg-emerald-700 xl:min-h-8"
+              className="min-h-11 flex-1 xl:min-h-8"
               disabled={comandos.CONFIRMAR.desabilitado}
               title={comandos.CONFIRMAR.motivo ?? undefined}
               onClick={() => aoAgir({ reserva, tipo: "CONFIRMAR" })}
@@ -235,14 +238,16 @@ export function CartaoReserva({
                 variant="outline"
                 onClick={() => aoWhatsapp(reserva)}
               >
-                <MessageCircleIcon className="text-emerald-600" aria-hidden="true" />
+                <MessageCircleIcon
+                  className="text-success"
+                  aria-hidden="true"
+                />
                 WhatsApp
               </Button>
             ) : null}
             {comandos.CONFIRMAR.visivel ? (
               <Button
                 size="sm"
-                className="bg-emerald-600 text-white hover:bg-emerald-700"
                 disabled={comandos.CONFIRMAR.desabilitado}
                 title={comandos.CONFIRMAR.motivo ?? undefined}
                 onClick={() => aoAgir({ reserva, tipo: "CONFIRMAR" })}
@@ -254,7 +259,8 @@ export function CartaoReserva({
             {comandos.RECUSAR.visivel ? (
               <Button
                 size="sm"
-                variant="destructive"
+                variant="outline"
+                className="text-destructive hover:text-destructive"
                 disabled={comandos.RECUSAR.desabilitado}
                 title={comandos.RECUSAR.motivo ?? undefined}
                 onClick={() => aoAgir({ reserva, tipo: "RECUSAR" })}

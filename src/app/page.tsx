@@ -1,11 +1,4 @@
-import {
-  ArrowRightIcon,
-  CalendarCheck2Icon,
-  CircleCheckBigIcon,
-  CircleDollarSignIcon,
-  Link2Icon,
-  ShieldCheckIcon,
-} from "lucide-react";
+import { ArrowRightIcon, CheckIcon, ShieldCheckIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -20,358 +13,321 @@ import { PLANO_MENSAL } from "@/modulos/assinaturas/plano";
 export const metadata: Metadata = {
   title: "agendaJá - Agendamentos e cobranças para autônomos",
   description:
-    "Organize reservas, horários e cobranças externas em uma agenda feita para profissionais autônomos.",
+    "Seu cliente escolhe o horário, o Pix chega direto a você e a confirmação continua nas suas mãos. Experimente a agendaJá por 14 dias.",
 };
 
 const etapas = [
   {
-    titulo: "Cadastre seus serviços",
+    titulo: "Seu serviço, suas regras",
     descricao:
-      "Informe preços, duração e a forma de cobrança usada em cada atendimento.",
-    Icone: CircleDollarSignIcon,
+      "Cadastre preço, duração e local. Escolha entre pagamento presencial, sinal ou valor antecipado.",
   },
   {
-    titulo: "Defina quando atende",
+    titulo: "Um link para reservar",
     descricao:
-      "Escolha seus dias, horários e bloqueios para manter a agenda sempre atualizada.",
-    Icone: CalendarCheck2Icon,
+      "Defina seus horários e compartilhe o perfil. O cliente escolhe o serviço e um horário disponível.",
   },
   {
-    titulo: "Compartilhe seu link",
+    titulo: "A decisão continua sua",
     descricao:
-      "O cliente escolhe um horário e você acompanha a reserva no mesmo painel.",
-    Icone: Link2Icon,
+      "Confira o Pix na sua conta e confirme a reserva. Sem procurar o combinado em conversas espalhadas.",
   },
-] as const;
-
-const compromissos = [
-  "O Pix acontece diretamente entre você e o cliente.",
-  "O sistema impede reservas conflitantes no mesmo horário.",
-  "Você decide quando o pagamento foi conferido.",
-] as const;
+];
 
 export default function PaginaInicial() {
   return (
-    <MovimentoHome className="min-h-[100dvh] bg-background text-foreground selection:bg-primary/20 selection:text-primary">
+    <MovimentoHome className="min-h-dvh bg-background text-foreground">
       <CabecalhoPublico />
-
       <main id="conteudo-principal">
-        <section className="relative overflow-hidden border-b">
-          <div className="mx-auto grid min-h-[calc(100dvh-4rem)] max-w-7xl 2xl:max-w-[1536px] items-center gap-12 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-12 lg:gap-10 lg:px-8 lg:py-16">
-            <div className="home-introducao flex flex-col items-start lg:col-span-6">
-              <h1 className="max-w-2xl font-display text-4xl font-extrabold leading-[1.05] tracking-tight text-foreground sm:text-5xl lg:text-[3.35rem]">
-                Não perca seu dia organizando horários.
-              </h1>
-              <p className="mt-5 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-                Reúna agenda, reservas e cobranças em um só lugar, com um link simples para seus clientes.
+        <section className="border-b">
+          <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-12 lg:gap-12 lg:px-8 lg:py-24">
+            <div className="home-introducao lg:col-span-5">
+              <p className="mb-5 text-sm font-semibold text-primary">
+                Para quem atende com hora marcada
               </p>
-              <div className="mt-8 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
+              <h1 className="max-w-xl font-display text-4xl font-bold leading-[1.08] tracking-tight sm:text-5xl lg:text-6xl">
+                Sua agenda organizada.
+                <br />
+                <span className="text-muted-foreground">A decisão é sua.</span>
+              </h1>
+              <p className="mt-6 max-w-lg text-lg leading-relaxed text-muted-foreground">
+                Seu cliente escolhe o horário. O Pix chega direto a você. E cada
+                reserva só é confirmada depois da sua aprovação.
+              </p>
+              <div className="mt-8 flex flex-col items-start gap-4">
                 <Button
                   asChild
                   size="lg"
-                  className="h-12 px-6 text-base font-semibold shadow-sm active:translate-y-px"
+                  className="h-12 w-full px-6 text-base sm:w-auto"
                 >
                   <Link href="/cadastro">
                     Criar meu perfil grátis
                     <ArrowRightIcon aria-hidden="true" />
                   </Link>
                 </Button>
-                <Button
-                  asChild
-                  size="lg"
-                  variant="outline"
-                  className="h-12 px-6 text-base active:translate-y-px"
+                <p className="text-sm text-muted-foreground">
+                  14 dias de teste ao salvar seu perfil. Sem cartão.
+                </p>
+                <Link
+                  href="#jornada"
+                  className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold underline-offset-4 hover:underline"
                 >
-                  <Link href="#jornada">Ver como funciona</Link>
-                </Button>
+                  Ver como funciona{" "}
+                  <ArrowRightIcon className="size-4" aria-hidden="true" />
+                </Link>
               </div>
             </div>
-
-            <MolduraProduto
-              alt="Visão geral do painel da agendaJá"
-              imagemClara="/prints/dashboard-claro.png"
-              imagemEscura="/prints/dashboard-escuro.png"
-              sizes="(max-width: 1023px) 100vw, 50vw"
-              principal
-              inclinada
-              className="home-produto-inicial mx-auto w-full max-w-2xl lg:col-span-6"
-            />
-          </div>
-        </section>
-
-        <section id="jornada" className="border-b py-16 sm:py-20 lg:py-24">
-          <div className="mx-auto max-w-7xl 2xl:max-w-[1536px] px-4 sm:px-6 lg:px-8">
-            <div data-revelar className="mx-auto max-w-2xl text-center">
-              <h2 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
-                A rotina inteira fica mais clara.
-              </h2>
-              <p className="mt-4 text-base leading-relaxed text-muted-foreground sm:text-lg">
-                Acompanhe o trabalho na mesma ordem em que você vive o dia.
-              </p>
-            </div>
-
-            <div data-revelar className="mt-14 grid items-center gap-10 lg:mt-20 lg:grid-cols-12 lg:gap-16">
-              <div className="lg:col-span-5">
-                <h3 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
-                  Veja o dia antes de começar.
-                </h3>
-                <p className="mt-4 max-w-lg text-base leading-relaxed text-muted-foreground sm:text-lg">
-                  Reservas, horários livres e bloqueios aparecem juntos, sem procurar conversa por conversa.
-                </p>
+            <figure className="home-produto-inicial min-w-0 lg:col-span-7">
+              <div className="mb-3 flex items-center justify-between gap-3 text-xs text-muted-foreground">
+                <span className="font-semibold text-foreground">
+                  Seu espaço de trabalho
+                </span>
+                <span>Visão geral do painel</span>
               </div>
               <MolduraProduto
-                alt="Agenda semanal da agendaJá com reservas e horários organizados"
-                imagemClara="/prints/agenda-claro.png"
-                imagemEscura="/prints/agenda-escuro.png"
+                alt="Visão geral do painel da agendaJá"
+                imagemClara="/prints/dashboard-claro.png"
+                imagemEscura="/prints/dashboard-escuro.png"
                 sizes="(max-width: 1023px) 100vw, 58vw"
-                className="w-full lg:col-span-7"
+                principal
               />
-            </div>
-
-            <div data-revelar className="mt-20 grid items-center gap-10 lg:mt-28 lg:grid-cols-12 lg:gap-16">
-              <div className="lg:col-span-5 lg:col-start-8">
-                <h3 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
-                  Do Pix à confirmação, sem perder o controle.
-                </h3>
-                <p className="mt-4 max-w-lg text-base leading-relaxed text-muted-foreground sm:text-lg">
-                  O cliente informa o pagamento. Você confere o recebimento e confirma a reserva no mesmo fluxo.
-                </p>
-              </div>
-              <MolduraProduto
-                alt="Reserva aguardando conferência do pagamento Pix na agendaJá"
-                imagemClara="/prints/pagamento-claro.png"
-                imagemEscura="/prints/pagamento-escuro.png"
-                sizes="(max-width: 1023px) 100vw, 58vw"
-                className="w-full lg:col-span-7 lg:col-start-1 lg:row-start-1"
-              />
-            </div>
+              <figcaption className="mt-3 text-sm text-muted-foreground">
+                Pendências à vista. Próximos atendimentos no mesmo lugar.
+              </figcaption>
+            </figure>
+          </div>
+          <div className="border-t bg-muted/30">
+            <ul className="mx-auto grid max-w-7xl gap-4 px-4 py-5 text-sm sm:px-6 md:grid-cols-3 lg:px-8">
+              {[
+                "Pix direto na sua conta",
+                "Proteção contra horários conflitantes",
+                "Confirmação feita por você",
+              ].map((texto) => (
+                <li key={texto} className="flex items-center gap-2">
+                  <CheckIcon
+                    className="size-4 shrink-0 text-primary"
+                    aria-hidden="true"
+                  />
+                  {texto}
+                </li>
+              ))}
+            </ul>
           </div>
         </section>
 
-        <section className="border-b bg-muted/20 py-16 sm:py-20 lg:py-24">
-          <div className="mx-auto max-w-7xl 2xl:max-w-[1536px] px-4 sm:px-6 lg:px-8">
-            <div className="max-w-2xl">
-              <h2 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
-                O produto acompanha o seu crescimento.
+        <section
+          id="jornada"
+          className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-20 lg:px-8"
+        >
+          <div
+            data-revelar
+            className="grid gap-8 lg:grid-cols-[1fr_2fr] lg:gap-16"
+          >
+            <div>
+              <p className="text-sm font-semibold text-muted-foreground">
+                Da divulgação à confirmação
+              </p>
+              <h2 className="mt-3 font-display text-3xl font-semibold tracking-tight sm:text-4xl">
+                Menos mensagens.
+                <br />
+                Mais tempo para atender.
               </h2>
-              <p className="mt-4 text-base leading-relaxed text-muted-foreground sm:text-lg">
-                Configure o que oferece e acompanhe seu plano sem sair do painel.
-              </p>
             </div>
-
-            <div className="mt-12 grid gap-12 lg:grid-cols-12 lg:gap-10">
-              <article data-revelar className="lg:col-span-7">
-                <MolduraProduto
-                  alt="Serviços cadastrados na agendaJá com preços e formas de cobrança"
-                  imagemClara="/prints/servicos-claro.png"
-                  imagemEscura="/prints/servicos-escuro.png"
-                  sizes="(max-width: 1023px) 100vw, 58vw"
-                  className="w-full"
-                />
-                <div className="mt-6 max-w-xl">
-                  <h3 className="font-display text-2xl font-bold tracking-tight">
-                    Seus serviços ficam prontos para vender.
-                  </h3>
-                  <p className="mt-3 leading-relaxed text-muted-foreground">
-                    Defina valor, duração, local e regra de cobrança para cada atendimento.
-                  </p>
-                </div>
-              </article>
-
-              <article data-revelar className="lg:col-span-5 lg:pt-16">
-                <MolduraProduto
-                  alt="Plano mensal da agendaJá com recursos incluídos"
-                  imagemClara="/prints/plano-claro.png"
-                  imagemEscura="/prints/plano-escuro.png"
-                  sizes="(max-width: 1023px) 100vw, 42vw"
-                  className="w-full"
-                />
-                <div className="mt-6 max-w-lg">
-                  <h3 className="font-display text-2xl font-bold tracking-tight">
-                    Um plano simples para continuar atendendo.
-                  </h3>
-                  <p className="mt-3 leading-relaxed text-muted-foreground">
-                    <strong className="font-semibold text-foreground">
-                      {formatarDinheiro(PLANO_MENSAL.precoCentavos)} por mês
-                    </strong>
-                    , com todos os recursos do sistema e sem taxa oculta.
-                  </p>
-                </div>
-              </article>
-            </div>
-          </div>
-        </section>
-
-        <section id="precos" className="border-b bg-card/30 py-16 sm:py-20 lg:py-24">
-          <div className="mx-auto max-w-7xl 2xl:max-w-[1536px] px-4 sm:px-6 lg:px-8">
-            <div data-revelar className="mx-auto max-w-2xl text-center">
-              <span className="inline-flex items-center rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
-                Plano Simples e Transparente
-              </span>
-              <h2 className="mt-3 font-display text-3xl font-bold tracking-tight sm:text-4xl">
-                Tudo o que seu negócio precisa por um valor fixo.
-              </h2>
-              <p className="mt-4 text-base leading-relaxed text-muted-foreground sm:text-lg">
-                Sem comissões sobre seus atendimentos. Sem surpresas no fim do mês.
-              </p>
-            </div>
-
-            <div data-revelar className="mx-auto mt-12 max-w-lg rounded-2xl border bg-card p-8 shadow-sm sm:p-10">
-              <div className="flex items-center justify-between gap-4">
-                <div>
-                  <h3 className="font-display text-2xl font-bold text-foreground">
-                    AgendaJá Pro
-                  </h3>
-                  <p className="text-sm text-muted-foreground">Acesso ilimitado a todas as ferramentas</p>
-                </div>
-                <span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">
-                  Sem Fidelidade
-                </span>
-              </div>
-
-              <div className="mt-6 flex items-baseline gap-1">
-                <span className="font-display text-4xl font-extrabold tracking-tight text-foreground sm:text-5xl">
-                  {formatarDinheiro(PLANO_MENSAL.precoCentavos)}
-                </span>
-                <span className="text-sm font-medium text-muted-foreground">
-                  /{PLANO_MENSAL.descricaoPreco}
-                </span>
-              </div>
-              <p className="mt-2 text-xs text-muted-foreground">
-                Cobrança recorrente mensal em Reais (BRL). Cancele quando quiser com 1 clique no painel.
-              </p>
-
-              <div className="mt-8 border-t pt-8">
-                <p className="text-xs font-semibold uppercase tracking-wider text-foreground">
-                  O que está incluso no seu plano:
-                </p>
-                <ul className="mt-4 space-y-3 text-sm text-muted-foreground">
-                  <li className="flex items-center gap-3">
-                    <CircleCheckBigIcon className="size-4 shrink-0 text-primary" aria-hidden="true" />
-                    <span>Página pública exclusiva para divulgação do seu link</span>
-                  </li>
-                  <li className="flex items-center gap-3">
-                    <CircleCheckBigIcon className="size-4 shrink-0 text-primary" aria-hidden="true" />
-                    <span>Agendamentos ilimitados realizados pelos seus clientes</span>
-                  </li>
-                  <li className="flex items-center gap-3">
-                    <CircleCheckBigIcon className="size-4 shrink-0 text-primary" aria-hidden="true" />
-                    <span>Catálogo de serviços com valores, duração e regras</span>
-                  </li>
-                  <li className="flex items-center gap-3">
-                    <CircleCheckBigIcon className="size-4 shrink-0 text-primary" aria-hidden="true" />
-                    <span>Pagamentos Pix direto na sua conta, sem taxas intermediárias</span>
-                  </li>
-                  <li className="flex items-center gap-3">
-                    <CircleCheckBigIcon className="size-4 shrink-0 text-primary" aria-hidden="true" />
-                    <span>Bloqueios inteligentes de horários e folgas na agenda</span>
-                  </li>
-                  <li className="flex items-center gap-3">
-                    <CircleCheckBigIcon className="size-4 shrink-0 text-primary" aria-hidden="true" />
-                    <span>Lembretes e notificações automáticas de atendimento</span>
-                  </li>
-                </ul>
-              </div>
-
-              <div className="mt-8 space-y-4">
-                <Button asChild size="lg" className="h-12 w-full text-base font-semibold shadow-sm">
-                  <Link href="/cadastro">
-                    Começar com 7 dias de garantia
-                    <ArrowRightIcon className="ml-1 size-4" aria-hidden="true" />
-                  </Link>
-                </Button>
-
-                <div className="rounded-lg bg-muted/40 p-3 text-center text-xs text-muted-foreground">
-                  <p className="font-medium text-foreground">
-                    🔒 Pagamento 100% seguro processado pela Stripe
-                  </p>
-                  <p className="mt-1">
-                    Garantia incondicional de 7 dias (Art. 49 CDC) com reembolso integral.
-                  </p>
-                </div>
-
-                <div className="flex justify-center gap-4 text-xs text-muted-foreground">
-                  <Link href="/termos" className="hover:underline">
-                    Termos de Uso
-                  </Link>
-                  <span>•</span>
-                  <Link href="/reembolso" className="hover:underline">
-                    Política de Cancelamento
-                  </Link>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <section className="border-b bg-card/40 py-16 sm:py-20 lg:py-24">
-          <div data-revelar className="mx-auto grid max-w-7xl 2xl:max-w-[1536px] gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:gap-16 lg:px-8">
-            <div className="lg:col-span-5">
-              <h2 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
-                Comece sem complicar sua rotina.
-              </h2>
-              <p className="mt-4 max-w-md text-base leading-relaxed text-muted-foreground sm:text-lg">
-                Configure uma vez e deixe o caminho de cada nova reserva claro para você e seu cliente.
-              </p>
-            </div>
-            <ol className="grid border-t lg:col-span-7">
-              {etapas.map(({ titulo, descricao, Icone }) => (
+            <ol className="divide-y border-y">
+              {etapas.map((etapa, indice) => (
                 <li
-                  key={titulo}
-                  className="grid gap-4 border-b py-6 sm:grid-cols-[auto_1fr] sm:items-start sm:gap-5"
+                  key={etapa.titulo}
+                  className="grid grid-cols-[2rem_1fr] gap-4 py-6"
                 >
-                  <span className="grid size-11 place-items-center rounded-xl bg-primary/10 text-primary dark:bg-primary/15">
-                    <Icone className="size-5" aria-hidden="true" />
+                  <span className="pt-1 text-sm tabular-nums text-muted-foreground">
+                    0{indice + 1}
                   </span>
                   <div>
-                    <h3 className="font-display text-lg font-bold">{titulo}</h3>
-                    <p className="mt-1 text-sm leading-relaxed text-muted-foreground sm:text-base">
-                      {descricao}
+                    <h3 className="font-display text-lg font-semibold">
+                      {etapa.titulo}
+                    </h3>
+                    <p className="mt-2 max-w-xl leading-relaxed text-muted-foreground">
+                      {etapa.descricao}
                     </p>
                   </div>
                 </li>
               ))}
             </ol>
           </div>
+          <div
+            data-revelar
+            className="mt-14 grid items-start gap-8 lg:grid-cols-12"
+          >
+            <figure className="min-w-0 lg:col-span-8">
+              <MolduraProduto
+                alt="Agenda semanal da agendaJá com reservas e horários organizados"
+                imagemClara="/prints/agenda-claro.png"
+                imagemEscura="/prints/agenda-escuro.png"
+                sizes="(max-width: 1023px) 100vw, 66vw"
+              />
+              <figcaption className="mt-3 text-sm text-muted-foreground">
+                Sua semana, com reservas e bloqueios organizados.
+              </figcaption>
+            </figure>
+            <div className="border-l-2 border-primary pl-6 lg:col-span-4 lg:mt-8">
+              <h3 className="font-display text-2xl font-semibold tracking-tight">
+                O próximo atendimento não se perde na conversa.
+              </h3>
+              <p className="mt-4 leading-relaxed text-muted-foreground">
+                Encontre quem vem, o serviço escolhido e o que falta confirmar.
+                Folgas e bloqueios também entram na conta.
+              </p>
+              <p className="mt-5 text-sm text-muted-foreground">
+                A agendaJá registra a cobrança. A conferência do pagamento é
+                feita por você, no seu banco.
+              </p>
+            </div>
+          </div>
         </section>
 
-        <section className="py-16 sm:py-20 lg:py-24">
-          <div data-revelar className="mx-auto max-w-5xl px-4 text-center sm:px-6 lg:px-8">
-            <ShieldCheckIcon
-              className="mx-auto size-9 text-primary"
-              aria-hidden="true"
-            />
-            <h2 className="mx-auto mt-5 max-w-2xl font-display text-3xl font-bold tracking-tight sm:text-4xl">
-              Você continua no controle.
-            </h2>
-            <p className="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-              A agendaJá organiza a reserva sem esconder de você o que está acontecendo.
+        <section className="border-y bg-muted/25">
+          <div className="mx-auto grid max-w-7xl gap-10 px-4 py-14 sm:px-6 lg:grid-cols-2 lg:gap-14 lg:px-8">
+            <article data-revelar>
+              <p className="text-sm font-semibold text-muted-foreground">
+                Antes da reserva
+              </p>
+              <h2 className="mt-2 font-display text-2xl font-semibold tracking-tight">
+                O cliente já sabe o que está escolhendo.
+              </h2>
+              <p className="mt-3 mb-6 leading-relaxed text-muted-foreground">
+                Serviço, valor, duração e forma de cobrança apresentados com
+                clareza.
+              </p>
+              <MolduraProduto
+                alt="Serviços cadastrados na agendaJá com preços e formas de cobrança"
+                imagemClara="/prints/servicos-claro.png"
+                imagemEscura="/prints/servicos-escuro.png"
+                sizes="(max-width: 1023px) 100vw, 50vw"
+              />
+            </article>
+            <article data-revelar>
+              <p className="text-sm font-semibold text-muted-foreground">
+                Depois da escolha
+              </p>
+              <h2 className="mt-2 font-display text-2xl font-semibold tracking-tight">
+                Do Pix à confirmação, sem perder o controle.
+              </h2>
+              <p className="mt-3 mb-6 leading-relaxed text-muted-foreground">
+                O cliente informa o pagamento. Você confere o recebimento e
+                decide.
+              </p>
+              <MolduraProduto
+                alt="Reserva aguardando conferência do pagamento Pix na agendaJá"
+                imagemClara="/prints/pagamento-claro.png"
+                imagemEscura="/prints/pagamento-escuro.png"
+                sizes="(max-width: 1023px) 100vw, 50vw"
+              />
+            </article>
+          </div>
+        </section>
+
+        <section
+          id="precos"
+          className="mx-auto grid max-w-7xl gap-10 px-4 py-14 sm:px-6 sm:py-20 lg:grid-cols-2 lg:items-start lg:gap-20 lg:px-8"
+        >
+          <div data-revelar>
+            <p className="text-sm font-semibold text-muted-foreground">
+              Um plano, sem comissão por atendimento
             </p>
-            <ul className="mt-10 grid divide-y border-y text-left md:grid-cols-3 md:divide-x md:divide-y-0">
-              {compromissos.map((compromisso) => (
-                <li key={compromisso} className="flex gap-3 px-5 py-5">
-                  <CircleCheckBigIcon
-                    className="mt-0.5 size-5 shrink-0 text-primary"
+            <h2 className="mt-3 font-display text-3xl font-semibold tracking-tight sm:text-4xl">
+              Seu trabalho tem valor.
+              <br />
+              Sua agenda tem preço fixo.
+            </h2>
+            <p className="mt-5 max-w-lg text-lg leading-relaxed text-muted-foreground">
+              Experimente todos os recursos por 14 dias, contados a partir do
+              primeiro salvamento do seu perfil. Para continuar depois do teste,
+              assine o plano mensal.
+            </p>
+            <div className="mt-7 flex gap-3 border-t pt-6">
+              <ShieldCheckIcon
+                className="mt-0.5 size-5 shrink-0"
+                aria-hidden="true"
+              />
+              <p className="max-w-md text-sm leading-relaxed text-muted-foreground">
+                O teste gratuito vem antes da assinatura. A política de
+                reembolso prevê 7 dias após a contratação inicial.{" "}
+                <Link
+                  href="/reembolso"
+                  className="font-medium text-foreground underline underline-offset-4"
+                >
+                  Entenda os prazos
+                </Link>
+                .
+              </p>
+            </div>
+            <details className="mt-6 border-y py-4">
+              <summary className="cursor-pointer text-sm font-medium">
+                Veja a tela de plano
+              </summary>
+              <div className="mt-4">
+                <MolduraProduto
+                  alt="Plano mensal da agendaJá com recursos incluídos"
+                  imagemClara="/prints/plano-claro.png"
+                  imagemEscura="/prints/plano-escuro.png"
+                  sizes="(max-width: 1023px) 100vw, 50vw"
+                />
+              </div>
+            </details>
+          </div>
+          <div
+            data-revelar
+            className="rounded-xl border border-primary/30 bg-card p-6 sm:p-8"
+          >
+            <h3 className="font-display text-xl font-semibold">
+              Plano {PLANO_MENSAL.nome.toLowerCase()}
+            </h3>
+            <p className="mt-5 flex flex-wrap items-baseline gap-2">
+              <strong className="font-display text-5xl font-semibold tracking-tight">
+                {formatarDinheiro(PLANO_MENSAL.precoCentavos)}
+              </strong>
+              <span className="text-muted-foreground">
+                {PLANO_MENSAL.descricaoPreco}
+              </span>
+            </p>
+            <p className="mt-3 text-sm text-muted-foreground">
+              Sem fidelidade. Gerencie o cancelamento pelo painel.
+            </p>
+            <ul className="my-7 grid gap-3 border-y py-6 text-sm">
+              {[
+                "Perfil público e link para agendamento",
+                "Catálogo de serviços, preços e regras de cobrança",
+                "Agenda com bloqueios e aprovação de reservas",
+                "Registro de Pix, sinal e pagamento presencial",
+                "Lembretes por e-mail e resumo financeiro",
+              ].map((texto) => (
+                <li key={texto} className="flex gap-3">
+                  <CheckIcon
+                    className="size-4 shrink-0 text-primary"
                     aria-hidden="true"
                   />
-                  <span className="text-sm leading-relaxed">{compromisso}</span>
+                  {texto}
                 </li>
               ))}
             </ul>
-            <Button
-              asChild
-              size="lg"
-              className="mt-10 h-12 px-7 text-base font-semibold shadow-sm active:translate-y-px"
-            >
+            <Button asChild size="lg" className="h-12 w-full text-base">
               <Link href="/cadastro">
                 Criar meu perfil grátis
                 <ArrowRightIcon aria-hidden="true" />
               </Link>
             </Button>
+            <p className="mt-3 text-center text-sm text-muted-foreground">
+              14 dias de teste. Sem cartão para começar.
+            </p>
+            <p className="mt-5 text-center text-xs leading-relaxed text-muted-foreground">
+              Assinatura mensal processada pelo Stripe.{" "}
+              <Link href="/termos" className="underline underline-offset-4">
+                Termos de uso
+              </Link>
+            </p>
           </div>
         </section>
       </main>
-
       <RodapePublico />
     </MovimentoHome>
   );

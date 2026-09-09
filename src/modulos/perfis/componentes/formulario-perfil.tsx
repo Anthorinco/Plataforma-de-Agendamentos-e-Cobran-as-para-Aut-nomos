@@ -10,8 +10,9 @@ import {
   MapPinIcon,
   PhoneIcon,
   SearchIcon,
-  SparklesIcon,
+  ListChecksIcon,
 } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
@@ -68,7 +69,8 @@ const pendencias: Readonly<Record<PendenciaPerfil, string>> = {
 const fusosHorariosBrasil = [
   {
     valor: "America/Sao_Paulo",
-    rotulo: "Horário de Brasília (Sul, Sudeste, Centro-Oeste, Nordeste) — Padrão",
+    rotulo:
+      "Horário de Brasília (Sul, Sudeste, Centro-Oeste, Nordeste), Padrão",
   },
   { valor: "America/Maceio", rotulo: "Alagoas e Sergipe (America/Maceio)" },
   {
@@ -83,7 +85,10 @@ const fusosHorariosBrasil = [
     valor: "America/Cuiaba",
     rotulo: "Mato Grosso / Mato Grosso do Sul (1h a menos que Brasília)",
   },
-  { valor: "America/Porto_Velho", rotulo: "Rondônia (1h a menos que Brasília)" },
+  {
+    valor: "America/Porto_Velho",
+    rotulo: "Rondônia (1h a menos que Brasília)",
+  },
   { valor: "America/Boa_Vista", rotulo: "Roraima (1h a menos que Brasília)" },
   { valor: "America/Rio_Branco", rotulo: "Acre (2h a menos que Brasília)" },
   {
@@ -105,7 +110,7 @@ const opcoesAntecedencia = [
 
 const opcoesJanelaDias = [
   { dias: 15, rotulo: "15 dias à frente (Próximas 2 semanas)" },
-  { dias: 30, rotulo: "30 dias à frente (Próximo 1 mês — Recomendado)" },
+  { dias: 30, rotulo: "30 dias à frente (Próximo 1 mês, Recomendado)" },
   { dias: 60, rotulo: "60 dias à frente (Próximos 2 meses)" },
   { dias: 90, rotulo: "90 dias à frente (Próximos 3 meses)" },
   { dias: 180, rotulo: "180 dias à frente (Próximos 6 meses)" },
@@ -205,11 +210,14 @@ export function FormularioPerfil({
         ? "janelaAgendamentoDias"
         : "janela-seletor",
     };
-    window.requestAnimationFrame(() =>
-      document
-        .getElementById(idsAlternativos[primeiroCampo] ?? primeiroCampo)
-        ?.focus(),
-    );
+    window.requestAnimationFrame(() => {
+      const campo = document.getElementById(
+        idsAlternativos[primeiroCampo] ?? primeiroCampo,
+      );
+      const secao = campo?.closest("details");
+      if (secao) secao.open = true;
+      campo?.focus();
+    });
   }
 
   function definirErroCampo(campo: string, mensagem: string) {
@@ -255,14 +263,15 @@ export function FormularioPerfil({
         const complementoBairro = endereco.bairro
           ? ` - ${endereco.bairro}`
           : "";
-        setEnderecoCompleto(
-          `${endereco.logradouro}${complementoBairro}, nº `,
-        );
+        setEnderecoCompleto(`${endereco.logradouro}${complementoBairro}, nº `);
       }
 
       toast.success("Cidade, estado e endereço preenchidos pelo CEP!");
     } catch (erroCep) {
-      if (erroCep instanceof ErroConsultaCep && erroCep.codigo === "CANCELADA") {
+      if (
+        erroCep instanceof ErroConsultaCep &&
+        erroCep.codigo === "CANCELADA"
+      ) {
         return;
       }
       const mensagem =
@@ -362,7 +371,25 @@ export function FormularioPerfil({
 
   return (
     <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_19rem]">
-      <form onSubmit={enviar} className="space-y-6">
+      <form
+        id="formulario-perfil"
+        onSubmit={enviar}
+        className="min-w-0 space-y-5"
+        onInvalidCapture={(evento) => {
+          const secao = (evento.target as HTMLElement).closest("details");
+          if (secao) secao.open = true;
+        }}
+      >
+        <div className="sticky top-15 z-10 flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-background p-3 lg:top-3">
+          <p className="text-sm text-muted-foreground">
+            {perfil
+              ? "Revise as seções e salve suas alterações."
+              : "Preencha o essencial para começar seu teste."}
+          </p>
+          <Button type="submit" disabled={carregando}>
+            {carregando ? "Salvando…" : "Salvar perfil"}
+          </Button>
+        </div>
         {erro ? (
           <Alert variant="destructive" aria-live="polite">
             <AlertCircleIcon aria-hidden="true" />
@@ -375,17 +402,23 @@ export function FormularioPerfil({
         ) : null}
 
         {/* 1. APRESENTAÇÃO */}
-        <Card>
-          <CardHeader>
-            <div className="flex items-center gap-2">
+        <details
+          id="apresentacao"
+          open
+          className="group scroll-mt-40 rounded-lg border bg-card"
+        >
+          <summary className="cursor-pointer px-5 py-5">
+            <div className="inline-flex items-center gap-2">
               <GlobeIcon className="size-5 text-primary" aria-hidden="true" />
-              <CardTitle>1. Identidade e Apresentação</CardTitle>
+              <span className="font-display text-base font-semibold">
+                Apresentação
+              </span>
             </div>
-            <CardDescription>
+            <p className="mt-2 text-sm text-muted-foreground">
               Essas informações aparecem na sua página pública para os clientes.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="grid gap-5 sm:grid-cols-2">
+            </p>
+          </summary>
+          <CardContent className="grid gap-5 border-t px-5 py-5 sm:grid-cols-2">
             <Campo
               id="nomePublico"
               rotulo="Nome público ou nome do estúdio"
@@ -429,7 +462,7 @@ export function FormularioPerfil({
             <div className="space-y-3">
               <Campo
                 id="categoria"
-                rotulo="Profissão / Área de Atuação"
+                rotulo="Profissão"
                 ajuda="Selecione sua área de atuação ou escolha 'Outros' para personalizar."
                 erro={errosPorCampo.categoria?.[0]}
               >
@@ -461,21 +494,25 @@ export function FormularioPerfil({
                       htmlFor="categoriaPersonalizada"
                       className="text-xs font-medium text-foreground"
                     >
-                      Qual é a sua profissão? <span className="text-destructive">*</span>
+                      Qual é a sua profissão?{" "}
+                      <span className="text-destructive">*</span>
                     </Label>
                     <Input
                       id="categoriaPersonalizada"
                       name="categoriaPersonalizada"
                       placeholder="Ex.: Artesão, Marceneiro, Músico, Cuidador…"
                       value={categoriaPersonalizada}
-                      onChange={(e) => setCategoriaPersonalizada(e.target.value)}
+                      onChange={(e) =>
+                        setCategoriaPersonalizada(e.target.value)
+                      }
                       maxLength={60}
                       autoFocus
                       className="h-9"
                       aria-invalid={Boolean(errosPorCampo.categoria)}
                     />
                     <p className="text-[0.8rem] text-muted-foreground">
-                      Essa profissão aparecerá em destaque no seu perfil público para os clientes.
+                      Essa profissão aparecerá em destaque no seu perfil público
+                      para os clientes.
                     </p>
                   </div>
                 )}
@@ -484,7 +521,7 @@ export function FormularioPerfil({
 
             <Campo
               id="instagram"
-              rotulo="Instagram (Opcional)"
+              rotulo="Instagram (opcional)"
               ajuda="Aparece com link clicável para os clientes verem seus trabalhos."
             >
               <Input
@@ -500,7 +537,7 @@ export function FormularioPerfil({
             <div className="sm:col-span-2">
               <Campo
                 id="biografia"
-                rotulo="Apresentação / Sobre você (Opcional)"
+                rotulo="Apresentação / Sobre você (opcional)"
                 ajuda="Conte um pouco sobre sua experiência, estilo de trabalho ou diferenciais."
               >
                 <Textarea
@@ -514,20 +551,27 @@ export function FormularioPerfil({
               </Campo>
             </div>
           </CardContent>
-        </Card>
+        </details>
 
         {/* 2. CONTATO E LOCALIZAÇÃO */}
-        <Card>
-          <CardHeader>
-            <div className="flex items-center gap-2">
+        <details
+          id="contato-pagamento"
+          open
+          className="group scroll-mt-40 rounded-lg border bg-card"
+        >
+          <summary className="cursor-pointer px-5 py-5">
+            <div className="inline-flex items-center gap-2">
               <PhoneIcon className="size-5 text-primary" aria-hidden="true" />
-              <CardTitle>2. Contato, Localização e Pagamento</CardTitle>
+              <span className="font-display text-base font-semibold">
+                Contato e pagamento
+              </span>
             </div>
-            <CardDescription>
-              Dados usados para contato direto com o cliente e instruções de acerto financeiro.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="grid gap-5 sm:grid-cols-2">
+            <p className="mt-2 text-sm text-muted-foreground">
+              Dados usados para contato direto com o cliente e instruções de
+              acerto financeiro.
+            </p>
+          </summary>
+          <CardContent className="grid gap-5 border-t px-5 py-5 sm:grid-cols-2">
             <Campo
               id="telefoneWhatsapp"
               rotulo="WhatsApp para contato com clientes"
@@ -552,7 +596,7 @@ export function FormularioPerfil({
 
             <Campo
               id="cep"
-              rotulo="Buscar endereço por CEP (Opcional)"
+              rotulo="Buscar endereço por CEP (opcional)"
               ajuda="Digite os 8 números do seu CEP para preencher cidade, estado e rua automaticamente."
             >
               <div className="flex items-center gap-2">
@@ -584,7 +628,10 @@ export function FormularioPerfil({
                   disabled={buscandoCep || cep.replace(/\D/g, "").length !== 8}
                 >
                   {buscandoCep ? (
-                    <LoaderCircleIcon className="size-4 animate-spin" aria-hidden="true" />
+                    <LoaderCircleIcon
+                      className="size-4 animate-spin"
+                      aria-hidden="true"
+                    />
                   ) : (
                     <SearchIcon className="size-4" aria-hidden="true" />
                   )}
@@ -592,17 +639,17 @@ export function FormularioPerfil({
                 </Button>
               </div>
               {erroCep ? (
-                <p id="cep-erro" className="text-xs font-medium text-destructive" aria-live="polite">
+                <p
+                  id="cep-erro"
+                  className="text-xs font-medium text-destructive"
+                  aria-live="polite"
+                >
                   {erroCep}
                 </p>
               ) : null}
             </Campo>
 
-            <Campo
-              id="cidade"
-              rotulo="Cidade"
-              erro={errosPorCampo.cidade?.[0]}
-            >
+            <Campo id="cidade" rotulo="Cidade" erro={errosPorCampo.cidade?.[0]}>
               <Input
                 id="cidade"
                 name="cidade"
@@ -612,7 +659,9 @@ export function FormularioPerfil({
                 required
                 autoComplete="address-level2"
                 aria-invalid={Boolean(errosPorCampo.cidade)}
-                aria-describedby={errosPorCampo.cidade ? "cidade-erro" : undefined}
+                aria-describedby={
+                  errosPorCampo.cidade ? "cidade-erro" : undefined
+                }
               />
             </Campo>
 
@@ -626,7 +675,9 @@ export function FormularioPerfil({
                 id="estado"
                 name="estado"
                 value={estado}
-                onChange={(e) => setEstado(e.target.value.toUpperCase().slice(0, 2))}
+                onChange={(e) =>
+                  setEstado(e.target.value.toUpperCase().slice(0, 2))
+                }
                 placeholder="SP"
                 required
                 minLength={2}
@@ -640,7 +691,7 @@ export function FormularioPerfil({
             <div className="sm:col-span-2">
               <Campo
                 id="enderecoCompleto"
-                rotulo="Endereço de atendimento (Opcional)"
+                rotulo="Endereço de atendimento (opcional)"
                 ajuda="Rua, número, sala, bairro ou ponto de referência. Se você atende a domicílio ou em local a combinar, pode deixar em branco."
               >
                 <div className="relative">
@@ -651,7 +702,10 @@ export function FormularioPerfil({
                     onChange={(e) => setEnderecoCompleto(e.target.value)}
                     placeholder="Ex.: Rua das Flores, 123, Sala 4 - Centro"
                   />
-                  <MapPinIcon className="pointer-events-none absolute right-3 top-2.5 size-4 text-muted-foreground" aria-hidden="true" />
+                  <MapPinIcon
+                    className="pointer-events-none absolute right-3 top-2.5 size-4 text-muted-foreground"
+                    aria-hidden="true"
+                  />
                 </div>
               </Campo>
             </div>
@@ -677,30 +731,42 @@ export function FormularioPerfil({
               </Campo>
             </div>
           </CardContent>
-        </Card>
+        </details>
 
         {/* 3. REGRAS DA AGENDA */}
-        <Card>
-          <CardHeader>
-            <div className="flex items-center gap-2">
+        <details
+          id="regras-agenda"
+          className="group scroll-mt-40 rounded-lg border bg-card"
+        >
+          <summary className="cursor-pointer px-5 py-5">
+            <div className="inline-flex items-center gap-2">
               <ClockIcon className="size-5 text-primary" aria-hidden="true" />
-              <CardTitle>3. Regras da Agenda e Horários</CardTitle>
+              <span className="font-display text-base font-semibold">
+                Regras da agenda
+              </span>
             </div>
-            <CardDescription>
-              Configurações que controlam quando e como os clientes podem agendar horários com você.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-6">
+            <p className="mt-2 text-sm text-muted-foreground">
+              Configurações que controlam quando e como os clientes podem
+              agendar horários com você.
+            </p>
+          </summary>
+          <CardContent className="space-y-6 border-t px-5 py-5">
             {/* Explicação Didática */}
             <div className="rounded-lg border bg-muted/40 p-4 text-sm text-muted-foreground">
               <div className="flex items-start gap-2.5">
-                <InfoIcon className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
+                <InfoIcon
+                  className="mt-0.5 size-4 shrink-0 text-primary"
+                  aria-hidden="true"
+                />
                 <div className="space-y-1">
                   <p className="font-semibold text-foreground">
                     Como o sistema calcula os horários disponíveis?
                   </p>
                   <p>
-                    O sistema combina os horários livres da sua semana com a duração dos serviços escolhidos. As regras abaixo garantem que você nunca seja pego de surpresa e que sua agenda não fique aberta para meses distantes sem controle.
+                    O sistema combina os horários livres da sua semana com a
+                    duração dos serviços escolhidos. As regras abaixo garantem
+                    que você nunca seja pego de surpresa e que sua agenda não
+                    fique aberta para meses distantes sem controle.
                   </p>
                 </div>
               </div>
@@ -711,7 +777,7 @@ export function FormularioPerfil({
               <div className="sm:col-span-2">
                 <Campo
                   id="fusoHorario"
-                  rotulo="Fuso Horário da sua região"
+                  rotulo="Fuso horário da sua região"
                   ajuda="Garante que os horários marcados estejam exatamente no relógio do seu estado, sem erro de fuso."
                   erro={errosPorCampo.fusoHorario?.[0]}
                 >
@@ -723,7 +789,7 @@ export function FormularioPerfil({
                     className="h-10 w-full rounded-md border bg-background px-3 text-sm text-foreground focus-visible:ring-2 focus-visible:ring-ring"
                     required
                     aria-invalid={Boolean(errosPorCampo.fusoHorario)}
-                  aria-describedby={`fusoHorario-ajuda${errosPorCampo.fusoHorario ? " fusoHorario-erro" : ""}`}
+                    aria-describedby={`fusoHorario-ajuda${errosPorCampo.fusoHorario ? " fusoHorario-erro" : ""}`}
                   >
                     {fusosHorariosBrasil.map((item) => (
                       <option key={item.valor} value={item.valor}>
@@ -738,7 +804,11 @@ export function FormularioPerfil({
               <div className="space-y-2">
                 <Campo
                   id="antecedenciaMinimaMinutos"
-                  controleId={antecedenciaPersonalizada ? "antecedenciaMinimaMinutos" : "antecedencia-seletor"}
+                  controleId={
+                    antecedenciaPersonalizada
+                      ? "antecedenciaMinimaMinutos"
+                      : "antecedencia-seletor"
+                  }
                   rotulo="Antecedência mínima para agendar"
                   ajuda="Quanto tempo de aviso você precisa antes de um atendimento."
                   erro={errosPorCampo.antecedenciaMinimaMinutos?.[0]}
@@ -746,7 +816,11 @@ export function FormularioPerfil({
                   <select
                     id="antecedencia-seletor"
                     name="antecedenciaSeletor"
-                    value={antecedenciaPersonalizada ? "personalizado" : antecedenciaMinutos}
+                    value={
+                      antecedenciaPersonalizada
+                        ? "personalizado"
+                        : antecedenciaMinutos
+                    }
                     onChange={(e) => {
                       if (e.target.value === "personalizado") {
                         setAntecedenciaPersonalizada(true);
@@ -766,7 +840,9 @@ export function FormularioPerfil({
                         {item.rotulo}
                       </option>
                     ))}
-                    <option value="personalizado">Personalizado (digitar em minutos)…</option>
+                    <option value="personalizado">
+                      Personalizado (digitar em minutos)…
+                    </option>
                   </select>
                 </Campo>
 
@@ -780,17 +856,25 @@ export function FormularioPerfil({
                       max={10080}
                       step={1}
                       value={antecedenciaMinutos}
-                      onChange={(e) => setAntecedenciaMinutos(Number(e.target.value))}
+                      onChange={(e) =>
+                        setAntecedenciaMinutos(Number(e.target.value))
+                      }
                       required
-                      aria-invalid={Boolean(errosPorCampo.antecedenciaMinimaMinutos)}
+                      aria-invalid={Boolean(
+                        errosPorCampo.antecedenciaMinimaMinutos,
+                      )}
                       aria-describedby={`antecedenciaMinimaMinutos-ajuda${errosPorCampo.antecedenciaMinimaMinutos ? " antecedenciaMinimaMinutos-erro" : ""}`}
                     />
-                    <span className="text-xs text-muted-foreground">minutos</span>
+                    <span className="text-xs text-muted-foreground">
+                      minutos
+                    </span>
                   </div>
                 ) : null}
 
                 <p className="text-xs text-muted-foreground">
-                  💡 <strong>Exemplo:</strong> Com 2 horas (120 min), um cliente não consegue agendar para daqui a 15 minutos em cima da hora; ele só verá vagas a partir de 2 horas à frente.
+                  <strong>Exemplo:</strong> Com 2 horas (120 min), um cliente
+                  não consegue agendar para daqui a 15 minutos em cima da hora;
+                  ele só verá vagas a partir de 2 horas à frente.
                 </p>
               </div>
 
@@ -798,7 +882,11 @@ export function FormularioPerfil({
               <div className="space-y-2">
                 <Campo
                   id="janelaAgendamentoDias"
-                  controleId={janelaPersonalizada ? "janelaAgendamentoDias" : "janela-seletor"}
+                  controleId={
+                    janelaPersonalizada
+                      ? "janelaAgendamentoDias"
+                      : "janela-seletor"
+                  }
                   rotulo="Agenda aberta para os próximos"
                   ajuda="Quantos dias no futuro os clientes conseguem visualizar e reservar."
                   erro={errosPorCampo.janelaAgendamentoDias?.[0]}
@@ -824,7 +912,9 @@ export function FormularioPerfil({
                         {item.rotulo}
                       </option>
                     ))}
-                    <option value="personalizado">Personalizado (digitar em dias)…</option>
+                    <option value="personalizado">
+                      Personalizado (digitar em dias)…
+                    </option>
                   </select>
                 </Campo>
 
@@ -840,7 +930,9 @@ export function FormularioPerfil({
                       value={janelaDias}
                       onChange={(e) => setJanelaDias(Number(e.target.value))}
                       required
-                      aria-invalid={Boolean(errosPorCampo.janelaAgendamentoDias)}
+                      aria-invalid={Boolean(
+                        errosPorCampo.janelaAgendamentoDias,
+                      )}
                       aria-describedby={`janelaAgendamentoDias-ajuda${errosPorCampo.janelaAgendamentoDias ? " janelaAgendamentoDias-erro" : ""}`}
                     />
                     <span className="text-xs text-muted-foreground">dias</span>
@@ -848,33 +940,41 @@ export function FormularioPerfil({
                 ) : null}
 
                 <p className="text-xs text-muted-foreground">
-                  💡 <strong>Exemplo:</strong> Com 30 dias, os clientes só veem vagas para o próximo mês. Isso evita que agendem para datas distantes antes de você planejar férias.
+                  <strong>Exemplo:</strong> Com 30 dias, os clientes só veem
+                  vagas para o próximo mês. Isso evita que agendem para datas
+                  distantes antes de você planejar férias.
                 </p>
               </div>
             </div>
           </CardContent>
-        </Card>
+        </details>
 
         {/* BOTÃO SALVAR */}
         <div className="flex items-center justify-between gap-4 pt-2">
           <Button type="submit" size="lg" disabled={carregando}>
             {carregando ? (
-              <LoaderCircleIcon className="size-4 animate-spin" aria-hidden="true" />
+              <LoaderCircleIcon
+                className="size-4 animate-spin"
+                aria-hidden="true"
+              />
             ) : (
               <CheckCircle2Icon className="size-4" aria-hidden="true" />
             )}
-            Salvar perfil profissional
+            Salvar perfil
           </Button>
         </div>
       </form>
 
       {/* LATERAL / STATUS DO PERFIL */}
-      <aside className="space-y-6">
-        <Card className="sticky top-24">
+      <aside className="order-first min-w-0 space-y-6 xl:order-last">
+        <Card className="xl:sticky xl:top-6">
           <CardHeader>
             <div className="flex items-center gap-2">
-              <SparklesIcon className="size-5 text-amber-500" aria-hidden="true" />
-              <CardTitle>Status do perfil</CardTitle>
+              <ListChecksIcon
+                className="size-5 text-primary"
+                aria-hidden="true"
+              />
+              <CardTitle>Publicação do perfil</CardTitle>
             </div>
             <CardDescription>
               {perfil?.visivelNoDiretorio
@@ -883,15 +983,22 @@ export function FormularioPerfil({
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
+            {perfil ? (
+              <p className="text-sm font-medium">
+                {Object.keys(pendencias).length - perfil.pendencias.length} de {Object.keys(pendencias).length} requisitos de publicação concluídos.
+              </p>
+            ) : (
+              <p className="text-sm text-muted-foreground">Salve o perfil para acompanhar seu progresso de publicação.</p>
+            )}
             {perfil?.visivelNoDiretorio ? (
-              <Badge className="bg-emerald-600 px-3 py-1 text-sm font-semibold">
-                ✓ Perfil publicado
+              <Badge className="bg-success/10 text-success px-3 py-1 text-sm font-semibold">
+                Perfil publicado
               </Badge>
             ) : null}
 
             <div className="space-y-2">
-              <p className="text-xs font-semibold uppercase text-muted-foreground">
-                Etapas necessárias:
+              <p className="text-xs font-semibold text-muted-foreground">
+                {perfil?.pendencias.length === 0 ? "Requisitos de publicação concluídos." : perfil ? "Pendências do último perfil salvo:" : "O que falta para publicar:"}
               </p>
               <div className="flex flex-wrap gap-1.5">
                 {(
@@ -907,9 +1014,31 @@ export function FormularioPerfil({
                     "ASSINATURA",
                   ]
                 ).map((item) => (
-                  <Badge variant="outline" key={item} className="text-xs">
+                  <Link
+                    key={item}
+                    className="inline-flex min-h-11 items-center rounded-md border px-3 text-sm hover:bg-muted"
+                    href={
+                      item === "SERVICO_ATIVO"
+                        ? "/painel/servicos"
+                        : item === "JANELA_ATENDIMENTO"
+                          ? "/painel/agenda?aba=horarios"
+                          : item === "ASSINATURA"
+                            ? "/painel/assinatura"
+                            : ["NOME_PUBLICO", "CATEGORIA"].includes(item)
+                              ? "#apresentacao"
+                              : "#contato-pagamento"
+                    }
+                    onClick={() => {
+                      const id = ["NOME_PUBLICO", "CATEGORIA"].includes(item)
+                        ? "apresentacao"
+                        : "contato-pagamento";
+                      const secao = document.getElementById(id);
+                      if (secao instanceof HTMLDetailsElement)
+                        secao.open = true;
+                    }}
+                  >
                     {pendencias[item]}
-                  </Badge>
+                  </Link>
                 ))}
               </div>
             </div>
@@ -917,7 +1046,9 @@ export function FormularioPerfil({
             <div className="rounded-md border bg-muted/30 p-3 text-xs text-muted-foreground">
               <p className="font-semibold text-foreground">Dica rápida:</p>
               <p className="mt-1">
-                Após salvar o perfil, cadastre seus serviços na aba <strong>Serviços</strong> e configure seus dias e horários de trabalho na aba <strong>Agenda</strong>.
+                Após salvar o perfil, cadastre seus serviços na aba{" "}
+                <strong>Serviços</strong> e configure seus dias e horários de
+                trabalho na aba <strong>Agenda</strong>.
               </p>
             </div>
           </CardContent>
@@ -944,7 +1075,10 @@ function Campo({
 }>) {
   return (
     <div className="grid gap-2">
-      <Label htmlFor={controleId} className="text-sm font-semibold leading-tight">
+      <Label
+        htmlFor={controleId}
+        className="text-sm font-semibold leading-tight"
+      >
         {rotulo}
       </Label>
       {children}

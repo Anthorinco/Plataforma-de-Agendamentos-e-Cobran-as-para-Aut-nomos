@@ -2,10 +2,17 @@
 
 import { SignUp } from "@clerk/nextjs";
 
+import { ShellAutenticacao } from "@/componentes/shell-autenticacao";
+
 export default function PaginaCadastro() {
   return (
-    <main id="conteudo-principal" className="grid min-h-svh place-items-center bg-muted/30 p-4">
-      <SignUp path="/cadastro" routing="path" signInUrl="/entrar" forceRedirectUrl="/painel/perfil" />
-    </main>
+    <ShellAutenticacao cadastro>
+      <SignUp
+        path="/cadastro"
+        routing="path"
+        signInUrl="/entrar"
+        forceRedirectUrl="/painel/perfil"
+      />
+    </ShellAutenticacao>
   );
 }

@@ -19,7 +19,12 @@ import {
   CardHeader,
 } from "@/componentes/ui/card";
 import { Skeleton } from "@/componentes/ui/skeleton";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/componentes/ui/tabs";
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@/componentes/ui/tabs";
 import {
   decidirReservaAction,
   decidirSolicitacaoAlteracaoAction,
@@ -50,9 +55,7 @@ import type {
 import { dataLocalDaData } from "@/modulos/agenda/regras";
 import { obterAtalhoWhatsappAction } from "@/modulos/notificacoes/acoes";
 
-const todosEstados = Object.keys(
-  configuracaoEstadoReserva,
-) as EstadoReserva[];
+const todosEstados = Object.keys(configuracaoEstadoReserva) as EstadoReserva[];
 
 type AgendaProfissionalProps = Readonly<{
   resumoInicial: ResumoAgendaDTO;
@@ -180,7 +183,11 @@ export function AgendaProfissional({
     const url = new URL(window.location.href);
     if (aba === "reservas") url.searchParams.delete("aba");
     else url.searchParams.set("aba", aba);
-    window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
+    window.history.replaceState(
+      null,
+      "",
+      `${url.pathname}${url.search}${url.hash}`,
+    );
   }
 
   function abrirWhatsapp(reserva: ReservaDTO) {
@@ -212,7 +219,10 @@ export function AgendaProfissional({
     });
   }
 
-  function executarAcao(motivo: string, pagamentoPresencialConfirmado: boolean) {
+  function executarAcao(
+    motivo: string,
+    pagamentoPresencialConfirmado: boolean,
+  ) {
     if (!acaoSelecionada) return;
     const { reserva, tipo } = acaoSelecionada;
 
@@ -263,68 +273,36 @@ export function AgendaProfissional({
 
   return (
     <div className="space-y-6">
-      <section
-        className="grid gap-4 md:grid-cols-3"
-        aria-label="Resumo financeiro da semana"
-      >
-        {[
-          {
-            titulo: "Recebido",
-            descricao: "Sinais Pix e atendimentos já pagos",
-            valor: resumo.valores.recebidosCentavos,
-            Icone: CircleDollarSignIcon,
-            cor: "text-emerald-600 dark:text-emerald-400",
-          },
-          {
-            titulo: "Pagamento pendente",
-            descricao: "Aguardando confirmação do Pix",
-            valor: resumo.valores.pendentesCentavos,
-            Icone: Clock3Icon,
-            cor: "text-amber-600 dark:text-amber-400",
-          },
-          {
-            titulo: "Previsto",
-            descricao: "A receber nos atendimentos confirmados",
-            valor: resumo.valores.previstosCentavos,
-            Icone: CalendarDaysIcon,
-            cor: "text-blue-600 dark:text-blue-400",
-          },
-        ].map(({ titulo, descricao, valor, Icone, cor }) => (
-          <Card key={titulo} className="gap-2">
-            <CardHeader className="flex-row items-start justify-between pb-1">
-              <div>
-                <p className="font-semibold text-sm text-foreground">{titulo}</p>
-                <CardDescription className="text-xs">{descricao}</CardDescription>
-              </div>
-              <Icone className={`size-5 shrink-0 ${cor}`} aria-hidden="true" />
-            </CardHeader>
-            <CardContent>
-              <p className="font-display text-2xl font-bold">
-                {formatarDinheiro(valor)}
-              </p>
-            </CardContent>
-          </Card>
-        ))}
-      </section>
-
       {/* SEÇÃO EM DESTAQUE: SOLICITAÇÕES PENDENTES DE CONFIRMAÇÃO */}
       {resumo.reservas.some(
         (r) => r.permissoes.podeConfirmar || r.permissoes.podeDecidirAlteracao,
       ) ? (
-        <section className="rounded-xl border-2 border-amber-500/30 bg-amber-500/5 p-4 sm:p-5 space-y-4">
+        <section className="rounded-lg border border-attention/25 bg-attention/5 p-4 sm:p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <span className="flex size-3 rounded-full bg-amber-500 animate-pulse" aria-hidden="true" />
+              <Clock3Icon
+                className="size-5 shrink-0 text-attention"
+                aria-hidden="true"
+              />
               <h2 className="font-display font-semibold text-lg text-foreground">
-                Solicitações Pendentes de Confirmação
+                Reservas aguardando sua confirmação (
+                {
+                  resumo.reservas.filter(
+                    (r) =>
+                      r.permissoes.podeConfirmar ||
+                      r.permissoes.podeDecidirAlteracao,
+                  ).length
+                }
+                )
               </h2>
             </div>
             <p className="text-xs text-muted-foreground">
-              Confirme se o sinal no Pix caiu para garantir a vaga na sua agenda.
+              Reservas e alterações da semana selecionada. Confira o pagamento
+              quando houver cobrança.
             </p>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+          <div className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-3">
             {resumo.reservas
               .filter(
                 (r) =>
@@ -346,6 +324,54 @@ export function AgendaProfissional({
           </div>
         </section>
       ) : null}
+
+      <section
+        className="grid divide-y rounded-lg border bg-card md:grid-cols-3 md:divide-x md:divide-y-0"
+        aria-label="Resumo financeiro da semana"
+      >
+        {[
+          {
+            titulo: "Recebido",
+            descricao: "Sinais Pix e atendimentos já pagos",
+            valor: resumo.valores.recebidosCentavos,
+            Icone: CircleDollarSignIcon,
+            cor: "text-muted-foreground",
+          },
+          {
+            titulo: "Pagamento pendente",
+            descricao: "Aguardando confirmação do Pix",
+            valor: resumo.valores.pendentesCentavos,
+            Icone: Clock3Icon,
+            cor: "text-muted-foreground",
+          },
+          {
+            titulo: "Previsto",
+            descricao: "A receber nos atendimentos confirmados",
+            valor: resumo.valores.previstosCentavos,
+            Icone: CalendarDaysIcon,
+            cor: "text-muted-foreground",
+          },
+        ].map(({ titulo, descricao, valor, Icone, cor }) => (
+          <div key={titulo} className="grid gap-2 py-5">
+            <CardHeader className="flex items-start justify-between pb-1">
+              <div>
+                <p className="font-semibold text-sm text-foreground">
+                  {titulo}
+                </p>
+                <CardDescription className="text-xs">
+                  {descricao}
+                </CardDescription>
+              </div>
+              <Icone className={`size-5 shrink-0 ${cor}`} aria-hidden="true" />
+            </CardHeader>
+            <CardContent>
+              <p className="font-display text-2xl font-bold">
+                {formatarDinheiro(valor)}
+              </p>
+            </CardContent>
+          </div>
+        ))}
+      </section>
 
       <Tabs value={abaAtiva} onValueChange={selecionarAba} className="w-full">
         <TabsList className="grid min-h-11 w-full grid-cols-3">
@@ -396,7 +422,10 @@ export function AgendaProfissional({
               </Button>
             </div>
             <p className="text-sm font-medium">
-              {formatadorDataCurta.format(new Date(`${dataBase}T00:00:00.000Z`))} a{" "}
+              {formatadorDataCurta.format(
+                new Date(`${dataBase}T00:00:00.000Z`),
+              )}{" "}
+              a{" "}
               {formatadorDataCurta.format(
                 new Date(
                   `${adicionarDiasDataLocal(dataBase, 6)}T00:00:00.000Z`,
@@ -435,7 +464,7 @@ export function AgendaProfissional({
 
           {carregandoAgenda ? (
             <div
-              className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7"
+              className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 3xl:grid-cols-7"
               aria-label="Carregando reservas"
             >
               {Array.from({ length: 7 }, (_, indice) => (
@@ -449,22 +478,40 @@ export function AgendaProfissional({
           ) : resumo.reservas.length === 0 ? (
             <Card>
               <CardContent className="py-12 text-center text-muted-foreground">
-                Nenhum atendimento agendado para esta semana.
+                {estados.length
+                  ? "Nenhuma reserva corresponde aos filtros desta semana."
+                  : "Nenhum atendimento agendado para esta semana."}
+                {estados.length ? (
+                  <Button
+                    variant="outline"
+                    className="mt-4"
+                    onClick={() => carregarAgenda(dataBase, [])}
+                  >
+                    Limpar filtros
+                  </Button>
+                ) : null}
               </CardContent>
             </Card>
           ) : (
-            <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7">
+            <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 3xl:grid-cols-7">
               {diasSemana.map((diaFormatado) => {
                 const dataDoDia = new Date(`${diaFormatado}T00:00:00.000Z`);
                 const reservasDoDia = reservasPorDia.get(diaFormatado) ?? [];
 
                 return (
-                  <Card key={diaFormatado} className="overflow-hidden">
+                  <Card
+                    key={diaFormatado}
+                    className={`min-w-0 overflow-hidden ${diaFormatado === dataLocalDaData(agora, fusoHorario) ? "border-primary" : ""}`}
+                  >
                     <CardHeader className="bg-muted/40 p-3 text-center">
                       <p className="text-xs font-semibold uppercase text-muted-foreground">
-                        {formatadorDiaSemana.format(dataDoDia)}
+                        {diaFormatado === dataLocalDaData(agora, fusoHorario)
+                          ? "Hoje"
+                          : formatadorDiaSemana.format(dataDoDia)}
                       </p>
-                      <p className="text-lg font-bold">{dataDoDia.getUTCDate()}</p>
+                      <p className="text-lg font-bold">
+                        {dataDoDia.getUTCDate()}
+                      </p>
                     </CardHeader>
                     <CardContent className="space-y-3 p-3">
                       {reservasDoDia.length === 0 ? (

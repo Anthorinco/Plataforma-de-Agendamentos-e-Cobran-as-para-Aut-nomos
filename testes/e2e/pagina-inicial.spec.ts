@@ -1,10 +1,12 @@
 import { expect, test } from "@playwright/test";
 
-test("conta a jornada do autônomo com telas reais do produto", async ({ page }) => {
+test("conta a jornada do autônomo com telas reais do produto", async ({
+  page,
+}) => {
   await page.goto("/");
   await expect(
     page.getByRole("heading", {
-      name: /Não perca seu dia organizando horários/,
+      name: /Sua agenda organizada/,
     }),
   ).toBeVisible();
   await expect(
@@ -25,12 +27,18 @@ test("conta a jornada do autônomo com telas reais do produto", async ({ page })
       name: /Serviços cadastrados na agendaJá/i,
     }),
   ).toBeVisible();
+  await page.getByText("Veja a tela de plano", { exact: true }).click();
   await expect(
     page.getByRole("img", {
       name: /Plano mensal da agendaJá/i,
     }),
   ).toBeVisible();
-  await expect(page.getByText("R$ 29,99 por mês")).toBeVisible();
+  await expect(
+    page
+      .locator("#precos")
+      .getByText(/R\$\s*29,99/)
+      .first(),
+  ).toBeVisible();
   await expect(
     page.getByRole("link", { name: "Criar meu perfil grátis" }).first(),
   ).toHaveAttribute("href", "/cadastro");
@@ -80,12 +88,14 @@ test("mantém os filtros do diretório na URL", async ({ page }) => {
   await page.getByLabel("Cidade").fill("Maceió");
   await page.getByLabel("Categoria ou profissão").selectOption("TATUAGEM");
 
-  await expect.poll(() => {
-    const url = new URL(page.url());
-    return {
-      busca: url.searchParams.get("busca"),
-      cidade: url.searchParams.get("cidade"),
-      categoria: url.searchParams.get("categoria"),
-    };
-  }).toEqual({ busca: "Joana", cidade: "Maceió", categoria: "TATUAGEM" });
+  await expect
+    .poll(() => {
+      const url = new URL(page.url());
+      return {
+        busca: url.searchParams.get("busca"),
+        cidade: url.searchParams.get("cidade"),
+        categoria: url.searchParams.get("categoria"),
+      };
+    })
+    .toEqual({ busca: "Joana", cidade: "Maceió", categoria: "TATUAGEM" });
 });

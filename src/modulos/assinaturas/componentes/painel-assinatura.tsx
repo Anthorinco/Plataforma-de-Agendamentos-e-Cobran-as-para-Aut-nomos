@@ -11,6 +11,7 @@ import {
   XCircleIcon,
   type LucideIcon,
 } from "lucide-react";
+import Link from "next/link";
 import { useState, useTransition } from "react";
 
 import { formatarDataHora, formatarDinheiro } from "@/compartilhado/formatacao";
@@ -41,41 +42,36 @@ const estados: Readonly<
   >
 > = {
   TESTE_ATIVO: {
-    rotulo: "Período de Teste Grátis",
+    rotulo: "Teste gratuito",
     descricao: "Você tem acesso completo a todos os recursos durante o teste.",
-    classe:
-      "bg-blue-500/10 text-blue-800 dark:text-blue-200 border-blue-500/30",
+    classe: "bg-muted text-muted-foreground border-border",
     Icone: Clock3Icon,
   },
   ATIVA: {
-    rotulo: "Plano Ativo",
+    rotulo: "Plano ativo",
     descricao:
       "Sua assinatura está ativa e você pode receber agendamentos normalmente.",
-    classe:
-      "bg-emerald-500/10 text-emerald-800 dark:text-emerald-200 border-emerald-500/30",
+    classe: "bg-success/5 text-success border-success/25",
     Icone: BadgeCheckIcon,
   },
   PAGAMENTO_ATRASADO: {
-    rotulo: "Pagamento Pendente",
+    rotulo: "Pagamento pendente",
     descricao:
       "Houve uma tentativa de cobrança não autorizada. Atualize sua forma de pagamento.",
-    classe:
-      "bg-amber-500/10 text-amber-800 dark:text-amber-200 border-amber-500/30",
+    classe: "bg-attention/5 text-attention border-attention/25",
     Icone: AlertTriangleIcon,
   },
   CANCELAMENTO_AGENDADO: {
-    rotulo: "Cancelamento Agendado",
+    rotulo: "Cancelamento agendado",
     descricao: "Sua assinatura continuará ativa até o fim do período já pago.",
-    classe:
-      "bg-violet-500/10 text-violet-800 dark:text-violet-200 border-violet-500/30",
+    classe: "bg-muted text-muted-foreground border-border",
     Icone: PauseCircleIcon,
   },
   INATIVA: {
-    rotulo: "Plano Inativo",
+    rotulo: "Plano inativo",
     descricao:
       "O painel está em modo somente leitura. Assine para voltar a receber agendamentos.",
-    classe:
-      "bg-rose-500/10 text-rose-800 dark:text-rose-200 border-rose-500/30",
+    classe: "bg-attention/5 text-attention border-attention/25",
     Icone: XCircleIcon,
   },
 };
@@ -111,192 +107,166 @@ export function PainelAssinatura({
         }
         window.location.assign(resultado.dados.url);
       } catch {
-        setErro("Não foi possível abrir o pagamento. Tente novamente em alguns instantes.");
+        setErro(
+          "Não foi possível abrir o pagamento. Tente novamente em alguns instantes.",
+        );
       }
     });
   }
 
+  const gerenciar =
+    assinatura.estado === "ATIVA" ||
+    assinatura.estado === "PAGAMENTO_ATRASADO" ||
+    assinatura.estado === "CANCELAMENTO_AGENDADO";
+
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
-      <div className="space-y-6">
-        {/* STATUS ATUAL */}
-        <Card className="shadow-sm">
-          <CardHeader>
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <CardTitle className="text-xl">Plano Profissional</CardTitle>
-                <CardDescription className="mt-1">
-                  Gerencie sua assinatura de forma segura e transparente através
-                  do Stripe.
-                </CardDescription>
-              </div>
-              <Badge
-                variant="outline"
-                className={`px-3 py-1 text-xs font-semibold ${estado.classe}`}
-              >
-                <estado.Icone className="mr-1.5 size-4" aria-hidden="true" /> {estado.rotulo}
-              </Badge>
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="border-l-4 border-primary pl-4 py-1">
-              <p className="font-semibold text-foreground">
-                {estado.descricao}
-              </p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                Recebimento de novos agendamentos:{" "}
-                <strong
-                  className={
-                    assinatura.receberNovasReservas
-                      ? "text-emerald-600"
-                      : "text-rose-600"
-                  }
-                >
-                  {assinatura.receberNovasReservas ? "Liberado" : "Bloqueado"}
-                </strong>
-              </p>
-            </div>
-
-            {assinatura.somenteLeitura ? (
-              <Alert variant="destructive">
-                <AlertTriangleIcon aria-hidden="true" />
-                <AlertTitle>Painel em modo somente leitura</AlertTitle>
-                <AlertDescription>
-                  Seus dados continuam salvos, mas para voltar a receber novos
-                  agendamentos, assine o plano mensal abaixo.
-                </AlertDescription>
-              </Alert>
-            ) : null}
-
-            {erro ? (
-              <Alert variant="destructive" aria-live="polite">
-                <AlertTriangleIcon aria-hidden="true" />
-                <AlertTitle>Não foi possível iniciar o pagamento</AlertTitle>
-                <AlertDescription>{erro}</AlertDescription>
-              </Alert>
-            ) : null}
-          </CardContent>
-        </Card>
-
-        {/* PLANO COMERCIAL DISPONÍVEL */}
-        <Card className="shadow-sm">
-          <CardHeader>
-            <CardTitle className="text-lg">Plano mensal</CardTitle>
-            <CardDescription>
-              Uma opção simples, com todos os recursos do sistema e sem taxa
-              oculta.
-            </CardDescription>
-          </CardHeader>
-
-          <CardContent className="space-y-6">
-            <div className="flex min-h-32 max-w-sm flex-col justify-between rounded-xl border border-primary bg-primary/5 p-4 shadow-sm">
-              <div className="flex items-center justify-between gap-3">
-                <span className="text-sm font-semibold text-foreground">
-                  {PLANO_MENSAL.nome}
-                </span>
-                <Badge variant="secondary">Plano disponível</Badge>
-              </div>
-              <div>
-                <p className="mt-3 font-display text-2xl font-bold text-foreground">
-                  {formatarDinheiro(PLANO_MENSAL.precoCentavos)}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  {PLANO_MENSAL.descricaoPreco}
-                </p>
-              </div>
-            </div>
-
-            {/* LISTA DE BENEFÍCIOS */}
-            <div className="rounded-xl border bg-muted/20 p-4">
-              <p className="font-semibold text-xs uppercase tracking-wider text-muted-foreground mb-3">
-                Incluído no plano {PLANO_MENSAL.nome}:
-              </p>
-              <ul className="grid gap-2 text-xs sm:grid-cols-2">
-                {beneficiosInclusos.map((beneficio) => (
-                  <li
-                    key={beneficio}
-                    className="flex items-start gap-2 text-muted-foreground"
-                  >
-                    <CheckCircle2Icon className="mt-0.5 size-3.5 shrink-0 text-emerald-600" aria-hidden="true" />
-                    <span>{beneficio}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            {/* BOTÕES DE AÇÃO */}
-            <div className="flex flex-wrap items-center gap-3 pt-2">
-              <Button
-                onClick={() => redirecionar("CHECKOUT")}
-                disabled={pendente}
-                size="lg"
-                className="gap-2 font-semibold shadow-sm"
-              >
-                {pendente ? (
-                  <LoaderCircleIcon className="animate-spin" aria-hidden="true" />
-                ) : (
-                  <CreditCardIcon aria-hidden="true" />
-                )}
-                {assinatura.estado === "ATIVA"
-                  ? "Renovar ou atualizar plano mensal"
-                  : `Assinar plano ${PLANO_MENSAL.nome} (${formatarDinheiro(PLANO_MENSAL.precoCentavos)})`}
-              </Button>
-
-              <Button
-                variant="outline"
-                onClick={() => redirecionar("PORTAL")}
-                disabled={pendente}
-                size="lg"
-              >
-                Gerenciar cartão / Faturas
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* DATAS E CICLO */}
-      <Card className="shadow-sm lg:self-start">
+    <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
+      <Card className="gap-5">
         <CardHeader>
-          <CardTitle className="text-base">Ciclo da sua Assinatura</CardTitle>
+          <Badge variant="outline" className={`mb-3 w-fit ${estado.classe}`}>
+            <estado.Icone aria-hidden="true" />
+            {estado.rotulo}
+          </Badge>
+          <CardTitle className="font-display text-2xl">
+            {assinatura.somenteLeitura
+              ? "Retome seus agendamentos"
+              : assinatura.estado === "TESTE_ATIVO"
+                ? "Conheça sua nova rotina"
+                : "Seu plano está aqui"}
+          </CardTitle>
+          <CardDescription>{estado.descricao}</CardDescription>
         </CardHeader>
-        <CardContent>
-          <dl className="grid gap-4 text-sm">
-            <div>
-              <dt className="text-xs font-medium text-muted-foreground uppercase">
-                Início do Período
+        <CardContent className="space-y-6">
+          <p className="flex flex-wrap items-baseline gap-2">
+            <strong className="font-display text-4xl font-semibold">
+              {formatarDinheiro(PLANO_MENSAL.precoCentavos)}
+            </strong>
+            <span className="text-muted-foreground">
+              {PLANO_MENSAL.descricaoPreco}
+            </span>
+          </p>
+          <p className="text-sm text-muted-foreground">
+            Novos agendamentos:{" "}
+            <strong className="text-foreground">
+              {assinatura.receberNovasReservas
+                ? "liberados"
+                : "indisponíveis até regularizar o plano"}
+            </strong>
+            .
+          </p>
+          {assinatura.somenteLeitura ? (
+            <Alert variant="warning">
+              <AlertTriangleIcon aria-hidden="true" />
+              <AlertTitle>Painel em modo somente leitura</AlertTitle>
+              <AlertDescription>
+                Seus dados continuam salvos.{" "}
+                {gerenciar
+                  ? "Atualize a cobrança para voltar a fazer alterações."
+                  : "Assine para voltar a fazer alterações e receber reservas."}
+              </AlertDescription>
+            </Alert>
+          ) : null}
+          <div className="space-y-3 border-y py-5">
+            <Button
+              onClick={() => redirecionar(gerenciar ? "PORTAL" : "CHECKOUT")}
+              disabled={pendente}
+              size="lg"
+              className="w-full sm:w-auto"
+            >
+              {pendente ? (
+                <LoaderCircleIcon className="animate-spin" aria-hidden="true" />
+              ) : (
+                <CreditCardIcon aria-hidden="true" />
+              )}
+              {gerenciar
+                ? assinatura.estado === "PAGAMENTO_ATRASADO"
+                  ? "Atualizar pagamento"
+                  : "Gerenciar assinatura"
+                : "Assinar plano mensal"}
+            </Button>
+            {!gerenciar && assinatura.estado === "INATIVA" ? (
+              <Button
+                variant="ghost"
+                disabled={pendente}
+                onClick={() => redirecionar("PORTAL")}
+              >
+                Consultar faturas anteriores
+              </Button>
+            ) : null}
+            <p className="text-sm text-muted-foreground">
+              {gerenciar
+                ? "Cartão, faturas e cancelamento no portal do Stripe."
+                : "O teste dura 14 dias após salvar o perfil. A assinatura é contratada separadamente."}
+            </p>
+            <p className="text-xs text-muted-foreground">
+              Sem fidelidade. Reembolso em até 7 dias da contratação inicial,
+              conforme a{" "}
+              <Link href="/reembolso" className="underline underline-offset-4">
+                política de reembolso
+              </Link>
+              .
+            </p>
+          </div>
+          {erro ? (
+            <Alert variant="destructive" aria-live="polite">
+              <AlertTriangleIcon aria-hidden="true" />
+              <AlertTitle>Não foi possível abrir a cobrança</AlertTitle>
+              <AlertDescription>{erro}</AlertDescription>
+            </Alert>
+          ) : null}
+          <details>
+            <summary className="cursor-pointer text-sm font-semibold">
+              Recursos incluídos no plano
+            </summary>
+            <ul className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
+              {beneficiosInclusos.map((beneficio) => (
+                <li
+                  key={beneficio}
+                  className="flex gap-2 text-muted-foreground"
+                >
+                  <CheckCircle2Icon
+                    className="mt-0.5 size-4 shrink-0 text-primary"
+                    aria-hidden="true"
+                  />
+                  {beneficio}
+                </li>
+              ))}
+            </ul>
+          </details>
+        </CardContent>
+      </Card>
+      <aside className="self-start rounded-lg border bg-card p-6">
+        <h2 className="font-display font-semibold">Datas do seu plano</h2>
+        <dl className="mt-5 grid gap-5 text-sm">
+          <div>
+            <dt className="text-muted-foreground">Início do teste</dt>
+            <dd className="mt-1 font-medium">
+              {formatarDataHora(assinatura.inicioTeste, assinatura.fusoHorario)}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-muted-foreground">Fim do teste gratuito</dt>
+            <dd className="mt-1 font-medium">
+              {formatarDataHora(assinatura.fimTeste, assinatura.fusoHorario)}
+            </dd>
+          </div>
+          {assinatura.fimPeriodoAtual ? (
+            <div className="border-t pt-4">
+              <dt className="text-muted-foreground">
+                {assinatura.estado === "CANCELAMENTO_AGENDADO"
+                  ? "Acesso até"
+                  : "Fim do período atual"}
               </dt>
-              <dd className="mt-1 font-semibold text-foreground">
+              <dd className="mt-1 font-medium">
                 {formatarDataHora(
-                  assinatura.inicioTeste,
+                  assinatura.fimPeriodoAtual,
                   assinatura.fusoHorario,
                 )}
               </dd>
             </div>
-            <div>
-              <dt className="text-xs font-medium text-muted-foreground uppercase">
-                Término do Teste Grátis
-              </dt>
-              <dd className="mt-1 font-semibold text-foreground">
-                {formatarDataHora(assinatura.fimTeste, assinatura.fusoHorario)}
-              </dd>
-            </div>
-            {assinatura.fimPeriodoAtual ? (
-              <div className="border-t pt-3">
-                <dt className="text-xs font-medium text-muted-foreground uppercase">
-                  Próxima Renovação
-                </dt>
-                <dd className="mt-1 font-semibold text-foreground">
-                  {formatarDataHora(
-                    assinatura.fimPeriodoAtual,
-                    assinatura.fusoHorario,
-                  )}
-                </dd>
-              </div>
-            ) : null}
-          </dl>
-        </CardContent>
-      </Card>
+          ) : null}
+        </dl>
+      </aside>
     </div>
   );
 }

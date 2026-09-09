@@ -18,8 +18,8 @@ import {
 } from "@/componentes/ui/sheet";
 
 const links = [
-  { href: "/#jornada", rotulo: "Como Funciona" },
-  { href: "/#precos", rotulo: "Planos e Preços" },
+  { href: "/#jornada", rotulo: "Como funciona" },
+  { href: "/#precos", rotulo: "Plano e preço" },
   { href: "/profissionais", rotulo: "Profissionais" },
 ] as const;
 
@@ -37,7 +37,10 @@ export function CabecalhoPublico() {
       <div className="mx-auto flex h-16 max-w-7xl 2xl:max-w-[1536px] items-center justify-between px-4 sm:px-6 lg:px-8">
         <Marca />
 
-        <nav className="hidden items-center gap-1 md:flex" aria-label="Principal">
+        <nav
+          className="hidden items-center gap-1 lg:flex"
+          aria-label="Principal"
+        >
           {links.map((link) => (
             <Button key={link.href} asChild variant="ghost">
               <Link href={link.href}>{link.rotulo}</Link>
@@ -45,22 +48,34 @@ export function CabecalhoPublico() {
           ))}
           <BotaoTema />
           <Show when="signed-out">
-            <Button asChild variant="ghost"><Link href="/entrar">Entrar</Link></Button>
-            <Button asChild><Link href="/cadastro">Criar meu perfil grátis</Link></Button>
+            <Button asChild variant="ghost">
+              <Link href="/entrar">Entrar</Link>
+            </Button>
+            <Button asChild>
+              <Link href="/cadastro">Criar meu perfil grátis</Link>
+            </Button>
           </Show>
           <Show when="signed-in">
-            <Button asChild><Link href="/painel">Abrir painel</Link></Button>
-            <div className="flex size-7 items-center justify-center" suppressHydrationWarning>
+            <Button asChild>
+              <Link href="/painel">Abrir painel</Link>
+            </Button>
+            <div
+              className="flex size-7 items-center justify-center"
+              suppressHydrationWarning
+            >
               {montado ? (
                 <UserButton />
               ) : (
-                <div className="size-7 rounded-full bg-muted/60" aria-hidden="true" />
+                <div
+                  className="size-7 rounded-full bg-muted/60"
+                  aria-hidden="true"
+                />
               )}
             </div>
           </Show>
         </nav>
 
-        <div className="flex items-center gap-1 md:hidden">
+        <div className="flex items-center gap-1 lg:hidden">
           <BotaoTema />
           <Sheet>
             <SheetTrigger asChild>
@@ -81,16 +96,31 @@ export function CabecalhoPublico() {
                   </SheetClose>
                 ))}
                 <Show when="signed-out">
-                  <SheetClose asChild><Button asChild variant="ghost" className="justify-start"><Link href="/entrar">Entrar</Link></Button></SheetClose>
-                  <SheetClose asChild><Button asChild className="mt-2"><Link href="/cadastro">Criar meu perfil grátis</Link></Button></SheetClose>
+                  <SheetClose asChild>
+                    <Button asChild variant="ghost" className="justify-start">
+                      <Link href="/entrar">Entrar</Link>
+                    </Button>
+                  </SheetClose>
+                  <SheetClose asChild>
+                    <Button asChild className="mt-2">
+                      <Link href="/cadastro">Criar meu perfil grátis</Link>
+                    </Button>
+                  </SheetClose>
                 </Show>
                 <Show when="signed-in">
-                  <SheetClose asChild><Button asChild className="mt-2"><Link href="/painel">Abrir painel</Link></Button></SheetClose>
+                  <SheetClose asChild>
+                    <Button asChild className="mt-2">
+                      <Link href="/painel">Abrir painel</Link>
+                    </Button>
+                  </SheetClose>
                   <div className="mt-3 px-3" suppressHydrationWarning>
                     {montado ? (
                       <UserButton showName />
                     ) : (
-                      <div className="h-8 w-28 rounded bg-muted/60" aria-hidden="true" />
+                      <div
+                        className="h-8 w-28 rounded bg-muted/60"
+                        aria-hidden="true"
+                      />
                     )}
                   </div>
                 </Show>

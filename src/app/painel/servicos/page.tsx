@@ -62,10 +62,10 @@ export default async function PaginaServicos() {
     <>
       <CabecalhoPagina titulo="Serviços" descricao="Cadastre o que você oferece, por quanto tempo e como será cobrado." />
       {somenteLeitura ? (
-        <Alert className="mb-5" variant="destructive">
+        <Alert className="mb-5" variant="warning">
           <AlertTriangleIcon aria-hidden="true" />
           <AlertTitle>Somente leitura</AlertTitle>
-          <AlertDescription>Regularize o plano para alterar serviços.</AlertDescription>
+          <AlertDescription>Regularize o plano para alterar serviços. <Link href="/painel/assinatura" className="font-semibold underline">Ver meu plano</Link></AlertDescription>
         </Alert>
       ) : null}
       {servicos.sucesso ? <GerenciadorServicos iniciais={servicos.dados} somenteLeitura={somenteLeitura} /> : <ErroConteudo erro={servicos.erro} />}

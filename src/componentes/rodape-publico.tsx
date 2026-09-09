@@ -14,10 +14,14 @@ export function RodapePublico() {
           <div className="space-y-4 lg:col-span-2">
             <Marca />
             <p className="max-w-sm text-sm leading-relaxed text-muted-foreground">
-              A plataforma definitiva de agendamentos, organização de horários e gestão de atendimentos pensada para profissionais autônomos.
+              A plataforma definitiva de agendamentos, organização de horários e
+              gestão de atendimentos pensada para profissionais autônomos.
             </p>
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              <ShieldCheckIcon className="size-4 text-primary" aria-hidden="true" />
+              <ShieldCheckIcon
+                className="size-4 text-primary"
+                aria-hidden="true"
+              />
               <span>Pagamentos seguros e criptografados via Stripe</span>
             </div>
           </div>
@@ -57,7 +61,7 @@ export function RodapePublico() {
                   href="/cadastro"
                   className="text-muted-foreground transition-colors hover:text-foreground"
                 >
-                  Criar Conta
+                  Criar meu perfil grátis
                 </Link>
               </li>
             </ul>
@@ -107,7 +111,7 @@ export function RodapePublico() {
                   href="/contato"
                   className="text-muted-foreground transition-colors hover:text-foreground"
                 >
-                  Fale Conosco
+                  Fale conosco
                 </Link>
               </li>
               <li>
@@ -127,7 +131,8 @@ export function RodapePublico() {
 
         <div className="mt-12 border-t pt-8 flex flex-col items-center justify-between gap-4 sm:flex-row text-xs text-muted-foreground">
           <p>
-            © {anoAtual} <span translate="no">agendaJá</span>. Todos os direitos reservados.
+            © {anoAtual} <span translate="no">agendaJá</span>. Todos os direitos
+            reservados.
           </p>
           <p className="text-center sm:text-right">
             SaaS de agendamentos e controle operacional para autônomos.

@@ -72,9 +72,9 @@ export function GerenciadorServicos({
   const [aberto, setAberto] = useState(false);
   const [formularioAlterado, setFormularioAlterado] = useState(false);
   const [confirmarDescarte, setConfirmarDescarte] = useState(false);
-  const [servicosPendentes, setServicosPendentes] = useState<ReadonlySet<string>>(
-    new Set(),
-  );
+  const [servicosPendentes, setServicosPendentes] = useState<
+    ReadonlySet<string>
+  >(new Set());
 
   async function alterar(servico: ServicoDTO, ativo: boolean) {
     setServicosPendentes((atuais) => new Set(atuais).add(servico.id));
@@ -95,7 +95,7 @@ export function GerenciadorServicos({
       toast.success(
         ativo
           ? "Serviço ativado! Ele já aparece na sua página de agendamentos."
-        : "Serviço pausado. Ele não será exibido para novos clientes.",
+          : "Serviço pausado. Ele não será exibido para novos clientes.",
       );
     } catch {
       toast.error("Não foi possível alterar o serviço. Tente novamente.");
@@ -125,10 +125,7 @@ export function GerenciadorServicos({
   return (
     <>
       <div className="mb-5 flex justify-end">
-        <Button
-          disabled={somenteLeitura}
-          onClick={() => abrirFormulario(null)}
-        >
+        <Button disabled={somenteLeitura} onClick={() => abrirFormulario(null)}>
           <PlusIcon aria-hidden="true" /> Novo serviço
         </Button>
       </div>
@@ -147,7 +144,7 @@ export function GerenciadorServicos({
           }
         />
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+        <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
           {servicos.map((servico) => (
             <Card key={servico.id} className="gap-4">
               <CardHeader>
@@ -158,7 +155,7 @@ export function GerenciadorServicos({
                       {servico.descricao || "Sem descrição informada."}
                     </CardDescription>
                   </div>
-                  <Badge variant={servico.ativo ? "default" : "secondary"}>
+                  <Badge variant="secondary">
                     {servico.ativo ? "Ativo" : "Pausado"}
                   </Badge>
                 </div>
@@ -176,9 +173,13 @@ export function GerenciadorServicos({
                     : ""}
                 </p>
                 <p className="flex items-center gap-2 text-muted-foreground">
-                  <WalletCardsIcon className="size-4 shrink-0" aria-hidden="true" />
+                  <WalletCardsIcon
+                    className="size-4 shrink-0"
+                    aria-hidden="true"
+                  />
                   {cobranca[servico.regraCobranca]}
-                  {servico.regraCobranca === "SINAL" && servico.valorSinalCentavos
+                  {servico.regraCobranca === "SINAL" &&
+                  servico.valorSinalCentavos
                     ? ` (${formatarDinheiro(servico.valorSinalCentavos)})`
                     : ""}
                 </p>
@@ -188,7 +189,7 @@ export function GerenciadorServicos({
                 </p>
               </CardContent>
 
-              <CardFooter className="mt-auto justify-between border-t pt-4">
+              <CardFooter className="mt-auto flex-wrap justify-between gap-3 border-t pt-4">
                 <Button
                   variant="outline"
                   size="sm"
@@ -198,13 +199,18 @@ export function GerenciadorServicos({
                   <PencilIcon aria-hidden="true" /> Editar
                 </Button>
                 <div className="flex items-center gap-2">
-                  <Label htmlFor={`ativo-${servico.id}`} className="text-xs font-medium cursor-pointer">
-                    {servico.ativo ? "Visível no site" : "Oculto"}
+                  <Label
+                    htmlFor={`ativo-${servico.id}`}
+                    className="text-xs font-medium cursor-pointer"
+                  >
+                    {servico.ativo ? "Aceita reservas" : "Reservas pausadas"}
                   </Label>
                   <Switch
                     id={`ativo-${servico.id}`}
                     checked={servico.ativo}
-                    disabled={somenteLeitura || servicosPendentes.has(servico.id)}
+                    disabled={
+                      somenteLeitura || servicosPendentes.has(servico.id)
+                    }
                     onCheckedChange={(ativo) => alterar(servico, ativo)}
                   />
                 </div>
@@ -221,7 +227,8 @@ export function GerenciadorServicos({
               {selecionado ? "Editar serviço" : "Criar novo serviço"}
             </DialogTitle>
             <DialogDescription>
-              Configure o preço, duração e regras de cobrança de forma simples e intuitiva.
+              Configure o preço, duração e regras de cobrança de forma simples e
+              intuitiva.
             </DialogDescription>
           </DialogHeader>
           <FormularioServico
@@ -250,7 +257,10 @@ export function GerenciadorServicos({
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setConfirmarDescarte(false)}>
+            <Button
+              variant="outline"
+              onClick={() => setConfirmarDescarte(false)}
+            >
               Continuar editando
             </Button>
             <Button
@@ -386,7 +396,9 @@ function FormularioServico({
         return;
       }
       toast.success(
-        servico ? "Serviço atualizado com sucesso!" : "Serviço criado com sucesso!",
+        servico
+          ? "Serviço atualizado com sucesso!"
+          : "Serviço criado com sucesso!",
       );
       aoSalvar(resultado.dados);
       router.refresh();
@@ -418,7 +430,9 @@ function FormularioServico({
       </div>
 
       <div className="grid gap-2">
-        <Label htmlFor="descricao">Descrição ou o que está incluso (opcional)</Label>
+        <Label htmlFor="descricao">
+          Descrição ou o que está incluso (opcional)
+        </Label>
         <Textarea
           id="descricao"
           name="descricao"
@@ -427,7 +441,9 @@ function FormularioServico({
           maxLength={1000}
           rows={3}
           aria-invalid={Boolean(errosPorCampo.descricao)}
-          aria-describedby={errosPorCampo.descricao ? "descricao-erro" : undefined}
+          aria-describedby={
+            errosPorCampo.descricao ? "descricao-erro" : undefined
+          }
         />
         {errosPorCampo.descricao?.[0] ? (
           <p id="descricao-erro" className="text-xs text-destructive">
@@ -436,7 +452,8 @@ function FormularioServico({
         ) : null}
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <fieldset className="grid gap-4 border-t pt-4 sm:grid-cols-3">
+        <legend className="text-sm font-semibold">Duração e preço</legend>
         <CampoNumero
           id="duracaoMinutos"
           rotulo="Duração (minutos)"
@@ -460,7 +477,7 @@ function FormularioServico({
           valorCentavos={servico?.precoCentavos ?? 0}
           erro={errosPorCampo.precoCentavos?.[0]}
         />
-      </div>
+      </fieldset>
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="grid gap-2">
@@ -474,15 +491,28 @@ function FormularioServico({
             aria-invalid={Boolean(errosPorCampo.regraCobranca)}
             aria-describedby={`regraCobranca-ajuda${errosPorCampo.regraCobranca ? " regraCobranca-erro" : ""}`}
           >
-            <option value="PRESENCIAL">1. Pagamento presencial (no local)</option>
-            <option value="SINAL">2. Sinal antecipado via Pix (garante a vaga)</option>
-            <option value="INTEGRAL_ANTECIPADO">3. 100% antecipado no agendamento</option>
+            <option value="PRESENCIAL">Pagamento presencial (no local)</option>
+            <option value="SINAL">
+              Sinal antecipado via Pix (garante a vaga)
+            </option>
+            <option value="INTEGRAL_ANTECIPADO">
+              100% antecipado no agendamento
+            </option>
           </select>
-          <p id="regraCobranca-ajuda" className="flex items-center gap-1 text-xs text-muted-foreground">
-            <HelpCircleIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-            {regra === "PRESENCIAL" && "O cliente paga o valor total no dia do atendimento."}
-            {regra === "SINAL" && "O cliente transfere uma entrada por Pix para confirmar e o restante no dia."}
-            {regra === "INTEGRAL_ANTECIPADO" && "O cliente paga o valor total antecipadamente."}
+          <p
+            id="regraCobranca-ajuda"
+            className="flex items-center gap-1 text-xs text-muted-foreground"
+          >
+            <HelpCircleIcon
+              className="size-3.5 shrink-0 text-muted-foreground"
+              aria-hidden="true"
+            />
+            {regra === "PRESENCIAL" &&
+              "O cliente paga o valor total no dia do atendimento."}
+            {regra === "SINAL" &&
+              "O cliente transfere uma entrada por Pix para confirmar e o restante no dia."}
+            {regra === "INTEGRAL_ANTECIPADO" &&
+              "O cliente paga o valor total antecipadamente."}
           </p>
           {errosPorCampo.regraCobranca?.[0] ? (
             <p id="regraCobranca-erro" className="text-xs text-destructive">
@@ -501,9 +531,15 @@ function FormularioServico({
             aria-invalid={Boolean(errosPorCampo.tipoLocal)}
             aria-describedby={`tipoLocal-ajuda${errosPorCampo.tipoLocal ? " tipoLocal-erro" : ""}`}
           >
-            <option value="ENDERECO_FIXO">No meu endereço fixo (salão / estúdio)</option>
-            <option value="DOMICILIO_CLIENTE">A domicílio (vou até a casa do cliente)</option>
-            <option value="LOCAL_COMBINADO">Local a combinar com o cliente</option>
+            <option value="ENDERECO_FIXO">
+              No meu endereço fixo (salão / estúdio)
+            </option>
+            <option value="DOMICILIO_CLIENTE">
+              A domicílio (vou até a casa do cliente)
+            </option>
+            <option value="LOCAL_COMBINADO">
+              Local a combinar com o cliente
+            </option>
           </select>
           <p id="tipoLocal-ajuda" className="text-xs text-muted-foreground">
             Ajuda o cliente a saber se precisa se deslocar até você.
@@ -529,14 +565,20 @@ function FormularioServico({
       ) : null}
 
       {erro ? (
-        <div role="alert" aria-live="polite" className="rounded-md border border-destructive/50 bg-destructive/10 p-3 text-sm font-medium text-destructive">
+        <div
+          role="alert"
+          aria-live="polite"
+          className="rounded-md border border-destructive/50 bg-destructive/10 p-3 text-sm font-medium text-destructive"
+        >
           {erro.mensagem}
         </div>
       ) : null}
 
-      <DialogFooter className="mt-2">
+      <DialogFooter className="sticky -bottom-6 mt-2 border-t bg-background py-4">
         <Button type="submit" disabled={pendente}>
-          {pendente ? <LoaderCircleIcon className="animate-spin" aria-hidden="true" /> : null}
+          {pendente ? (
+            <LoaderCircleIcon className="animate-spin" aria-hidden="true" />
+          ) : null}
           {servico ? "Salvar alterações" : "Criar serviço"}
         </Button>
       </DialogFooter>

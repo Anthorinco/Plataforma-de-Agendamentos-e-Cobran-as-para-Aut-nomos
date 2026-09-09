@@ -32,7 +32,7 @@ export default async function PaginaAssinatura({
       <>
         <CabecalhoPagina
           titulo="Plano"
-          descricao="Acompanhe o acesso ao painel e abra o checkout ou portal de cobrança."
+          descricao="Veja seu acesso, as datas do plano e as opções de pagamento."
         />
         <ErroConteudo erro={contextoInicial.erro} />
       </>
@@ -44,13 +44,14 @@ export default async function PaginaAssinatura({
       <>
         <CabecalhoPagina
           titulo="Plano"
-          descricao="Acompanhe o acesso ao painel e abra o checkout ou portal de cobrança."
+          descricao="Veja seu acesso, as datas do plano e as opções de pagamento."
         />
         <Alert>
           <AlertTriangleIcon aria-hidden="true" />
           <AlertTitle>Crie seu perfil profissional primeiro</AlertTitle>
           <AlertDescription>
-            Seu período de teste grátis de 14 dias começará assim que você salvar seu perfil profissional.{" "}
+            Seu período de teste grátis de 14 dias começará assim que você
+            salvar seu perfil profissional.{" "}
             <Link className="font-semibold underline" href="/painel/perfil">
               Criar perfil agora
             </Link>
@@ -67,7 +68,7 @@ export default async function PaginaAssinatura({
       <>
         <CabecalhoPagina
           titulo="Plano"
-          descricao="Acompanhe o acesso ao painel e abra o checkout ou portal de cobrança."
+          descricao="Veja seu acesso, as datas do plano e as opções de pagamento."
         />
         <ErroConteudo erro={contexto.erro} />
       </>
@@ -79,13 +80,14 @@ export default async function PaginaAssinatura({
     <>
       <CabecalhoPagina
         titulo="Plano"
-        descricao="Acompanhe o acesso ao painel e abra o checkout ou portal de cobrança."
+        descricao="Veja seu acesso, as datas do plano e as opções de pagamento."
       />
       {resultadoCheckout === "sucesso" ? (
         <Alert className="mb-6">
           <AlertTitle>Pagamento em processamento</AlertTitle>
           <AlertDescription>
-            O Stripe concluiu o checkout. A ativação aparecerá assim que a confirmação segura for recebida.
+            O Stripe concluiu o checkout. A ativação aparecerá assim que a
+            confirmação segura for recebida.
           </AlertDescription>
         </Alert>
       ) : null}

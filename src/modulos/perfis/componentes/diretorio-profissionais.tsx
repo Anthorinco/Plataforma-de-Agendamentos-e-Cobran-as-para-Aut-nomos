@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  ArrowRightIcon,
   LoaderCircleIcon,
   MapPinIcon,
   SearchIcon,
@@ -54,14 +55,21 @@ function sincronizarFiltrosNaUrl(input: BuscarDiretorioInput) {
     ["busca", input.busca],
     ["cidade", input.cidade],
     ["categoria", input.categoria],
-    ["pagina", input.paginacao.pagina > 1 ? String(input.paginacao.pagina) : null],
+    [
+      "pagina",
+      input.paginacao.pagina > 1 ? String(input.paginacao.pagina) : null,
+    ],
   ];
 
   for (const [chave, valor] of valores) {
     if (valor) url.searchParams.set(chave, valor);
     else url.searchParams.delete(chave);
   }
-  window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
+  window.history.replaceState(
+    null,
+    "",
+    `${url.pathname}${url.search}${url.hash}`,
+  );
 }
 
 function CartaoProfissional({
@@ -70,7 +78,7 @@ function CartaoProfissional({
   return (
     <Link
       href={`/p/${perfil.slug}`}
-      className="group flex min-w-0 items-center gap-4 rounded-xl border bg-card p-4 transition-colors transition-shadow hover:border-primary/40 hover:shadow-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+      className="group flex min-w-0 items-center gap-4 rounded-xl border bg-card p-4 transition-colors hover:border-primary/40 hover:bg-muted/25 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
     >
       <Avatar
         className="size-14 ring-1 ring-border"
@@ -112,11 +120,15 @@ function CartaoProfissional({
               {perfil.mediaAvaliacoes.toFixed(1)}{" "}
               <span className="text-xs font-normal text-muted-foreground">
                 ({perfil.quantidadeAvaliacoes}{" "}
-                {perfil.quantidadeAvaliacoes === 1 ? "avaliação" : "avaliações"})
+                {perfil.quantidadeAvaliacoes === 1 ? "avaliação" : "avaliações"}
+                )
               </span>
             </span>
           )}
         </p>
+        <span className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-primary">
+          Ver perfil <ArrowRightIcon className="size-4" aria-hidden="true" />
+        </span>
       </div>
     </Link>
   );
@@ -162,7 +174,8 @@ export function DiretorioProfissionais({
             sucesso: false,
             erro: {
               codigo: "ERRO_INTERNO",
-              mensagem: "Não foi possível atualizar o diretório. Tente novamente.",
+              mensagem:
+                "Não foi possível atualizar o diretório. Tente novamente.",
               campos: [],
             },
           };
@@ -212,31 +225,8 @@ export function DiretorioProfissionais({
 
   return (
     <div className="space-y-6">
-      <div className="rounded-xl border bg-card p-4 shadow-xs sm:p-6">
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[1fr_1.25fr_1fr_auto] lg:items-end">
-          <div className="grid gap-2">
-            <Label htmlFor="categoria-diretorio">Categoria ou profissão</Label>
-            <select
-              id="categoria-diretorio"
-              name="categoria"
-              value={categoria ?? ""}
-              onChange={(evento) => {
-                const valor = evento.target.value;
-                alterarCategoria(
-                  ehCategoriaPadrao(valor) ? valor : null,
-                );
-              }}
-              className="min-h-11 w-full rounded-md border border-input bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <option value="">Todas as categorias</option>
-              {OPCOES_CATEGORIA_PROFISSIONAL.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.rotulo}
-                </option>
-              ))}
-            </select>
-          </div>
-
+      <div className="rounded-lg border bg-card p-4 sm:p-6">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[1.25fr_1fr_1fr_auto] lg:items-end">
           <div className="grid gap-2">
             <Label htmlFor="busca">Nome ou perfil profissional</Label>
             <div className="relative">
@@ -295,6 +285,27 @@ export function DiretorioProfissionais({
             </div>
           </div>
 
+          <div className="grid gap-2">
+            <Label htmlFor="categoria-diretorio">Categoria ou profissão</Label>
+            <select
+              id="categoria-diretorio"
+              name="categoria"
+              value={categoria ?? ""}
+              onChange={(evento) => {
+                const valor = evento.target.value;
+                alterarCategoria(ehCategoriaPadrao(valor) ? valor : null);
+              }}
+              className="min-h-11 w-full rounded-md border border-input bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <option value="">Todas as categorias</option>
+              {OPCOES_CATEGORIA_PROFISSIONAL.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.rotulo}
+                </option>
+              ))}
+            </select>
+          </div>
+
           {temFiltroAtivo ? (
             <Button
               variant="outline"
@@ -347,7 +358,9 @@ export function DiretorioProfissionais({
             <p className="text-xs text-muted-foreground" aria-live="polite">
               Mostrando <strong>{resultado.dados.itens.length}</strong> de{" "}
               <strong>{resultado.dados.totalItens}</strong>{" "}
-              {resultado.dados.totalItens === 1 ? "profissional" : "profissionais"}
+              {resultado.dados.totalItens === 1
+                ? "profissional"
+                : "profissionais"}
             </p>
 
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
@@ -370,7 +383,8 @@ export function DiretorioProfissionais({
                   Anterior
                 </Button>
                 <span className="px-2 text-sm text-muted-foreground">
-                  Página {resultado.dados.pagina} de {resultado.dados.totalPaginas}
+                  Página {resultado.dados.pagina} de{" "}
+                  {resultado.dados.totalPaginas}
                 </span>
                 <Button
                   variant="outline"
@@ -398,11 +412,20 @@ export function EsqueletoDiretorio() {
     <div className="space-y-6">
       <Skeleton className="h-36 w-full rounded-xl" />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {["esq-1", "esq-2", "esq-3", "esq-4", "esq-5", "esq-6"].map(
-          (id) => (
-            <Skeleton key={id} className="h-28 w-full rounded-xl" />
-          ),
-        )}
+        {["esq-1", "esq-2", "esq-3", "esq-4", "esq-5", "esq-6"].map((id) => (
+          <div
+            key={id}
+            className="flex items-center gap-4 rounded-lg border p-4"
+          >
+            <Skeleton className="size-14 shrink-0 rounded-full" />
+            <div className="grid flex-1 gap-3">
+              <Skeleton className="h-5 w-3/4" />
+              <Skeleton className="h-4 w-1/2" />
+              <Skeleton className="h-4 w-2/3" />
+              <Skeleton className="mt-1 h-4 w-20" />
+            </div>
+          </div>
+        ))}
       </div>
     </div>
   );

@@ -52,7 +52,8 @@ export default async function PaginaInicialPainel() {
               Vamos criar seu perfil profissional
             </CardTitle>
             <CardDescription>
-              Preencha as informações básicas para depois cadastrar serviços e horários.
+              Preencha as informações básicas para depois cadastrar serviços e
+              horários.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -105,17 +106,22 @@ export default async function PaginaInicialPainel() {
           <AlertTriangleIcon aria-hidden="true" />
           <AlertTitle>Não foi possível conferir a assinatura</AlertTitle>
           <AlertDescription>
-            {contexto.erro.mensagem} Os controles de alteração permanecem bloqueados nas páginas correspondentes.
+            {contexto.erro.mensagem} Os controles de alteração permanecem
+            bloqueados nas páginas correspondentes.
           </AlertDescription>
         </Alert>
       ) : null}
 
       {contexto.estado === "PRONTO" && contexto.somenteLeitura ? (
-        <Alert className="mb-6" variant="destructive">
+        <Alert className="mb-6" variant="warning">
           <AlertTriangleIcon aria-hidden="true" />
           <AlertTitle>Painel em modo somente leitura</AlertTitle>
           <AlertDescription>
-            Regularize seu plano para voltar a receber reservas e fazer alterações.
+            Regularize seu plano para voltar a receber reservas e fazer
+            alterações.{" "}
+            <Link href="/painel/assinatura" className="font-semibold underline">
+              Ver meu plano
+            </Link>
           </AlertDescription>
         </Alert>
       ) : null}
@@ -124,12 +130,16 @@ export default async function PaginaInicialPainel() {
         <ReservasPendentes
           reservas={pendentes.dados}
           fusoHorario={dadosPerfil.fusoHorario}
-          somenteLeitura={contexto.estado !== "PRONTO" || contexto.somenteLeitura}
+          somenteLeitura={
+            contexto.estado !== "PRONTO" || contexto.somenteLeitura
+          }
         />
       ) : (
         <Alert className="mb-6" variant="destructive">
           <AlertTriangleIcon aria-hidden="true" />
-          <AlertTitle>Não foi possível carregar as reservas pendentes</AlertTitle>
+          <AlertTitle>
+            Não foi possível carregar as reservas pendentes
+          </AlertTitle>
           <AlertDescription>
             {pendentes.erro.mensagem} Recarregue a página para tentar novamente.
           </AlertDescription>
@@ -149,62 +159,10 @@ export default async function PaginaInicialPainel() {
         </Alert>
       ) : null}
 
-      {agenda.sucesso ? (
-        <section
-          className="grid gap-4 md:grid-cols-3"
-          aria-label="Resumo financeiro dos próximos 7 dias"
-        >
-          {[
-            {
-              titulo: "Recebido informado",
-              descricao: "Valores que você marcou como recebidos",
-              valor: agenda.dados.valores.recebidosCentavos,
-              Icone: CircleDollarSignIcon,
-              cor: "text-emerald-600 dark:text-emerald-400",
-            },
-            {
-              titulo: "Pagamento pendente",
-              descricao: "Aguardando sua conferência",
-              valor: agenda.dados.valores.pendentesCentavos,
-              Icone: Clock3Icon,
-              cor: "text-amber-600 dark:text-amber-400",
-            },
-            {
-              titulo: "Previsto",
-              descricao: "A receber nos atendimentos confirmados",
-              valor: agenda.dados.valores.previstosCentavos,
-              Icone: CalendarDaysIcon,
-              cor: "text-blue-600 dark:text-blue-400",
-            },
-          ].map(({ titulo, descricao, valor, Icone, cor }) => (
-            <Card key={titulo} className="gap-2">
-              <CardHeader className="flex-row items-start justify-between pb-1">
-                <div>
-                  <p className="text-sm font-semibold text-foreground">{titulo}</p>
-                  <CardDescription className="text-xs">{descricao}</CardDescription>
-                </div>
-                <Icone className={`size-5 shrink-0 ${cor}`} aria-hidden="true" />
-              </CardHeader>
-              <CardContent>
-                <p className="font-display text-2xl font-bold">
-                  {formatarDinheiro(valor)}
-                </p>
-              </CardContent>
-            </Card>
-          ))}
-        </section>
-      ) : (
-        <Alert variant="destructive">
-          <AlertTriangleIcon aria-hidden="true" />
-          <AlertTitle>Não foi possível carregar a agenda</AlertTitle>
-          <AlertDescription>{agenda.erro.mensagem}</AlertDescription>
-        </Alert>
-      )}
-
       <Card className="mt-6">
         <CardHeader className="border-b">
           <CardTitle>Próximos atendimentos</CardTitle>
-          <CardDescription>Reservas no intervalo consultado.</CardDescription>
+          <CardDescription>Sua semana de atendimentos.</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-3">
           {agenda.sucesso && proximas.length === 0 ? (
@@ -216,7 +174,7 @@ export default async function PaginaInicialPainel() {
             <Link
               href="/painel/agenda"
               key={reserva.id}
-              className="flex flex-col gap-3 border-b py-3 last:border-0 sm:flex-row sm:items-center sm:justify-between"
+              className="group flex flex-col gap-3 rounded-md border-b px-2 py-3 transition-colors last:border-0 hover:bg-muted/50 sm:flex-row sm:items-center sm:justify-between"
             >
               <div>
                 <p className="font-semibold">{reserva.cliente.nome}</p>
@@ -225,11 +183,77 @@ export default async function PaginaInicialPainel() {
                   {reserva.servicos.map((item) => item.nome).join(", ")}
                 </p>
               </div>
-              <BadgeEstadoReserva estado={reserva.estado} />
+              <span className="flex items-center gap-3">
+                <BadgeEstadoReserva estado={reserva.estado} />
+                <ArrowRightIcon
+                  className="size-4 shrink-0 text-muted-foreground"
+                  aria-hidden="true"
+                />
+              </span>
             </Link>
           ))}
         </CardContent>
       </Card>
+      <div className="mt-6">
+        {agenda.sucesso ? (
+          <section
+            className="grid divide-y rounded-lg border bg-card md:grid-cols-3 md:divide-x md:divide-y-0"
+            aria-label="Resumo financeiro dos próximos 7 dias"
+          >
+            {[
+              {
+                titulo: "Recebido informado",
+                descricao: "Valores que você marcou como recebidos",
+                valor: agenda.dados.valores.recebidosCentavos,
+                Icone: CircleDollarSignIcon,
+                cor: "text-muted-foreground",
+              },
+              {
+                titulo: "Pagamento pendente",
+                descricao: "Aguardando sua conferência",
+                valor: agenda.dados.valores.pendentesCentavos,
+                Icone: Clock3Icon,
+                cor: "text-muted-foreground",
+              },
+              {
+                titulo: "Previsto",
+                descricao: "A receber nos atendimentos confirmados",
+                valor: agenda.dados.valores.previstosCentavos,
+                Icone: CalendarDaysIcon,
+                cor: "text-muted-foreground",
+              },
+            ].map(({ titulo, descricao, valor, Icone, cor }) => (
+              <div key={titulo} className="grid gap-2 py-5">
+                <CardHeader className="flex items-start justify-between pb-1">
+                  <div>
+                    <p className="text-sm font-semibold text-foreground">
+                      {titulo}
+                    </p>
+                    <CardDescription className="text-xs">
+                      {descricao}
+                    </CardDescription>
+                  </div>
+                  <Icone
+                    className={`size-5 shrink-0 ${cor}`}
+                    aria-hidden="true"
+                  />
+                </CardHeader>
+                <CardContent>
+                  <p className="font-display text-2xl font-bold">
+                    {formatarDinheiro(valor)}
+                  </p>
+                </CardContent>
+              </div>
+            ))}
+          </section>
+        ) : (
+          <Alert variant="destructive">
+            <AlertTriangleIcon aria-hidden="true" />
+            <AlertTitle>Não foi possível carregar a agenda</AlertTitle>
+            <AlertDescription>{agenda.erro.mensagem}</AlertDescription>
+          </Alert>
+        )}
+      </div>
     </>
   );
 }

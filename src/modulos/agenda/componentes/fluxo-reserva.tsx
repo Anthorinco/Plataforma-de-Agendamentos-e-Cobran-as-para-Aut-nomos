@@ -10,11 +10,22 @@ import {
   LoaderCircleIcon,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useReducer, useRef, useState, useTransition } from "react";
+import {
+  useCallback,
+  useEffect,
+  useReducer,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
 
 import type { ErroActionDTO } from "@/compartilhado/contratos-action";
 import { converterErrosPorCampo } from "@/compartilhado/erros-formulario";
-import { formatarDinheiro, formatarDuracao, formatarHora } from "@/compartilhado/formatacao";
+import {
+  formatarDinheiro,
+  formatarDuracao,
+  formatarHora,
+} from "@/compartilhado/formatacao";
 import { criarControleUltimaResposta } from "@/compartilhado/ultima-resposta";
 import {
   formatarTelefoneVisual,
@@ -48,12 +59,16 @@ type FluxoReservaProps = Readonly<{
 }>;
 
 const nomesEtapas: Readonly<Record<EtapaReserva, string>> = {
-  SERVICOS: "1. Escolher Serviços",
-  HORARIO: "2. Data e Horário",
-  DADOS: "3. Seus Dados",
+  SERVICOS: "1. Serviços",
+  HORARIO: "2. Horário",
+  DADOS: "3. Dados",
 };
 
-export function FluxoReserva({ perfilSlug, fusoHorario, servicos }: FluxoReservaProps) {
+export function FluxoReserva({
+  perfilSlug,
+  fusoHorario,
+  servicos,
+}: FluxoReservaProps) {
   const router = useRouter();
   const [estadoFluxo, despachar] = useReducer(
     reduzirFluxoReserva,
@@ -69,12 +84,15 @@ export function FluxoReserva({ perfilSlug, fusoHorario, servicos }: FluxoReserva
 
   const etapa = estadoFluxo.etapa;
   const servicoIds = estadoFluxo.servicoIds;
-  const dataLocal = estadoFluxo.etapa === "SERVICOS" ? "" : estadoFluxo.dataLocal;
+  const dataLocal =
+    estadoFluxo.etapa === "SERVICOS" ? "" : estadoFluxo.dataLocal;
   const resultadoHorarios =
     estadoFluxo.etapa === "SERVICOS" ? null : estadoFluxo.resultadoHorarios;
   const horario = estadoFluxo.etapa === "SERVICOS" ? null : estadoFluxo.horario;
   const hojeMinimo = obterHojeNoFuso(fusoHorario, new Date());
-  const selecionados = servicos.filter((servico) => servicoIds.includes(servico.id));
+  const selecionados = servicos.filter((servico) =>
+    servicoIds.includes(servico.id),
+  );
   const tipoLocalSelecionado = selecionados[0]?.tipoLocal;
 
   function alternarServico(servico: ServicoDTO) {
@@ -99,7 +117,8 @@ export function FluxoReserva({ perfilSlug, fusoHorario, servicos }: FluxoReserva
             sucesso: false as const,
             erro: {
               codigo: "ERRO_INTERNO" as const,
-              mensagem: "Não foi possível carregar os horários disponíveis. Por favor, tente novamente em instantes.",
+              mensagem:
+                "Não foi possível carregar os horários disponíveis. Por favor, tente novamente em instantes.",
               campos: [],
             },
           };
@@ -153,7 +172,8 @@ export function FluxoReserva({ perfilSlug, fusoHorario, servicos }: FluxoReserva
       } catch {
         setErroReserva({
           codigo: "ERRO_INTERNO",
-          mensagem: "Não foi possível concluir a solicitação do seu agendamento. Por favor, tente novamente.",
+          mensagem:
+            "Não foi possível concluir a solicitação do seu agendamento. Por favor, tente novamente.",
           campos: [],
         });
         return;
@@ -184,12 +204,18 @@ export function FluxoReserva({ perfilSlug, fusoHorario, servicos }: FluxoReserva
   }
 
   return (
-    <section aria-labelledby="titulo-reserva" className="rounded-xl border bg-card shadow-sm">
+    <section
+      aria-labelledby="titulo-reserva"
+      className="rounded-lg border bg-card"
+    >
       <header className="border-b px-4 py-5 sm:px-6">
         <h2 id="titulo-reserva" className="font-display text-xl font-semibold">
           Agendamento online
         </h2>
-        <ol className="mt-4 grid grid-cols-3 gap-2" aria-label="Progresso da reserva">
+        <ol
+          className="mt-4 grid grid-cols-3 gap-2"
+          aria-label="Progresso da reserva"
+        >
           {(Object.keys(nomesEtapas) as EtapaReserva[]).map((item) => {
             const ativa = etapa === item;
             const concluidas =
@@ -220,18 +246,21 @@ export function FluxoReserva({ perfilSlug, fusoHorario, servicos }: FluxoReserva
         {etapa === "SERVICOS" ? (
           <div>
             <div>
-              <h3 className="font-display text-lg font-semibold">Selecione o serviço que deseja</h3>
+              <h3 className="font-display text-lg font-semibold">
+                Selecione o serviço que deseja
+              </h3>
               <p className="mt-1 text-sm text-muted-foreground">
-                Você pode escolher um ou mais atendimentos que combinem com a sua necessidade.
+                Você pode escolher um ou mais atendimentos que combinem com a
+                sua necessidade.
               </p>
             </div>
-            <div className="mt-5 grid gap-3">
+            <div className="mt-5 grid gap-2">
               {servicos.map((servico) => {
                 const selecionado = servicoIds.includes(servico.id);
                 const incompativel = Boolean(
                   tipoLocalSelecionado &&
-                    servico.tipoLocal !== tipoLocalSelecionado &&
-                    !selecionado,
+                  servico.tipoLocal !== tipoLocalSelecionado &&
+                  !selecionado,
                 );
                 return (
                   <label
@@ -239,9 +268,10 @@ export function FluxoReserva({ perfilSlug, fusoHorario, servicos }: FluxoReserva
                     className={combinarClasses(
                       "flex cursor-pointer items-start gap-3 rounded-lg border p-4 transition-[color,background-color,border-color,box-shadow,opacity]",
                       selecionado
-                        ? "border-primary bg-primary/5 ring-1 ring-primary"
+                        ? "border-primary bg-primary/5"
                         : "hover:bg-accent/35",
-                      incompativel && "cursor-not-allowed opacity-50 bg-muted/20",
+                      incompativel &&
+                        "cursor-not-allowed opacity-50 bg-muted/20",
                     )}
                   >
                     <input
@@ -255,7 +285,9 @@ export function FluxoReserva({ perfilSlug, fusoHorario, servicos }: FluxoReserva
                     />
                     <span className="min-w-0 flex-1">
                       <span className="flex flex-wrap items-start justify-between gap-2">
-                        <span className="font-medium text-foreground">{servico.nome}</span>
+                        <span className="font-medium text-foreground">
+                          {servico.nome}
+                        </span>
                         <span className="font-semibold text-foreground">
                           {formatarDinheiro(servico.precoCentavos)}
                         </span>
@@ -270,9 +302,11 @@ export function FluxoReserva({ perfilSlug, fusoHorario, servicos }: FluxoReserva
                           <Clock3Icon className="size-3.5" aria-hidden="true" />
                           {formatarDuracao(servico.duracaoMinutos)}
                         </span>
-                        {servico.regraCobranca === "SINAL" && servico.valorSinalCentavos ? (
+                        {servico.regraCobranca === "SINAL" &&
+                        servico.valorSinalCentavos ? (
                           <span className="rounded bg-primary/10 px-1.5 py-0.5 font-medium text-primary">
-                            Sinal Pix de {formatarDinheiro(servico.valorSinalCentavos)}
+                            Sinal Pix de{" "}
+                            {formatarDinheiro(servico.valorSinalCentavos)}
                           </span>
                         ) : null}
                       </span>
@@ -282,7 +316,7 @@ export function FluxoReserva({ perfilSlug, fusoHorario, servicos }: FluxoReserva
               })}
             </div>
 
-            <div className="mt-6 flex items-center justify-between border-t pt-4">
+            <div className="mt-6 flex flex-col gap-3 border-t pt-4 sm:flex-row sm:items-center sm:justify-between">
               <span className="text-sm text-muted-foreground">
                 {servicoIds.length === 0
                   ? "Selecione ao menos um serviço para prosseguir."
@@ -303,9 +337,12 @@ export function FluxoReserva({ perfilSlug, fusoHorario, servicos }: FluxoReserva
         {/* ETAPA 2: DATA E HORÁRIO */}
         {etapa === "HORARIO" ? (
           <div>
-            <h3 className="font-display text-lg font-semibold">Escolha o melhor dia e horário</h3>
+            <h3 className="font-display text-lg font-semibold">
+              Escolha o melhor dia e horário
+            </h3>
             <p className="mt-1 text-sm text-muted-foreground">
-              Selecione uma data no calendário abaixo para consultar os horários livres em tempo real.
+              Selecione uma data no calendário abaixo para consultar os horários
+              livres em tempo real.
             </p>
 
             <form
@@ -342,9 +379,17 @@ export function FluxoReserva({ perfilSlug, fusoHorario, servicos }: FluxoReserva
                   className="h-10"
                 />
               </div>
-              <Button type="submit" variant="default" disabled={buscandoHorarios} className="h-10">
+              <Button
+                type="submit"
+                variant="default"
+                disabled={buscandoHorarios}
+                className="h-10"
+              >
                 {buscandoHorarios ? (
-                  <LoaderCircleIcon className="size-4 animate-spin" aria-hidden="true" />
+                  <LoaderCircleIcon
+                    className="size-4 animate-spin"
+                    aria-hidden="true"
+                  />
                 ) : (
                   <CalendarDaysIcon aria-hidden="true" />
                 )}
@@ -352,7 +397,11 @@ export function FluxoReserva({ perfilSlug, fusoHorario, servicos }: FluxoReserva
               </Button>
             </form>
 
-            <div className="mt-6" aria-live="polite" aria-busy={buscandoHorarios}>
+            <div
+              className="mt-6"
+              aria-live="polite"
+              aria-busy={buscandoHorarios}
+            >
               {buscandoHorarios ? (
                 <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
                   {Array.from({ length: 8 }, (_, indice) => (
@@ -363,17 +412,25 @@ export function FluxoReserva({ perfilSlug, fusoHorario, servicos }: FluxoReserva
                 resultadoHorarios.dados.length ? (
                   <div>
                     <p className="mb-3 text-xs font-semibold uppercase text-muted-foreground">
-                      Horários disponíveis nesta data ({resultadoHorarios.dados.length}):
+                      Horários disponíveis nesta data (
+                      {resultadoHorarios.dados.length}):
                     </p>
                     <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
                       {resultadoHorarios.dados.map((item) => (
                         <Button
                           key={item.inicio}
                           type="button"
-                          variant={horario?.inicio === item.inicio ? "default" : "outline"}
+                          variant={
+                            horario?.inicio === item.inicio
+                              ? "default"
+                              : "outline"
+                          }
                           aria-pressed={horario?.inicio === item.inicio}
                           onClick={() =>
-                            despachar({ tipo: "SELECIONAR_HORARIO", horario: item })
+                            despachar({
+                              tipo: "SELECIONAR_HORARIO",
+                              horario: item,
+                            })
                           }
                           className={combinarClasses(
                             "h-11 text-base font-semibold",
@@ -389,9 +446,12 @@ export function FluxoReserva({ perfilSlug, fusoHorario, servicos }: FluxoReserva
                   </div>
                 ) : (
                   <div className="rounded-lg border border-dashed p-6 text-center">
-                    <p className="font-semibold text-foreground">Nenhum horário livre nesta data</p>
+                    <p className="font-semibold text-foreground">
+                      Nenhum horário livre nesta data
+                    </p>
                     <p className="mt-1 text-sm text-muted-foreground">
-                      O profissional não possui vagas disponíveis neste dia. Por favor, escolha outra data acima.
+                      O profissional não possui vagas disponíveis neste dia. Por
+                      favor, escolha outra data acima.
                     </p>
                   </div>
                 )
@@ -399,8 +459,12 @@ export function FluxoReserva({ perfilSlug, fusoHorario, servicos }: FluxoReserva
                 <ErroConteudo erro={resultadoHorarios.erro} />
               ) : (
                 <div className="rounded-lg border bg-muted/20 p-4 text-sm text-muted-foreground flex items-center gap-2">
-                  <InfoIcon className="size-4 shrink-0 text-primary" aria-hidden="true" />
-                  Clique no botão &quot;Ver horários livres&quot; para exibir os horários da data escolhida.
+                  <InfoIcon
+                    className="size-4 shrink-0 text-primary"
+                    aria-hidden="true"
+                  />
+                  Clique no botão &quot;Ver horários livres&quot; para exibir os
+                  horários da data escolhida.
                 </div>
               )}
             </div>
@@ -429,9 +493,12 @@ export function FluxoReserva({ perfilSlug, fusoHorario, servicos }: FluxoReserva
         {/* ETAPA 3: DADOS DO CLIENTE */}
         {etapa === "DADOS" && horario ? (
           <form action={criarReserva}>
-            <h3 className="font-display text-lg font-semibold">Resumo e Seus Dados de Contato</h3>
+            <h3 className="font-display text-lg font-semibold">
+              Resumo e Seus Dados de Contato
+            </h3>
             <p className="mt-1 text-sm text-muted-foreground">
-              Revise o resumo do agendamento e preencha suas informações para receber a confirmação.
+              Revise o resumo do agendamento e preencha suas informações para
+              receber a confirmação.
             </p>
 
             {/* RESUMO DETALHADO E TRANSPARENTE */}
@@ -461,7 +528,9 @@ export function FluxoReserva({ perfilSlug, fusoHorario, servicos }: FluxoReserva
                 </div>
 
                 <div className="border-t pt-2.5 flex justify-between gap-4">
-                  <dt className="text-muted-foreground font-medium">Valor Total do Atendimento</dt>
+                  <dt className="text-muted-foreground font-medium">
+                    Valor Total do Atendimento
+                  </dt>
                   <dd className="font-display text-lg font-bold text-foreground">
                     {formatarDinheiro(horario.precoTotalCentavos)}
                   </dd>
@@ -471,20 +540,24 @@ export function FluxoReserva({ perfilSlug, fusoHorario, servicos }: FluxoReserva
                   <div className="rounded-md border border-primary/20 bg-primary/10 p-3 mt-1 grid gap-1.5">
                     <div className="flex justify-between gap-4 font-semibold text-primary">
                       <dt>Sinal / Entrada para garantir a vaga (Pix):</dt>
-                      <dd>{formatarDinheiro(horario.valorAntecipadoCentavos)}</dd>
+                      <dd>
+                        {formatarDinheiro(horario.valorAntecipadoCentavos)}
+                      </dd>
                     </div>
                     <div className="flex justify-between gap-4 text-xs text-muted-foreground">
                       <dt>Restante a pagar no dia do atendimento:</dt>
                       <dd>
                         {formatarDinheiro(
-                          horario.precoTotalCentavos - horario.valorAntecipadoCentavos,
+                          horario.precoTotalCentavos -
+                            horario.valorAntecipadoCentavos,
                         )}
                       </dd>
                     </div>
                   </div>
                 ) : (
                   <p className="text-xs text-emerald-600 dark:text-emerald-400 font-medium">
-                    ✓ Pagamento presencial: valor total pago diretamente no dia do atendimento.
+                    ✓ Pagamento presencial: valor total pago diretamente no dia
+                    do atendimento.
                   </p>
                 )}
               </dl>
@@ -503,7 +576,9 @@ export function FluxoReserva({ perfilSlug, fusoHorario, servicos }: FluxoReserva
                   maxLength={120}
                   required
                   aria-invalid={Boolean(errosPorCampo.cliente)}
-                  aria-describedby={errosPorCampo.cliente ? "erro-cliente" : undefined}
+                  aria-describedby={
+                    errosPorCampo.cliente ? "erro-cliente" : undefined
+                  }
                 />
               </div>
 
@@ -515,13 +590,18 @@ export function FluxoReserva({ perfilSlug, fusoHorario, servicos }: FluxoReserva
                   type="tel"
                   placeholder="(79) 99999-9999"
                   value={telefone}
-                  onChange={(e) => setTelefone(formatarTelefoneVisual(e.target.value))}
+                  onChange={(e) =>
+                    setTelefone(formatarTelefoneVisual(e.target.value))
+                  }
                   autoComplete="tel"
                   required
                   aria-invalid={Boolean(errosPorCampo.cliente)}
                   aria-describedby={`ajuda-whatsapp${errosPorCampo.cliente ? " erro-cliente" : ""}`}
                 />
-                <p id="ajuda-whatsapp" className="text-xs text-muted-foreground">
+                <p
+                  id="ajuda-whatsapp"
+                  className="text-xs text-muted-foreground"
+                >
                   O profissional poderá entrar em contato por este número.
                 </p>
               </div>
@@ -538,12 +618,16 @@ export function FluxoReserva({ perfilSlug, fusoHorario, servicos }: FluxoReserva
                   maxLength={254}
                   required
                   aria-invalid={Boolean(errosPorCampo.cliente)}
-                  aria-describedby={errosPorCampo.cliente ? "erro-cliente" : undefined}
+                  aria-describedby={
+                    errosPorCampo.cliente ? "erro-cliente" : undefined
+                  }
                 />
               </div>
 
               <div className="grid gap-2 sm:col-span-2">
-                <Label htmlFor="observacoes">Algum recado ou observação? (opcional)</Label>
+                <Label htmlFor="observacoes">
+                  Algum recado ou observação? (opcional)
+                </Label>
                 <Textarea
                   id="observacoes"
                   name="observacoes"
@@ -551,7 +635,9 @@ export function FluxoReserva({ perfilSlug, fusoHorario, servicos }: FluxoReserva
                   maxLength={1000}
                   rows={3}
                   aria-invalid={Boolean(errosPorCampo.observacoes)}
-                  aria-describedby={errosPorCampo.observacoes ? "erro-observacoes" : undefined}
+                  aria-describedby={
+                    errosPorCampo.observacoes ? "erro-observacoes" : undefined
+                  }
                 />
                 {errosPorCampo.observacoes?.[0] ? (
                   <p id="erro-observacoes" className="text-xs text-destructive">
@@ -560,7 +646,10 @@ export function FluxoReserva({ perfilSlug, fusoHorario, servicos }: FluxoReserva
                 ) : null}
               </div>
               {errosPorCampo.cliente?.[0] ? (
-                <p id="erro-cliente" className="text-xs text-destructive sm:col-span-2">
+                <p
+                  id="erro-cliente"
+                  className="text-xs text-destructive sm:col-span-2"
+                >
                   {errosPorCampo.cliente[0]}
                 </p>
               ) : null}
@@ -569,18 +658,21 @@ export function FluxoReserva({ perfilSlug, fusoHorario, servicos }: FluxoReserva
             {erroReserva ? (
               <div className="mt-5">
                 <Alert variant="destructive" aria-live="polite">
-                  <AlertTitle>Não foi possível concluir o agendamento</AlertTitle>
+                  <AlertTitle>
+                    Não foi possível concluir o agendamento
+                  </AlertTitle>
                   <AlertDescription>
                     {erroReserva.mensagem}
                     <p className="mt-1 text-xs opacity-90">
-                      Dica: Se o horário foi ocupado por outro cliente, volte um passo e escolha outro horário disponível.
+                      Dica: Se o horário foi ocupado por outro cliente, volte um
+                      passo e escolha outro horário disponível.
                     </p>
                   </AlertDescription>
                 </Alert>
               </div>
             ) : null}
 
-            <div className="mt-6 flex items-center justify-between border-t pt-4">
+            <div className="mt-6 flex flex-col gap-3 border-t pt-4 sm:flex-row sm:items-center sm:justify-between">
               <Button
                 type="button"
                 variant="ghost"
@@ -590,15 +682,22 @@ export function FluxoReserva({ perfilSlug, fusoHorario, servicos }: FluxoReserva
                 <ArrowLeftIcon aria-hidden="true" />
                 Trocar horário
               </Button>
-              <Button type="submit" disabled={criandoReserva} className="font-semibold">
+              <Button
+                type="submit"
+                disabled={criandoReserva}
+                className="font-semibold"
+              >
                 {criandoReserva ? (
                   <>
-                    <LoaderCircleIcon className="mr-2 animate-spin" aria-hidden="true" />
-                    Confirmando agendamento…
+                    <LoaderCircleIcon
+                      className="mr-2 animate-spin"
+                      aria-hidden="true"
+                    />
+                    Enviando solicitação…
                   </>
                 ) : (
                   <>
-                    Finalizar Agendamento
+                    Solicitar agendamento
                     <CheckIcon aria-hidden="true" />
                   </>
                 )}

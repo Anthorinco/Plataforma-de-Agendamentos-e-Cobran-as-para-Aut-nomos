@@ -46,11 +46,35 @@ export default function LayoutRaiz({ children }: LayoutRaizProps) {
         <ClerkProvider
           dynamic
           localization={ptBR}
+          appearance={{
+            variables: {
+              colorPrimary: "var(--primary)",
+              colorPrimaryForeground: "var(--primary-foreground)",
+              colorBackground: "var(--card)",
+              colorForeground: "var(--foreground)",
+              colorInput: "var(--background)",
+              colorInputForeground: "var(--foreground)",
+              colorMutedForeground: "var(--muted-foreground)",
+              colorDanger: "var(--destructive)",
+              borderRadius: "0.625rem",
+              fontFamily: "var(--font-corpo), sans-serif",
+            },
+            elements: {
+              cardBox: "border border-border shadow-none w-full",
+              card: "shadow-none",
+              rootBox: "w-full",
+            },
+          }}
           signInUrl="/entrar"
           signUpUrl="/cadastro"
         >
           <ProvedorTema>
-            <a href="#conteudo-principal" className="sr-only z-50 rounded-md bg-primary px-4 py-2 text-primary-foreground focus:not-sr-only focus:fixed focus:left-4 focus:top-4">Pular para o conteúdo</a>
+            <a
+              href="#conteudo-principal"
+              className="sr-only z-50 rounded-md bg-primary px-4 py-2 text-primary-foreground focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
+            >
+              Pular para o conteúdo
+            </a>
             {children}
             <Toaster richColors position="top-right" />
           </ProvedorTema>

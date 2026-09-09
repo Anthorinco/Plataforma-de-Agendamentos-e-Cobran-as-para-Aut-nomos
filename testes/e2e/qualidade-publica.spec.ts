@@ -120,14 +120,12 @@ for (const configuracao of [
     });
     await page.emulateMedia({ colorScheme: configuracao.tema });
     await page.goto("/");
+    await expect(
+      page.getByRole("link", { name: "Criar meu perfil grátis" }).first(),
+    ).toBeVisible();
     await page.addStyleTag({
       content: `
-        nextjs-portal,
-        header nav[aria-label="Principal"] a[href="/entrar"],
-        header nav[aria-label="Principal"] a[href="/cadastro"],
-        header nav[aria-label="Principal"] a[href="/painel"] {
-          display: none !important;
-        }
+        nextjs-portal { display: none !important; }
       `,
     });
 
@@ -149,7 +147,9 @@ for (const configuracao of [
   });
 }
 
-test("abre um perfil público e inicia a escolha de horário", async ({ page }) => {
+test("abre um perfil público e inicia a escolha de horário", async ({
+  page,
+}) => {
   await page.goto("/profissionais");
   const primeiroPerfil = page.locator('a[href^="/p/"]').first();
   test.skip(
@@ -180,4 +180,34 @@ test("abre um perfil público e inicia a escolha de horário", async ({ page }) 
   await primeiroServico.check();
   await page.getByRole("button", { name: /Escolher data e horário/ }).click();
   await expect(page.getByLabel("Dia do atendimento")).toBeVisible();
+});
+
+test.describe("identidade na autenticação", () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  for (const rota of ["/entrar", "/cadastro"]) {
+    for (const tema of ["light", "dark"] as const) {
+      test(`${rota} preserva marca, formulário e largura no tema ${tema}`, async ({
+        page,
+      }) => {
+        await page.emulateMedia({ colorScheme: tema });
+        await page.goto(rota);
+        await expect(
+          page.getByRole("link", { name: "agendaJá", exact: true }),
+        ).toBeVisible();
+        await expect(
+          page.getByRole("link", { name: "Voltar ao site" }),
+        ).toHaveAttribute("href", "/");
+        await expect(page.locator(".cl-card").first()).toBeVisible();
+        for (const largura of [320, 390, 768, 1024, 1440]) {
+          await page.setViewportSize({ width: largura, height: 900 });
+          expect(
+            await page.evaluate(() => document.documentElement.scrollWidth),
+            `${rota} em ${largura}px`,
+          ).toBeLessThanOrEqual(largura);
+        }
+        await verificarAcessibilidade(page);
+      });
+    }
+  }
 });
