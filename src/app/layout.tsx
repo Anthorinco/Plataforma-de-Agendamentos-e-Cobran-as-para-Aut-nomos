@@ -26,6 +26,21 @@ export const metadata: Metadata = {
   },
   description:
     "Agendamentos e registro de cobranças para profissionais autônomos.",
+  icons: {
+    icon: [
+      {
+        url: "/favicon-light-v2.png?v=2",
+        type: "image/png",
+        sizes: "64x64",
+      },
+      {
+        url: "/favicon-dark-v2.png?v=2",
+        type: "image/png",
+        sizes: "64x64",
+        media: "(prefers-color-scheme: dark)",
+      },
+    ],
+  },
 };
 
 export const viewport: Viewport = {

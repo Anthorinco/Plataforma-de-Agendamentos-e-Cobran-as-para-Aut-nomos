@@ -27,16 +27,10 @@ test("conta a jornada do autônomo com telas reais do produto", async ({
       name: /Serviços cadastrados na agendaJá/i,
     }),
   ).toBeVisible();
-  await page.getByText("Veja a tela de plano", { exact: true }).click();
-  await expect(
-    page.getByRole("img", {
-      name: /Plano mensal da agendaJá/i,
-    }),
-  ).toBeVisible();
   await expect(
     page
       .locator("#precos")
-      .getByText(/R\$\s*29,99/)
+      .getByText(/R\$\s*(29,99|39,90)/)
       .first(),
   ).toBeVisible();
   await expect(
@@ -46,8 +40,8 @@ test("conta a jornada do autônomo com telas reais do produto", async ({
     page.getByRole("link", { name: "Ver como funciona" }),
   ).toHaveAttribute("href", "#jornada");
 
-  const imagensClaras = page.locator('img[src*="-claro.png"]');
-  await expect(imagensClaras).toHaveCount(5);
+  const imagensClaras = page.locator('img[src*="-claro-v2.webp"]');
+  await expect(imagensClaras).toHaveCount(4);
   await imagensClaras.last().scrollIntoViewIfNeeded();
   await expect
     .poll(() =>

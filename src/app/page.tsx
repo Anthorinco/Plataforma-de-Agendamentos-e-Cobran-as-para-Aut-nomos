@@ -8,7 +8,8 @@ import { MovimentoHome } from "@/componentes/landing/movimento-home";
 import { MolduraProduto } from "@/componentes/landing/moldura-produto";
 import { RodapePublico } from "@/componentes/rodape-publico";
 import { Button } from "@/componentes/ui/button";
-import { PLANO_MENSAL } from "@/modulos/assinaturas/plano";
+import { novosPrecosConfigurados } from "@/modulos/assinaturas/configuracao-precos";
+import { PLANO_ANUAL, PLANO_MENSAL, PLANO_MENSAL_LEGADO } from "@/modulos/assinaturas/plano";
 
 export const metadata: Metadata = {
   title: "agendaJá - Agendamentos e cobranças para autônomos",
@@ -35,6 +36,8 @@ const etapas = [
 ];
 
 export default function PaginaInicial() {
+  const ofertaNovaAtiva = novosPrecosConfigurados();
+  const mensal = ofertaNovaAtiva ? PLANO_MENSAL : PLANO_MENSAL_LEGADO;
   return (
     <MovimentoHome className="min-h-dvh bg-background text-foreground">
       <CabecalhoPublico />
@@ -86,8 +89,8 @@ export default function PaginaInicial() {
               </div>
               <MolduraProduto
                 alt="Visão geral do painel da agendaJá"
-                imagemClara="/prints/dashboard-claro.png"
-                imagemEscura="/prints/dashboard-escuro.png"
+                imagemClara="/prints/dashboard-claro-v2.webp"
+                imagemEscura="/prints/dashboard-escuro-v2.webp"
                 sizes="(max-width: 1023px) 100vw, 58vw"
                 principal
               />
@@ -161,8 +164,8 @@ export default function PaginaInicial() {
             <figure className="min-w-0 lg:col-span-8">
               <MolduraProduto
                 alt="Agenda semanal da agendaJá com reservas e horários organizados"
-                imagemClara="/prints/agenda-claro.png"
-                imagemEscura="/prints/agenda-escuro.png"
+                imagemClara="/prints/agenda-claro-v2.webp"
+                imagemEscura="/prints/agenda-escuro-v2.webp"
                 sizes="(max-width: 1023px) 100vw, 66vw"
               />
               <figcaption className="mt-3 text-sm text-muted-foreground">
@@ -200,8 +203,8 @@ export default function PaginaInicial() {
               </p>
               <MolduraProduto
                 alt="Serviços cadastrados na agendaJá com preços e formas de cobrança"
-                imagemClara="/prints/servicos-claro.png"
-                imagemEscura="/prints/servicos-escuro.png"
+                imagemClara="/prints/servicos-claro-v2.webp"
+                imagemEscura="/prints/servicos-escuro-v2.webp"
                 sizes="(max-width: 1023px) 100vw, 50vw"
               />
             </article>
@@ -218,8 +221,8 @@ export default function PaginaInicial() {
               </p>
               <MolduraProduto
                 alt="Reserva aguardando conferência do pagamento Pix na agendaJá"
-                imagemClara="/prints/pagamento-claro.png"
-                imagemEscura="/prints/pagamento-escuro.png"
+                imagemClara="/prints/pagamento-claro-v2.webp"
+                imagemEscura="/prints/pagamento-escuro-v2.webp"
                 sizes="(max-width: 1023px) 100vw, 50vw"
               />
             </article>
@@ -232,7 +235,7 @@ export default function PaginaInicial() {
         >
           <div data-revelar>
             <p className="text-sm font-semibold text-muted-foreground">
-              Um plano, sem comissão por atendimento
+              Um plano, {ofertaNovaAtiva ? "duas formas de pagar" : "sem comissão por atendimento"}
             </p>
             <h2 className="mt-3 font-display text-3xl font-semibold tracking-tight sm:text-4xl">
               Seu trabalho tem valor.
@@ -241,8 +244,10 @@ export default function PaginaInicial() {
             </h2>
             <p className="mt-5 max-w-lg text-lg leading-relaxed text-muted-foreground">
               Experimente todos os recursos por 14 dias, contados a partir do
-              primeiro salvamento do seu perfil. Para continuar depois do teste,
-              assine o plano mensal.
+              primeiro salvamento do seu perfil. Para continuar depois do teste,{" "}
+              {ofertaNovaAtiva
+                ? "escolha entre a cobrança mensal e a anual. Não cobramos comissão por atendimento."
+                : "assine o plano mensal. Não cobramos comissão por atendimento."}
             </p>
             <div className="mt-7 flex gap-3 border-t pt-6">
               <ShieldCheckIcon
@@ -261,38 +266,38 @@ export default function PaginaInicial() {
                 .
               </p>
             </div>
-            <details className="mt-6 border-y py-4">
-              <summary className="cursor-pointer text-sm font-medium">
-                Veja a tela de plano
-              </summary>
-              <div className="mt-4">
-                <MolduraProduto
-                  alt="Plano mensal da agendaJá com recursos incluídos"
-                  imagemClara="/prints/plano-claro.png"
-                  imagemEscura="/prints/plano-escuro.png"
-                  sizes="(max-width: 1023px) 100vw, 50vw"
-                />
-              </div>
-            </details>
           </div>
           <div
             data-revelar
             className="rounded-xl border border-primary/30 bg-card p-6 sm:p-8"
           >
-            <h3 className="font-display text-xl font-semibold">
-              Plano {PLANO_MENSAL.nome.toLowerCase()}
-            </h3>
-            <p className="mt-5 flex flex-wrap items-baseline gap-2">
-              <strong className="font-display text-5xl font-semibold tracking-tight">
-                {formatarDinheiro(PLANO_MENSAL.precoCentavos)}
-              </strong>
-              <span className="text-muted-foreground">
-                {PLANO_MENSAL.descricaoPreco}
-              </span>
-            </p>
-            <p className="mt-3 text-sm text-muted-foreground">
-              Sem fidelidade. Gerencie o cancelamento pelo painel.
-            </p>
+            <h3 className="font-display text-xl font-semibold">Todos os recursos incluídos</h3>
+            <div className="mt-5 grid gap-3 sm:grid-cols-2">
+              <div className="rounded-lg border p-4">
+                <p className="text-sm font-semibold">Mensal</p>
+                <p className="mt-2 flex flex-wrap items-baseline gap-1">
+                  <strong className="font-display text-3xl font-semibold tracking-tight">
+                    {formatarDinheiro(mensal.precoCentavos)}
+                  </strong>
+                  <span className="text-sm text-muted-foreground">/mês</span>
+                </p>
+                <p className="mt-2 text-sm text-muted-foreground">Cobrado todo mês. Cancele a renovação quando quiser.</p>
+              </div>
+              {ofertaNovaAtiva ? (
+                <div className="rounded-lg border border-primary/40 bg-primary/5 p-4">
+                  <p className="text-sm font-semibold">Anual · economize {formatarDinheiro(PLANO_ANUAL.economiaAnualCentavos)} em 12 meses</p>
+                  <p className="mt-2 flex flex-wrap items-baseline gap-1">
+                    <strong className="font-display text-3xl font-semibold tracking-tight">
+                      {formatarDinheiro(PLANO_ANUAL.precoMensalEquivalenteCentavos)}
+                    </strong>
+                    <span className="text-sm text-muted-foreground">/mês, em média</span>
+                  </p>
+                  <p className="mt-2 text-sm text-muted-foreground">
+                    {formatarDinheiro(PLANO_ANUAL.precoCentavos)} cobrados no checkout e renovados anualmente.
+                  </p>
+                </div>
+              ) : null}
+            </div>
             <ul className="my-7 grid gap-3 border-y py-6 text-sm">
               {[
                 "Perfil público e link para agendamento",
@@ -320,7 +325,7 @@ export default function PaginaInicial() {
               14 dias de teste. Sem cartão para começar.
             </p>
             <p className="mt-5 text-center text-xs leading-relaxed text-muted-foreground">
-              Assinatura mensal processada pelo Stripe.{" "}
+              Assinatura {ofertaNovaAtiva ? "mensal ou anual" : "mensal"} processada pelo Stripe.{" "}
               <Link href="/termos" className="underline underline-offset-4">
                 Termos de uso
               </Link>
