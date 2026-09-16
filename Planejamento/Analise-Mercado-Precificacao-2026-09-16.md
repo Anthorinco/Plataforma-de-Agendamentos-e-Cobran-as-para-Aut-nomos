@@ -53,7 +53,7 @@ O anual supera a receita líquida de cerca de **9,1 mensalidades novas**. Se a p
 ## 5. Configuração necessária para produção
 
 1. Criar no **mesmo produto** Stripe dois novos preços recorrentes em BRL: R$ 39,90 por mês e R$ 358,80 por ano. O preço antigo fica ativo para assinantes atuais. Os preços de recorrência não são editados in loco; criam-se Price IDs novos. [Documentação Stripe](https://docs.stripe.com/billing/subscriptions/change-price).
-2. Configurar `STRIPE_PLANO_MENSAL_NOVO_PRICE_ID` e `STRIPE_PLANO_ANUAL_PRICE_ID` na implantação. Conferir os valores e intervalos dos IDs antes de publicar. Não colocar IDs de teste no ambiente Live.
+2. Configurar `STRIPE_PLANO_MENSAL_PRICE_ID` e `STRIPE_PLANO_ANUAL_PRICE_ID` na implantação. Conferir os valores e intervalos dos IDs antes de publicar. Não colocar IDs de teste no ambiente Live.
 3. No Portal do Cliente Stripe, habilitar troca entre os dois preços se a intenção for permitir que assinantes atuais mudem de ciclo. Trocar entre mês e ano altera a data de cobrança e pode gerar acertos; revisar as regras do portal. [Documentação Stripe](https://docs.stripe.com/customer-management/configure-portal?locale=en-GB).
 4. Revisar Termos e Reembolso para o plano anual, em especial cancelamento depois do prazo inicial de 7 dias. O código preserva o acesso até o fim do período pago e não faz reembolso automático proporcional.
 5. Publicar a aplicação apenas junto com os dois IDs Live e conferir um checkout de cada periodicidade e a confirmação por webhook. O retorno do navegador não ativa a assinatura por si só.

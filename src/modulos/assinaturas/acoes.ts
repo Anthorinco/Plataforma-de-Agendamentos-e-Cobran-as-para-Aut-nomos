@@ -76,7 +76,7 @@ function obterPriceIdStripe(ciclo: IniciarCheckoutAssinaturaInput["ciclo"]): str
   if (novosPrecosConfigurados()) {
     return ciclo === "ANUAL"
       ? process.env.STRIPE_PLANO_ANUAL_PRICE_ID!.trim()
-      : process.env.STRIPE_PLANO_MENSAL_NOVO_PRICE_ID!.trim();
+      : process.env.STRIPE_PLANO_MENSAL_PRICE_ID!.trim();
   }
   return ciclo === "MENSAL"
     ? process.env.STRIPE_PLANO_MENSAL_PRICE_ID?.trim() ?? ""

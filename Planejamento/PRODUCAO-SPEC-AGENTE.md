@@ -47,9 +47,8 @@ Configure as variáveis conforme as integrações habilitadas. Esta tabela descr
 | `NEXT_PUBLIC_CLERK_AFTER_SIGN_UP_URL`| Path | Sim | `/painel/perfil` |
 | `STRIPE_SECRET_KEY` | String | Sim | Chave secreta da Stripe em modo Live (`sk_live_...`). |
 | `STRIPE_WEBHOOK_SECRET` | String | Sim | Segredo de assinatura do endpoint de webhook (`whsec_...`). |
-| `STRIPE_PLANO_MENSAL_PRICE_ID` | String | Condicional | Preço mensal antigo, preservado para assinantes existentes e usado se a nova oferta não estiver configurada. |
-| `STRIPE_PLANO_MENSAL_NOVO_PRICE_ID` | String | Sim, nova oferta | ID Live de R$ 39,90 por mês. |
-| `STRIPE_PLANO_ANUAL_PRICE_ID` | String | Sim, nova oferta | ID Live de R$ 358,80 por ano; a oferta nova só aparece com os dois IDs novos. |
+| `STRIPE_PLANO_MENSAL_PRICE_ID` | String | Sim | ID Live do preço mensal recorrente (ex.: R$ 39,90 por mês). |
+| `STRIPE_PLANO_ANUAL_PRICE_ID` | String | Sim (para oferta anual) | ID Live do preço anual recorrente (ex.: R$ 358,80 por ano). |
 | `WHATSAPP_BOT_ENABLED` | Boolean | Sim | `true` para habilitar o processamento de mensagens no webhook. |
 | `WHATSAPP_MAX_INSTANCES` | Integer | Sim | Limite máximo de instâncias Evolution simultâneas (padrão no código: `1`; intervalo aceito: `1` a `100`). |
 | `EVOLUTION_API_URL` | URL HTTPS | Sim | URL do túnel Cloudflare apontando para a Evolution (sem barra final). |

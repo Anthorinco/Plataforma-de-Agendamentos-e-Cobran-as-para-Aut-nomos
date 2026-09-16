@@ -147,9 +147,8 @@ Com todos os códigos e chaves coletados nas etapas anteriores:
 2. Vá na aba **Settings** ➔ **Environment Variables**.
 3. Edite (ou adicione) as variáveis com os valores reais de produção:
    - `STRIPE_SECRET_KEY` = `sk_live_...` (copiado do Stripe)
-   - `STRIPE_PLANO_MENSAL_NOVO_PRICE_ID` = `price_...` (R$ 39,90 por mês, modo Live)
-   - `STRIPE_PLANO_ANUAL_PRICE_ID` = `price_...` (R$ 358,80 por ano, modo Live)
-   - `STRIPE_PLANO_MENSAL_PRICE_ID` = `price_...` (preço antigo, se houver assinantes existentes)
+   - `STRIPE_PLANO_MENSAL_PRICE_ID` = `price_...` (ID do plano mensal, ex.: R$ 39,90 por mês, modo Live)
+   - `STRIPE_PLANO_ANUAL_PRICE_ID` = `price_...` (ID do plano anual, ex.: R$ 358,80 por ano, modo Live)
    - `STRIPE_WEBHOOK_SECRET` = `whsec_...` (copiado do webhook no Stripe)
    - `EVOLUTION_API_URL` = `https://whatsapp-api.seudominio.com.br` (seu subdomínio do túnel)
    - `EVOLUTION_API_HOST_PERMITIDO` = `whatsapp-api.seudominio.com.br`

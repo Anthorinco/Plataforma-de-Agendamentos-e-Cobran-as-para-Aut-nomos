@@ -25,7 +25,7 @@ describe("ciclos de assinatura e URLs seguras", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://app.agendaja.test");
-    vi.stubEnv("STRIPE_PLANO_MENSAL_NOVO_PRICE_ID", "");
+    vi.stubEnv("STRIPE_PLANO_MENSAL_PRICE_ID", "");
     vi.stubEnv("STRIPE_PLANO_ANUAL_PRICE_ID", "");
     dependencias.exigirPerfil.mockResolvedValue({
       id: "perfil-1",
@@ -71,7 +71,7 @@ describe("ciclos de assinatura e URLs seguras", () => {
   });
 
   it("usa o preço anual configurado na nova oferta", async () => {
-    vi.stubEnv("STRIPE_PLANO_MENSAL_NOVO_PRICE_ID", "price_mensal_novo");
+    vi.stubEnv("STRIPE_PLANO_MENSAL_PRICE_ID", "price_mensal_novo");
     vi.stubEnv("STRIPE_PLANO_ANUAL_PRICE_ID", "price_anual");
     dependencias.criarCheckout.mockResolvedValue({ url: "https://checkout.stripe.com/test" });
 
@@ -84,6 +84,7 @@ describe("ciclos de assinatura e URLs seguras", () => {
   });
 
   it("não oferece anual sem os dois novos preços", async () => {
+    vi.stubEnv("STRIPE_PLANO_MENSAL_PRICE_ID", "");
     vi.stubEnv("STRIPE_PLANO_ANUAL_PRICE_ID", "price_anual");
 
     const resultado = await iniciarCheckoutAssinaturaAction({ ciclo: "ANUAL" });
@@ -93,7 +94,7 @@ describe("ciclos de assinatura e URLs seguras", () => {
   });
 
   it("não abre segunda assinatura para cliente já ativo", async () => {
-    vi.stubEnv("STRIPE_PLANO_MENSAL_NOVO_PRICE_ID", "price_mensal_novo");
+    vi.stubEnv("STRIPE_PLANO_MENSAL_PRICE_ID", "price_mensal_novo");
     vi.stubEnv("STRIPE_PLANO_ANUAL_PRICE_ID", "price_anual");
     dependencias.exigirPerfil.mockResolvedValue({
       id: "perfil-1",
