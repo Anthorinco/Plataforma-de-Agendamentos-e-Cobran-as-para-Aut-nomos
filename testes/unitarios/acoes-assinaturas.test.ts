@@ -21,10 +21,12 @@ import {
   iniciarCheckoutAssinaturaAction,
 } from "@/modulos/assinaturas/acoes";
 
-describe("configuração da assinatura mensal e URLs seguras", () => {
+describe("ciclos de assinatura e URLs seguras", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://app.agendaja.test");
+    vi.stubEnv("STRIPE_PLANO_MENSAL_NOVO_PRICE_ID", "");
+    vi.stubEnv("STRIPE_PLANO_ANUAL_PRICE_ID", "");
     dependencias.exigirPerfil.mockResolvedValue({
       id: "perfil-1",
       nomePublico: "Profissional",
@@ -37,7 +39,7 @@ describe("configuração da assinatura mensal e URLs seguras", () => {
   it("falha com segurança quando o preço mensal não está configurado", async () => {
     vi.stubEnv("STRIPE_PLANO_MENSAL_PRICE_ID", "");
 
-    const resultado = await iniciarCheckoutAssinaturaAction();
+    const resultado = await iniciarCheckoutAssinaturaAction({ ciclo: "MENSAL" });
 
     expect(resultado).toMatchObject({
       sucesso: false,
@@ -53,7 +55,7 @@ describe("configuração da assinatura mensal e URLs seguras", () => {
       url: "https://checkout.stripe.com/c/pay/cs_test_123",
     });
 
-    const resultado = await iniciarCheckoutAssinaturaAction();
+    const resultado = await iniciarCheckoutAssinaturaAction({ ciclo: "MENSAL" });
 
     expect(resultado).toMatchObject({
       sucesso: true,
@@ -66,6 +68,43 @@ describe("configuração da assinatura mensal e URLs seguras", () => {
       urlSucesso: "https://app.agendaja.test/painel/assinatura?resultado=sucesso",
       urlCancelamento: "https://app.agendaja.test/painel/assinatura?resultado=cancelado",
     });
+  });
+
+  it("usa o preço anual configurado na nova oferta", async () => {
+    vi.stubEnv("STRIPE_PLANO_MENSAL_NOVO_PRICE_ID", "price_mensal_novo");
+    vi.stubEnv("STRIPE_PLANO_ANUAL_PRICE_ID", "price_anual");
+    dependencias.criarCheckout.mockResolvedValue({ url: "https://checkout.stripe.com/test" });
+
+    const resultado = await iniciarCheckoutAssinaturaAction({ ciclo: "ANUAL" });
+
+    expect(resultado.sucesso).toBe(true);
+    expect(dependencias.criarCheckout).toHaveBeenCalledWith(
+      expect.objectContaining({ stripePriceId: "price_anual" }),
+    );
+  });
+
+  it("não oferece anual sem os dois novos preços", async () => {
+    vi.stubEnv("STRIPE_PLANO_ANUAL_PRICE_ID", "price_anual");
+
+    const resultado = await iniciarCheckoutAssinaturaAction({ ciclo: "ANUAL" });
+
+    expect(resultado.sucesso).toBe(false);
+    expect(dependencias.criarCheckout).not.toHaveBeenCalled();
+  });
+
+  it("não abre segunda assinatura para cliente já ativo", async () => {
+    vi.stubEnv("STRIPE_PLANO_MENSAL_NOVO_PRICE_ID", "price_mensal_novo");
+    vi.stubEnv("STRIPE_PLANO_ANUAL_PRICE_ID", "price_anual");
+    dependencias.exigirPerfil.mockResolvedValue({
+      id: "perfil-1",
+      nomePublico: "Profissional",
+      assinatura: { estado: "ATIVA", stripeCustomerId: "cus_123" },
+    });
+
+    const resultado = await iniciarCheckoutAssinaturaAction({ ciclo: "ANUAL" });
+
+    expect(resultado).toMatchObject({ sucesso: false, erro: { codigo: "ESTADO_INVALIDO" } });
+    expect(dependencias.criarCheckout).not.toHaveBeenCalled();
   });
 
   it("monta URL de retorno do portal no servidor", async () => {
@@ -88,7 +127,7 @@ describe("configuração da assinatura mensal e URLs seguras", () => {
   it("rejeita quando NEXT_PUBLIC_APP_URL não está configurada", async () => {
     vi.stubEnv("NEXT_PUBLIC_APP_URL", "");
 
-    const resultado = await iniciarCheckoutAssinaturaAction();
+    const resultado = await iniciarCheckoutAssinaturaAction({ ciclo: "MENSAL" });
 
     expect(resultado).toMatchObject({
       sucesso: false,

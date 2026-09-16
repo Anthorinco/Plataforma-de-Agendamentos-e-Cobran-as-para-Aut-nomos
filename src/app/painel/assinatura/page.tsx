@@ -7,6 +7,7 @@ import { resolverContextoPainel } from "@/componentes/painel/contexto-painel";
 import { Alert, AlertDescription, AlertTitle } from "@/componentes/ui/alert";
 import { obterMinhaAssinaturaAction } from "@/modulos/assinaturas/acoes";
 import { PainelAssinatura } from "@/modulos/assinaturas/componentes/painel-assinatura";
+import { novosPrecosConfigurados } from "@/modulos/assinaturas/configuracao-precos";
 import { obterMeuPerfilProfissionalAction } from "@/modulos/perfis/acoes";
 import { auth } from "@clerk/nextjs/server";
 
@@ -99,7 +100,7 @@ export default async function PaginaAssinatura({
           </AlertDescription>
         </Alert>
       ) : null}
-      <PainelAssinatura assinatura={contexto.assinatura!} />
+      <PainelAssinatura assinatura={contexto.assinatura!} ofertaNovaAtiva={novosPrecosConfigurados()} />
     </>
   );
 }

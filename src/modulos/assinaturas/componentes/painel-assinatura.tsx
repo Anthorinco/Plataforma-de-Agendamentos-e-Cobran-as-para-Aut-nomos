@@ -33,7 +33,7 @@ import type {
   AssinaturaDTO,
   EstadoAssinatura,
 } from "@/modulos/assinaturas/contratos";
-import { PLANO_MENSAL } from "@/modulos/assinaturas/plano";
+import { PLANO_ANUAL, PLANO_MENSAL, PLANO_MENSAL_LEGADO, type CicloAssinatura } from "@/modulos/assinaturas/plano";
 
 const estados: Readonly<
   Record<
@@ -88,18 +88,19 @@ const beneficiosInclusos = [
 
 export function PainelAssinatura({
   assinatura,
-}: Readonly<{ assinatura: AssinaturaDTO }>) {
+  ofertaNovaAtiva = false,
+}: Readonly<{ assinatura: AssinaturaDTO; ofertaNovaAtiva?: boolean }>) {
   const [pendente, iniciarTransicao] = useTransition();
   const [erro, setErro] = useState<string | null>(null);
   const estado = estados[assinatura.estado];
 
-  function redirecionar(tipo: "CHECKOUT" | "PORTAL") {
+  function redirecionar(tipo: "CHECKOUT" | "PORTAL", ciclo: CicloAssinatura = "MENSAL") {
     setErro(null);
     iniciarTransicao(async () => {
       try {
         const resultado =
           tipo === "CHECKOUT"
-            ? await iniciarCheckoutAssinaturaAction()
+            ? await iniciarCheckoutAssinaturaAction({ ciclo })
             : await abrirPortalAssinaturaAction();
         if (!resultado.sucesso) {
           setErro(resultado.erro.mensagem);
@@ -137,14 +138,39 @@ export function PainelAssinatura({
           <CardDescription>{estado.descricao}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
-          <p className="flex flex-wrap items-baseline gap-2">
-            <strong className="font-display text-4xl font-semibold">
-              {formatarDinheiro(PLANO_MENSAL.precoCentavos)}
-            </strong>
-            <span className="text-muted-foreground">
-              {PLANO_MENSAL.descricaoPreco}
-            </span>
-          </p>
+          {!gerenciar && ofertaNovaAtiva ? (
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="flex flex-col rounded-lg border p-4">
+                <p className="text-sm font-semibold">Mensal</p>
+                <p className="mt-2 font-display text-3xl font-semibold">
+                  {formatarDinheiro(PLANO_MENSAL.precoCentavos)}<span className="ml-1 font-sans text-sm font-normal text-muted-foreground">/mês</span>
+                </p>
+                <p className="mt-2 grow text-sm text-muted-foreground">Cobrado todo mês. Cancele a renovação quando quiser.</p>
+                <Button variant="outline" onClick={() => redirecionar("CHECKOUT", "MENSAL")} disabled={pendente} className="mt-5 w-full">
+                  Assinar mensal
+                </Button>
+              </div>
+              <div className="flex flex-col rounded-lg border border-primary/40 bg-primary/5 p-4">
+                <p className="text-sm font-semibold">Anual · economize {formatarDinheiro(PLANO_ANUAL.economiaAnualCentavos)} em 12 meses</p>
+                <p className="mt-2 font-display text-3xl font-semibold">
+                  {formatarDinheiro(PLANO_ANUAL.precoMensalEquivalenteCentavos)}<span className="ml-1 font-sans text-sm font-normal text-muted-foreground">/mês, em média</span>
+                </p>
+                <p className="mt-2 grow text-sm text-muted-foreground">
+                  {formatarDinheiro(PLANO_ANUAL.precoCentavos)} cobrados no checkout e renovados anualmente.
+                </p>
+                <Button onClick={() => redirecionar("CHECKOUT", "ANUAL")} disabled={pendente} className="mt-5 w-full">
+                  Assinar anual
+                </Button>
+              </div>
+            </div>
+          ) : !gerenciar ? (
+            <p className="flex flex-wrap items-baseline gap-2">
+              <strong className="font-display text-4xl font-semibold">
+                {formatarDinheiro(PLANO_MENSAL_LEGADO.precoCentavos)}
+              </strong>
+              <span className="text-muted-foreground">por mês</span>
+            </p>
+          ) : null}
           <p className="text-sm text-muted-foreground">
             Novos agendamentos:{" "}
             <strong className="text-foreground">
@@ -167,23 +193,25 @@ export function PainelAssinatura({
             </Alert>
           ) : null}
           <div className="space-y-3 border-y py-5">
-            <Button
-              onClick={() => redirecionar(gerenciar ? "PORTAL" : "CHECKOUT")}
-              disabled={pendente}
-              size="lg"
-              className="w-full sm:w-auto"
-            >
-              {pendente ? (
-                <LoaderCircleIcon className="animate-spin" aria-hidden="true" />
-              ) : (
-                <CreditCardIcon aria-hidden="true" />
-              )}
-              {gerenciar
-                ? assinatura.estado === "PAGAMENTO_ATRASADO"
-                  ? "Atualizar pagamento"
-                  : "Gerenciar assinatura"
-                : "Assinar plano mensal"}
-            </Button>
+            {gerenciar || !ofertaNovaAtiva ? (
+              <Button
+                onClick={() => redirecionar(gerenciar ? "PORTAL" : "CHECKOUT")}
+                disabled={pendente}
+                size="lg"
+                className="w-full sm:w-auto"
+              >
+                {pendente ? (
+                  <LoaderCircleIcon className="animate-spin" aria-hidden="true" />
+                ) : (
+                  <CreditCardIcon aria-hidden="true" />
+                )}
+                {gerenciar
+                  ? assinatura.estado === "PAGAMENTO_ATRASADO"
+                    ? "Atualizar pagamento"
+                    : "Gerenciar assinatura"
+                  : "Assinar plano mensal"}
+              </Button>
+            ) : null}
             {!gerenciar && assinatura.estado === "INATIVA" ? (
               <Button
                 variant="ghost"
@@ -199,7 +227,7 @@ export function PainelAssinatura({
                 : "O teste dura 14 dias após salvar o perfil. A assinatura é contratada separadamente."}
             </p>
             <p className="text-xs text-muted-foreground">
-              Sem fidelidade. Reembolso em até 7 dias da contratação inicial,
+              Cancele a renovação quando quiser. Solicite reembolso nos 7 dias após a contratação inicial,
               conforme a{" "}
               <Link href="/reembolso" className="underline underline-offset-4">
                 política de reembolso

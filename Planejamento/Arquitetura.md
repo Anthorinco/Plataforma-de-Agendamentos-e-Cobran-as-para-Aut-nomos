@@ -615,7 +615,7 @@ Regras:
 
 ### 4.4 Módulo `assinaturas`
 
-Responsabilidade: teste grátis, assinatura mensal e permissão para receber novas reservas.
+Responsabilidade: teste grátis, assinatura mensal ou anual e permissão para receber novas reservas.
 
 Arquivo das Actions: `@/modulos/assinaturas/acoes.ts`.
 
@@ -638,8 +638,7 @@ export type AssinaturaDTO = Readonly<{
 }>;
 
 export type IniciarCheckoutAssinaturaInput = Readonly<{
-  urlSucesso: string;
-  urlCancelamento: string;
+  ciclo: "MENSAL" | "ANUAL";
 }>;
 
 export type AbrirPortalAssinaturaInput = Readonly<{
@@ -666,6 +665,7 @@ export declare function abrirPortalAssinaturaAction(
 Regras:
 
 - O teste de 14 dias começa sem cartão quando o perfil profissional é criado.
+- Mensal e anual oferecem os mesmos recursos; a nova oferta só é ativada quando os dois Price IDs Stripe estão configurados. O preço antigo permanece para assinaturas existentes.
 - Somente o webhook assinado do Stripe muda a assinatura para ativa, atrasada ou inativa. O retorno do navegador não confirma pagamento.
 - Quando a assinatura não permite novas reservas, o perfil sai do diretório e o painel fica somente leitura; o histórico permanece disponível.
 - URLs de retorno precisam pertencer a uma origem aprovada pelo sistema.
@@ -945,7 +945,7 @@ As páginas públicas nunca mostrarão perfis incompletos ou com assinatura inat
 | Hospedagem | Vercel | Execução do monólito |
 | Banco PostgreSQL | Neon | Prisma |
 | Autenticação | Clerk | SDK no servidor e webhook |
-| Assinatura mensal | Stripe | Server Actions para checkout/portal e webhook para confirmação |
+| Assinatura mensal ou anual | Stripe | Server Actions para checkout/portal e webhook para confirmação |
 | E-mails | Resend | Regra interna chamada pelo cron |
 | WhatsApp | Evolution API em VPS, por Named Tunnel | Adapter interno e webhook autenticado por instância |
 | Erros de produção | Sentry e logs da Vercel | Instrumentação interna |

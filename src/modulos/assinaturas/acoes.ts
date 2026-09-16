@@ -14,8 +14,10 @@ import {
 import { executarComValidacao } from "@/compartilhado/validacao-action";
 import type {
   AssinaturaDTO,
+  IniciarCheckoutAssinaturaInput,
   RedirecionamentoStripeDTO,
 } from "@/modulos/assinaturas/contratos";
+import { novosPrecosConfigurados } from "@/modulos/assinaturas/configuracao-precos";
 import {
   abrirPortalAssinaturaSchema,
   iniciarCheckoutAssinaturaSchema,
@@ -70,8 +72,15 @@ function obterOrigemAplicacao(): URL {
   return url;
 }
 
-function obterPriceIdStripe(): string {
-  return process.env.STRIPE_PLANO_MENSAL_PRICE_ID?.trim() ?? "";
+function obterPriceIdStripe(ciclo: IniciarCheckoutAssinaturaInput["ciclo"]): string {
+  if (novosPrecosConfigurados()) {
+    return ciclo === "ANUAL"
+      ? process.env.STRIPE_PLANO_ANUAL_PRICE_ID!.trim()
+      : process.env.STRIPE_PLANO_MENSAL_NOVO_PRICE_ID!.trim();
+  }
+  return ciclo === "MENSAL"
+    ? process.env.STRIPE_PLANO_MENSAL_PRICE_ID?.trim() ?? ""
+    : "";
 }
 
 function paraAssinaturaDTO(assinatura: {
@@ -118,19 +127,30 @@ export async function obterMinhaAssinaturaAction(): Promise<
   });
 }
 
-export async function iniciarCheckoutAssinaturaAction(): Promise<
+export async function iniciarCheckoutAssinaturaAction(input: IniciarCheckoutAssinaturaInput): Promise<
   ResultadoAction<RedirecionamentoStripeDTO>
 > {
   return executarComValidacao(
     iniciarCheckoutAssinaturaSchema,
-    undefined,
-    async () => {
+    input,
+    async ({ ciclo }) => {
       const origem = obterOrigemAplicacao();
       const urlSucesso = `${origem.origin}/painel/assinatura?resultado=sucesso`;
       const urlCancelamento = `${origem.origin}/painel/assinatura?resultado=cancelado`;
 
       const perfil = await exigirPerfilProfissional(false);
-      const priceId = obterPriceIdStripe();
+      if (
+        perfil.assinatura &&
+        ["ATIVA", "PAGAMENTO_ATRASADO", "CANCELAMENTO_AGENDADO"].includes(
+          perfil.assinatura.estado,
+        )
+      ) {
+        throw new ErroAplicacao(
+          "ESTADO_INVALIDO",
+          "Sua assinatura já existe. Use Gerenciar assinatura para alterar a cobrança.",
+        );
+      }
+      const priceId = obterPriceIdStripe(ciclo);
       if (!priceId) {
         throw new ErroAplicacao(
           "INTEGRACAO_INDISPONIVEL",

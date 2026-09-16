@@ -21,7 +21,7 @@ export default function PaginaTermosDeUso() {
               Termos de Uso
             </h1>
             <p className="mt-4 text-sm text-muted-foreground">
-              Última atualização: 02 de setembro de 2026
+              Última atualização: 16 de setembro de 2026
             </p>
           </header>
           <nav
@@ -165,8 +165,8 @@ export default function PaginaTermosDeUso() {
               <p>
                 O acesso aos recursos profissionais da plataforma é
                 disponibilizado mediante o pagamento de uma assinatura
-                recorrente no valor estabelecido na seção de preços (Plano
-                Mensal).
+                recorrente no valor e na periodicidade escolhidos na seção de
+                preços: mensal ou anual.
               </p>
               <ul className="list-disc pl-5 space-y-1.5">
                 <li>
@@ -181,9 +181,10 @@ export default function PaginaTermosDeUso() {
                   <strong className="text-foreground">
                     Cobrança Recorrente:
                   </strong>{" "}
-                  A assinatura é renovada automaticamente a cada período de 30
-                  (trinta) dias no cartão de crédito cadastrado, até que seja
-                  solicitada a sua rescisão pelo usuário.
+                  O plano mensal é cobrado a cada mês. O plano anual é cobrado
+                  antecipadamente por 12 meses. Ambos renovam automaticamente
+                  ao fim do período escolhido, até que o usuário cancele a
+                  renovação.
                 </li>
                 <li>
                   <strong className="text-foreground">Transparência:</strong>{" "}
@@ -205,6 +206,10 @@ export default function PaginaTermosDeUso() {
                 momento, sem necessidade de aviso prévio ou incidência de multas
                 contratuais, diretamente pelo painel de controle do usuário
                 através do Portal do Cliente Stripe.
+              </p>
+              <p>
+                O cancelamento interrompe a próxima renovação. O acesso continua
+                até o fim do período já pago, seja mensal ou anual.
               </p>
               <p>
                 Nos termos do Artigo 49 do Código de Defesa do Consumidor, na

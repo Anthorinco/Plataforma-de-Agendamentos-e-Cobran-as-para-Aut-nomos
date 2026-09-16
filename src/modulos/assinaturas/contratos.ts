@@ -1,4 +1,5 @@
 import type { DataHoraISO } from "@/compartilhado/contratos-action";
+import type { CicloAssinatura } from "@/modulos/assinaturas/plano";
 
 export type EstadoAssinatura =
   | "TESTE_ATIVO"
@@ -17,7 +18,7 @@ export type AssinaturaDTO = Readonly<{
   somenteLeitura: boolean;
 }>;
 
-export type IniciarCheckoutAssinaturaInput = void;
+export type IniciarCheckoutAssinaturaInput = Readonly<{ ciclo: CicloAssinatura }>;
 
 export type AbrirPortalAssinaturaInput = void;
 

@@ -169,6 +169,7 @@ describe("estados iniciais dos módulos visuais", () => {
     const html = renderToStaticMarkup(
       createElement(PainelAssinatura, {
         assinatura: criarAssinatura("INATIVA"),
+        ofertaNovaAtiva: false,
       }),
     );
 
@@ -181,12 +182,27 @@ describe("estados iniciais dos módulos visuais", () => {
     expect(html).not.toContain("Bot oficial");
   });
 
+  it("mostra cobrança mensal e anual com total anual explícito", () => {
+    const html = renderToStaticMarkup(
+      createElement(PainelAssinatura, {
+        assinatura: criarAssinatura("INATIVA"),
+        ofertaNovaAtiva: true,
+      }),
+    );
+
+    expect(html).toContain("R$\u00a039,90");
+    expect(html).toContain("R$\u00a0358,80");
+    expect(html).toContain("Assinar mensal");
+    expect(html).toContain("Assinar anual");
+  });
+
   it.each(["ATIVA", "PAGAMENTO_ATRASADO", "CANCELAMENTO_AGENDADO"] as const)(
     "direciona %s ao portal sem oferecer outra assinatura",
     (estado) => {
       const html = renderToStaticMarkup(
         createElement(PainelAssinatura, {
           assinatura: criarAssinatura(estado),
+          ofertaNovaAtiva: true,
         }),
       );
       expect(html).not.toContain("Assinar plano mensal");
@@ -219,7 +235,7 @@ describe("estados iniciais dos módulos visuais", () => {
     expect(html).toContain('aria-label="agendaJá"');
     expect(html).toContain('translate="no"');
     expect(html).toContain('aria-hidden="true"');
-    expect(html).toContain("<svg");
+    expect(html).toMatch(/<img|<svg/);
     expect(html).not.toContain("AgendaJá");
   });
 

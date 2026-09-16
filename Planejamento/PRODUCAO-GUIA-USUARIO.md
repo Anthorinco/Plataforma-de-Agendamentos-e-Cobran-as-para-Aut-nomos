@@ -63,7 +63,7 @@ A Cloudflare fornecerá proteção DDoS gratuita, SSL e manterá a rota da Evolu
 
 ## Passo 3: Ativar Pagamentos Reais na Stripe
 
-Para receber assinaturas mensais de R$ 29,99/mês de autônomos na sua conta bancária:
+Para oferecer R$ 39,90 por mês ou R$ 358,80 por ano aos novos assinantes:
 
 ### A. Ativar a Conta de Produção (Modo Real):
 1. Acesse **[dashboard.stripe.com](https://dashboard.stripe.com)**.
@@ -73,14 +73,14 @@ Para receber assinaturas mensais de R$ 29,99/mês de autônomos na sua conta ban
    - Dados da conta bancária brasileira onde você receberá os repasses.
    - Nome comercial no extrato: `AGENDAJA` ou `AGENDAJA SAAS`.
 
-### B. Criar o Produto do Plano Mensal:
-1. No menu lateral, clique em **Catálogo de produtos** (Product catalog) ➔ **Adicionar produto**.
-2. **Nome:** `AgendaJá - Plano Mensal`
+### B. Criar os dois preços no mesmo produto:
+1. No menu lateral, abra **Catálogo de produtos** (Product catalog). Se já existir o produto da assinatura, abra-o; caso contrário, clique em **Adicionar produto**.
+2. Para um produto novo, use o nome `AgendaJá - Assinatura`.
 3. **Descrição:** `Acesso completo à plataforma de agendamentos e automação de cobranças.`
-4. **Preço:** `29,99` (Moeda: `BRL - Real brasileiro`).
-5. **Recorrência:** `Mensal`.
-6. Clique em **Salvar produto**.
-7. Na página do produto salvo, copie o **ID do Preço** (começa com `price_...`).
+4. **Primeiro preço:** `39,90`, moeda `BRL`, recorrência `Mensal`.
+5. Salve o preço mensal no produto e copie o ID (`price_...`).
+6. No mesmo produto, clique em **Adicionar preço**: `358,80`, moeda `BRL`, recorrência `Anual`. Copie o segundo ID (`price_...`).
+7. Se já existir o preço antigo de R$ 29,99, mantenha-o para assinaturas existentes; não altere contratos automaticamente.
 
 ### C. Ativar o Portal do Cliente (Essencial):
 > [!IMPORTANT]
@@ -89,7 +89,8 @@ Para receber assinaturas mensais de R$ 29,99/mês de autônomos na sua conta ban
 2. Vá em **Faturamento** (Billing) ➔ **Portal do cliente** (Customer portal).
 3. Clique em **Ativar** (ou salve as opções padrões).
 4. Marque para permitir que os clientes atualizem formas de pagamento e cancelem assinaturas.
-5. Clique em **Salvar alterações**.
+5. Se quiser permitir a troca de ciclo a assinantes existentes, habilite a atualização de assinatura e selecione os dois preços novos do mesmo produto. Revise como a Stripe calcula a cobrança ao trocar entre mês e ano.
+6. Clique em **Salvar alterações**.
 
 ### D. Cadastrar o Webhook de Notificações:
 1. No menu lateral, clique em **Desenvolvedores** (Developers) ➔ **Webhooks**.
@@ -146,7 +147,9 @@ Com todos os códigos e chaves coletados nas etapas anteriores:
 2. Vá na aba **Settings** ➔ **Environment Variables**.
 3. Edite (ou adicione) as variáveis com os valores reais de produção:
    - `STRIPE_SECRET_KEY` = `sk_live_...` (copiado do Stripe)
-   - `STRIPE_PLANO_MENSAL_PRICE_ID` = `price_...` (copiado do produto no Stripe)
+   - `STRIPE_PLANO_MENSAL_NOVO_PRICE_ID` = `price_...` (R$ 39,90 por mês, modo Live)
+   - `STRIPE_PLANO_ANUAL_PRICE_ID` = `price_...` (R$ 358,80 por ano, modo Live)
+   - `STRIPE_PLANO_MENSAL_PRICE_ID` = `price_...` (preço antigo, se houver assinantes existentes)
    - `STRIPE_WEBHOOK_SECRET` = `whsec_...` (copiado do webhook no Stripe)
    - `EVOLUTION_API_URL` = `https://whatsapp-api.seudominio.com.br` (seu subdomínio do túnel)
    - `EVOLUTION_API_HOST_PERMITIDO` = `whatsapp-api.seudominio.com.br`
@@ -165,9 +168,9 @@ Assim que o Redeploy finalizar, faça este teste rápido para verificar os fluxo
    - Acesse `https://agendaja-three.vercel.app/cadastro` e crie uma conta.
    - Preencha o perfil em `/painel/perfil` com seu WhatsApp e crie seu primeiro serviço em `/painel/servicos`.
 2. **Assinatura do SaaS:**
-   - Acesse `/painel/assinatura` e clique em **Assinar plano**.
-   - Complete o pagamento no Stripe com um cartão real e veja se o status no painel muda imediatamente para **Plano Ativo**.
-   - Clique em **Gerenciar cartão / Faturas** para testar se o Portal do Cliente abre perfeitamente.
+   - Acesse `/painel/assinatura` e escolha **Assinar mensal** ou **Assinar anual**. Confira o total e a periodicidade no checkout.
+   - Complete o pagamento no Stripe com um cartão real e aguarde o webhook ativar o status **Plano ativo** no painel.
+   - Clique em **Gerenciar assinatura** para conferir se o Portal do Cliente abre.
 3. **Agendamento pelo WhatsApp:**
    - Abra a página do seu perfil público (`/p/seunome`).
    - Clique no botão de agendar pelo WhatsApp.

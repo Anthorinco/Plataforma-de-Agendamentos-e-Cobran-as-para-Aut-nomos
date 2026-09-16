@@ -15,7 +15,7 @@ import {
 export const metadata: Metadata = {
   title: "Política de Cancelamento e Reembolso - agendaJá",
   description:
-    "Conheça as regras de cancelamento sem fidelidade e a política de reembolso com garantia de 7 dias da agendaJá.",
+    "Conheça as regras de cancelamento e a política de reembolso com prazo de 7 dias da agendaJá.",
 };
 
 export default function PaginaReembolso() {
@@ -35,7 +35,7 @@ export default function PaginaReembolso() {
             </h1>
             <p className="mt-4 text-sm text-muted-foreground">
               Válido para todas as assinaturas do software agendaJá • Atualizado
-              em 02 de setembro de 2026
+              em 16 de setembro de 2026
             </p>
           </header>
           <nav
@@ -57,7 +57,7 @@ export default function PaginaReembolso() {
                   href="#secao-2"
                   className="inline-flex min-h-11 items-center text-sm underline-offset-4 hover:underline"
                 >
-                  2. Cancelamento da Assinatura Mensal
+                  2. Cancelamento da Assinatura
                 </a>
               </li>
               <li>
@@ -112,12 +112,12 @@ export default function PaginaReembolso() {
                     className="size-5 text-primary"
                     aria-hidden="true"
                   />
-                  Sem Fidelidade ou Multas
+                Renovação sob seu controle
                 </CardTitle>
               </CardHeader>
               <CardContent className="text-sm leading-relaxed text-muted-foreground">
-                Cancele sua assinatura a qualquer momento com apenas 1 clique
-                diretamente no painel de controle do usuário.
+                Cancele a próxima renovação pelo portal de cobrança, acessível
+                no seu painel. O acesso segue até o fim do período pago.
               </CardContent>
             </Card>
           </div>
@@ -162,14 +162,14 @@ export default function PaginaReembolso() {
                 id="secao-2"
                 className="font-display text-xl font-bold text-foreground"
               >
-                2. Cancelamento da Assinatura Mensal
+                2. Cancelamento da Assinatura
               </h2>
               <p>
                 A assinatura do{" "}
                 <strong className="text-foreground">agendaJá Pro</strong> não
-                possui período de carência, fidelidade ou multas rescisórias.
-                Você pode interromper a renovação automática da sua assinatura a
-                qualquer instante:
+                possui multa para interromper a próxima renovação. O mensal é
+                cobrado a cada mês; o anual é pago antecipadamente por 12 meses.
+                Você pode cancelar a renovação automática a qualquer momento:
               </p>
               <ol className="list-decimal pl-5 space-y-2">
                 <li>
@@ -211,9 +211,9 @@ export default function PaginaReembolso() {
                 <strong className="text-foreground">
                   você continuará com acesso total e irrestrito
                 </strong>{" "}
-                a todos os recursos do plano até o término do ciclo de 30 dias
-                que já foi pago. Nenhuma nova cobrança será realizada após a
-                data de expiração do ciclo vigente.
+                a todos os recursos do plano até o fim do período já pago,
+                mensal ou anual. Nenhuma nova cobrança será realizada após a
+                data de expiração do período vigente.
               </p>
             </section>
 
