@@ -293,7 +293,7 @@ export default function PaginaInicial() {
                     <span className="text-sm text-muted-foreground">/mês, em média</span>
                   </p>
                   <p className="mt-2 text-sm text-muted-foreground">
-                    {formatarDinheiro(PLANO_ANUAL.precoCentavos)} cobrados no checkout e renovados anualmente.
+                    Você paga {formatarDinheiro(PLANO_ANUAL.precoCentavos)} por 12 meses de acesso. A cobrança se repete a cada ano até você cancelar.
                   </p>
                 </div>
               ) : null}

@@ -92,7 +92,23 @@ export function PainelAssinatura({
 }: Readonly<{ assinatura: AssinaturaDTO; ofertaNovaAtiva?: boolean }>) {
   const [pendente, iniciarTransicao] = useTransition();
   const [erro, setErro] = useState<string | null>(null);
-  const estado = estados[assinatura.estado];
+
+  const isVitalicio =
+    assinatura.estado === "ATIVA" &&
+    Boolean(
+      assinatura.fimPeriodoAtual &&
+        new Date(assinatura.fimPeriodoAtual).getFullYear() >= 2090,
+    );
+
+  const estado = isVitalicio
+    ? {
+        rotulo: "Acesso vitalício",
+        descricao:
+          "Sua conta possui acesso ilimitado e permanente a todos os recursos.",
+        classe: "bg-success/5 text-success border-success/25",
+        Icone: BadgeCheckIcon,
+      }
+    : estados[assinatura.estado];
 
   function redirecionar(tipo: "CHECKOUT" | "PORTAL", ciclo: CicloAssinatura = "MENSAL") {
     setErro(null);
@@ -116,9 +132,10 @@ export function PainelAssinatura({
   }
 
   const gerenciar =
-    assinatura.estado === "ATIVA" ||
-    assinatura.estado === "PAGAMENTO_ATRASADO" ||
-    assinatura.estado === "CANCELAMENTO_AGENDADO";
+    !isVitalicio &&
+    (assinatura.estado === "ATIVA" ||
+      assinatura.estado === "PAGAMENTO_ATRASADO" ||
+      assinatura.estado === "CANCELAMENTO_AGENDADO");
 
   return (
     <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
@@ -129,11 +146,13 @@ export function PainelAssinatura({
             {estado.rotulo}
           </Badge>
           <CardTitle className="font-display text-2xl">
-            {assinatura.somenteLeitura
-              ? "Retome seus agendamentos"
-              : assinatura.estado === "TESTE_ATIVO"
-                ? "Conheça sua nova rotina"
-                : "Seu plano está aqui"}
+            {isVitalicio
+              ? "Acesso vitalício liberado"
+              : assinatura.somenteLeitura
+                ? "Retome seus agendamentos"
+                : assinatura.estado === "TESTE_ATIVO"
+                  ? "Conheça sua nova rotina"
+                  : "Seu plano está aqui"}
           </CardTitle>
           <CardDescription>{estado.descricao}</CardDescription>
         </CardHeader>
@@ -156,7 +175,7 @@ export function PainelAssinatura({
                   {formatarDinheiro(PLANO_ANUAL.precoMensalEquivalenteCentavos)}<span className="ml-1 font-sans text-sm font-normal text-muted-foreground">/mês, em média</span>
                 </p>
                 <p className="mt-2 grow text-sm text-muted-foreground">
-                  {formatarDinheiro(PLANO_ANUAL.precoCentavos)} cobrados no checkout e renovados anualmente.
+                  Você paga {formatarDinheiro(PLANO_ANUAL.precoCentavos)} por 12 meses de acesso. A cobrança se repete a cada ano até você cancelar.
                 </p>
                 <Button onClick={() => redirecionar("CHECKOUT", "ANUAL")} disabled={pendente} className="mt-5 w-full">
                   Assinar anual
@@ -192,49 +211,58 @@ export function PainelAssinatura({
               </AlertDescription>
             </Alert>
           ) : null}
-          <div className="space-y-3 border-y py-5">
-            {gerenciar || !ofertaNovaAtiva ? (
-              <Button
-                onClick={() => redirecionar(gerenciar ? "PORTAL" : "CHECKOUT")}
-                disabled={pendente}
-                size="lg"
-                className="w-full sm:w-auto"
-              >
-                {pendente ? (
-                  <LoaderCircleIcon className="animate-spin" aria-hidden="true" />
-                ) : (
-                  <CreditCardIcon aria-hidden="true" />
-                )}
+          {isVitalicio ? (
+            <div className="rounded-lg border border-success/25 bg-success/5 p-5 text-sm">
+              <p className="font-semibold text-success">Plano Vitalício Ativo</p>
+              <p className="mt-1.5 text-muted-foreground leading-relaxed">
+                Esta conta possui acesso permanente e ilimitado a todos os recursos da plataforma. Não há cobranças periódicas, faturas ou renovações necessárias.
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-3 border-y py-5">
+              {gerenciar || !ofertaNovaAtiva ? (
+                <Button
+                  onClick={() => redirecionar(gerenciar ? "PORTAL" : "CHECKOUT")}
+                  disabled={pendente}
+                  size="lg"
+                  className="w-full sm:w-auto"
+                >
+                  {pendente ? (
+                    <LoaderCircleIcon className="animate-spin" aria-hidden="true" />
+                  ) : (
+                    <CreditCardIcon aria-hidden="true" />
+                  )}
+                  {gerenciar
+                    ? assinatura.estado === "PAGAMENTO_ATRASADO"
+                      ? "Atualizar pagamento"
+                      : "Gerenciar assinatura"
+                    : "Assinar plano mensal"}
+                </Button>
+              ) : null}
+              {!gerenciar && assinatura.estado === "INATIVA" ? (
+                <Button
+                  variant="ghost"
+                  disabled={pendente}
+                  onClick={() => redirecionar("PORTAL")}
+                >
+                  Consultar faturas anteriores
+                </Button>
+              ) : null}
+              <p className="text-sm text-muted-foreground">
                 {gerenciar
-                  ? assinatura.estado === "PAGAMENTO_ATRASADO"
-                    ? "Atualizar pagamento"
-                    : "Gerenciar assinatura"
-                  : "Assinar plano mensal"}
-              </Button>
-            ) : null}
-            {!gerenciar && assinatura.estado === "INATIVA" ? (
-              <Button
-                variant="ghost"
-                disabled={pendente}
-                onClick={() => redirecionar("PORTAL")}
-              >
-                Consultar faturas anteriores
-              </Button>
-            ) : null}
-            <p className="text-sm text-muted-foreground">
-              {gerenciar
-                ? "Cartão, faturas e cancelamento no portal do Stripe."
-                : "O teste dura 14 dias após salvar o perfil. A assinatura é contratada separadamente."}
-            </p>
-            <p className="text-xs text-muted-foreground">
-              Cancele a renovação quando quiser. Solicite reembolso nos 7 dias após a contratação inicial,
-              conforme a{" "}
-              <Link href="/reembolso" className="underline underline-offset-4">
-                política de reembolso
-              </Link>
-              .
-            </p>
-          </div>
+                  ? "Cartão, faturas e cancelamento no portal do Stripe."
+                  : "O teste dura 14 dias após salvar o perfil. A assinatura é contratada separadamente."}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                Cancele a renovação quando quiser. Solicite reembolso nos 7 dias após a contratação inicial,
+                conforme a{" "}
+                <Link href="/reembolso" className="underline underline-offset-4">
+                  política de reembolso
+                </Link>
+                .
+              </p>
+            </div>
+          )}
           {erro ? (
             <Alert variant="destructive" aria-live="polite">
               <AlertTriangleIcon aria-hidden="true" />
@@ -278,7 +306,14 @@ export function PainelAssinatura({
               {formatarDataHora(assinatura.fimTeste, assinatura.fusoHorario)}
             </dd>
           </div>
-          {assinatura.fimPeriodoAtual ? (
+          {isVitalicio ? (
+            <div className="border-t pt-4">
+              <dt className="text-muted-foreground">Validade do plano</dt>
+              <dd className="mt-1 font-semibold text-success">
+                Vitalício (Permanente)
+              </dd>
+            </div>
+          ) : assinatura.fimPeriodoAtual ? (
             <div className="border-t pt-4">
               <dt className="text-muted-foreground">
                 {assinatura.estado === "CANCELAMENTO_AGENDADO"
