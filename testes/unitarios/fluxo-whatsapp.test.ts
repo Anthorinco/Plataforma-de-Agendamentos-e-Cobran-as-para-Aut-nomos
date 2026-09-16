@@ -52,12 +52,12 @@ describe("conversa de agendamento", () => {
     expect(await enviar("ESCOLHENDO_HORARIO", "1abc", { servicoIds: ["servico"], horariosDisponiveis: ["2026-09-15T12:00:00Z"] })).toContain("números de horário");
     expect(d.atualizarSessao).not.toHaveBeenCalled();
   });
-  it("aceita data brasileira", async () => {
-    await enviar("ESCOLHENDO_DATA", "15/09/2026", { servicoIds: ["servico"] });
-    expect(d.horarios).toHaveBeenCalledWith("perfil", ["servico"], "2026-09-15");
+  it.each(["20/09/2026", "20/09/26"])("aceita data brasileira %s", async (texto) => {
+    await enviar("ESCOLHENDO_DATA", texto, { servicoIds: ["servico"] });
+    expect(d.horarios).toHaveBeenCalledWith("perfil", ["servico"], "2026-09-20");
   });
-  it("rejeita dia inexistente antes de consultar agenda", async () => {
-    expect(await enviar("ESCOLHENDO_DATA", "2026-02-31", { servicoIds: ["servico"] })).toContain("data válida");
+  it.each(["2026-02-31", "31/02/26"])("rejeita dia inexistente %s antes de consultar agenda", async (texto) => {
+    expect(await enviar("ESCOLHENDO_DATA", texto, { servicoIds: ["servico"] })).toContain("data válida");
     expect(d.horarios).not.toHaveBeenCalled();
   });
   it("informa sinal, instruções e prazo real da pré-reserva", async () => {

@@ -289,17 +289,21 @@ async function responderMenuOuAcao(
       };
     }
     return respostaBot(
-      "Para qual dia você deseja agendar? Envie a data no formato DD/MM/AAAA (dia/mês/ano). Para voltar ao início, envie MENU.",
+      "Para qual dia você deseja agendar? Envie a data como 20/09/26 ou 20/09/2026. Para voltar ao início, envie MENU.",
       "ESCOLHENDO_DATA",
       { servicoIds },
     );
   }
 
   if (sessao.etapa === "ESCOLHENDO_DATA") {
-    const data = mensagem.texto.trim().replace(/^(\d{2})\/(\d{2})\/(\d{4})$/, "$3-$2-$1");
+    const data = mensagem.texto.trim().replace(
+      /^(\d{2})\/(\d{2})\/(\d{2}|\d{4})$/,
+      (_texto, dia: string, mes: string, ano: string) =>
+        `${ano.length === 2 ? `20${ano}` : ano}-${mes}-${dia}`,
+    );
     const instante = new Date(`${data}T12:00:00.000Z`);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(data) || Number.isNaN(instante.getTime()) || instante.toISOString().slice(0, 10) !== data || !dados.servicoIds?.length) {
-      return { texto: "Informe uma data válida no formato DD/MM/AAAA (dia/mês/ano). Envie MENU para recomeçar." };
+      return { texto: "Informe uma data válida como 20/09/26 ou 20/09/2026. Envie MENU para recomeçar." };
     }
     const horarios = await calcularHorariosDisponiveis(
       perfil.slug,
@@ -308,7 +312,7 @@ async function responderMenuOuAcao(
     );
     const exibidos = horarios.slice(0, 8);
     if (exibidos.length === 0) {
-      return { texto: "Não há horários livres nessa data. Envie outra data no formato DD/MM/AAAA ou MENU para voltar ao início." };
+      return { texto: "Não há horários livres nessa data. Envie outra data como 20/09/26 ou 20/09/2026, ou MENU para voltar ao início." };
     }
     return respostaBot(
       [
