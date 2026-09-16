@@ -179,7 +179,7 @@ async function processarEntrega(entrega: EntregaDoLote, agora: Date): Promise<bo
       const resultado = await clienteEvolution.enviarTexto(
         integracao.nomeInstancia,
         reserva.clienteTelefoneWhatsapp,
-        textoLembrete(entrega),
+        `${textoLembrete(entrega)}\n\nPara consultar suas reservas, envie RESERVAS. Para agendar outro horário, envie MENU.`,
       );
       identificadorExterno = resultado.identificadorExterno;
     }

@@ -12,11 +12,11 @@ Dados operacionais informados anteriormente; VPS, túnel e painéis não foram r
 - **App:** `https://agendaja-three.vercel.app` (Região: `gru1` São Paulo / Node 24.x)
 - **Banco:** Neon PostgreSQL Serverless (Pooler porta 5432 / Direct porta 5432)
 - **Auth:** Clerk Production (`pk_live_...` / Proxy: `/__clerk`)
-- **VPS Oracle:** `134.65.226.153` (Ubuntu 24.04 LTS `x86_64` / AMD EPYC / 2 vCPUs)
-  - SSH: `ssh -i .keys/ssh-key-2026-08-16.key ubuntu@134.65.226.153`
+- **VPS Oracle:** `134.65.28.50` (Always Free `VM.Standard.E2.1.Micro` / Ubuntu 24.04 Minimal `x86_64` / Low-Memory Tuning)
+  - SSH: `ssh -i .keys/ssh-key-2026-08-16.key ubuntu@134.65.28.50`
   - Containers: `evolution_api` (porta local `127.0.0.1:8080`), `evolution_postgres`, `evolution_redis`
 - **WhatsApp Bot:** Instância `agendaja-15540e53-100c-48cf-a486-f9ae6bbe1a2f` (`557996630993`)
-- **Túnel Atual:** `https://skill-uses-leads-label.trycloudflare.com`
+- **Túnel Atual:** `https://orange-better-spirits-fashion.trycloudflare.com`
 
 ---
 
@@ -26,7 +26,7 @@ Dados operacionais informados anteriormente; VPS, túnel e painéis não foram r
 |---|---|---|---|
 | 1 | **Domínio** | Registrar domínio (ex.: `useagendaja.com.br` R$ 40/ano) | Registro.br |
 | 2 | **Cloudflare** | Adicionar domínio; em Zero Trust Tunnels, criar Public Hostname: `whatsapp-api.seudominio.com.br` -> `HTTP localhost:8080` | dash.cloudflare.com |
-| 3 | **Stripe** | 1. Ativar conta Live.<br>2. Criar produto "Plano Mensal" R$ 29,99/mês.<br>3. Ativar Customer Portal em Configurações > Faturamento.<br>4. Criar Webhook: `https://agendaja-three.vercel.app/api/webhooks/stripe` (eventos: `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`, `invoice.payment_failed`). | dashboard.stripe.com |
+| 3 | **Stripe** | 1. Ativar conta Live.<br>2. No mesmo produto, criar preços recorrentes de R$ 39,90/mês e R$ 358,80/ano; preservar o preço antigo para assinantes existentes.<br>3. Ativar Customer Portal e configurar os ciclos disponíveis.<br>4. Criar Webhook: `https://agendaja-three.vercel.app/api/webhooks/stripe` (eventos: `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`, `invoice.payment_failed`). | dashboard.stripe.com |
 | 4 | **Resend** | Validar domínio (registros DNS TXT/MX) e atualizar `RESEND_FROM_EMAIL`. *Simulação disponível somente em desenvolvimento; não substitui domínio validado em produção.*. | resend.com |
 | 5 | **Turnstile** | Adicionar `agendaja-three.vercel.app` nos domínios permitidos do widget. | dash.cloudflare.com |
 
@@ -54,6 +54,8 @@ NEXT_PUBLIC_CLERK_AFTER_SIGN_UP_URL=/painel/perfil
 STRIPE_SECRET_KEY=sk_live_***
 STRIPE_WEBHOOK_SECRET=whsec_***
 STRIPE_PLANO_MENSAL_PRICE_ID=price_***
+STRIPE_PLANO_MENSAL_NOVO_PRICE_ID=price_***
+STRIPE_PLANO_ANUAL_PRICE_ID=price_***
 
 # WhatsApp / Evolution
 WHATSAPP_BOT_ENABLED=true
@@ -80,7 +82,7 @@ TURNSTILE_SECRET_KEY=<configurar-no-provedor>
 
 ```bash
 # Conectar
-ssh -i .keys/ssh-key-2026-08-16.key ubuntu@134.65.226.153
+ssh -i .keys/ssh-key-2026-08-16.key ubuntu@134.65.28.50
 
 # Status dos containers
 docker ps

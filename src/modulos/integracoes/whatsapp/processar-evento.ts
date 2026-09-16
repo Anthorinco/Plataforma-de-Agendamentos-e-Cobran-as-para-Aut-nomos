@@ -94,12 +94,12 @@ function menu(nomePublico: string, nomeCliente?: string | null): string {
   return [
     saudacao,
     "",
-    "Como posso ajudar? Responda com uma opção:",
+    "Como posso ajudar? Envie o número da opção:",
     "1 — agendar um horário",
     "2 — consultar suas próximas reservas",
     "3 — informar que realizou o pagamento",
-    "MENU — voltar ao início",
-    "SAIR — encerrar o atendimento automático",
+    "",
+    "A qualquer momento, envie MENU para ver as opções ou SAIR para encerrar.",
   ].join("\n");
 }
 
@@ -135,7 +135,7 @@ async function responderMenuOuAcao(
   const dados = dadosDaSessao(sessao.dadosTemporarios);
   if (["SAIR", "FECHAR", "TCHAU", "FINALIZAR", "ENCERRAR"].includes(comando)) {
     return respostaBot(
-      "Atendimento encerrado. Se precisar, envie MENU.",
+      "Atendimento encerrado. Quando precisar, envie MENU para começar de novo.",
       "FINALIZADA",
       null,
     );
@@ -148,7 +148,10 @@ async function responderMenuOuAcao(
     );
   }
 
-  if (sessao.etapa === "MENU_PRINCIPAL") {
+  if (
+    sessao.etapa === "MENU_PRINCIPAL" ||
+    ["RESERVAS", "CONSULTAR", "MINHAS RESERVAS", "PAGUEI", "PAGAMENTO"].includes(comando)
+  ) {
     if (["1", "AGENDAR", "SERVICOS"].includes(comando)) {
       const servicos = await prisma.servico.findMany({
         where: { perfilProfissionalId: perfil.id, ativo: true },
@@ -156,18 +159,19 @@ async function responderMenuOuAcao(
         take: 20,
       });
       if (servicos.length === 0) {
-        return { texto: "Não há serviços disponíveis no momento." };
+        return { texto: "Não há serviços disponíveis no momento. Envie MENU para ver as outras opções." };
       }
       return respostaBot(
         [
-          "Qual serviço você deseja? Envie o número ou combine opções separadas por vírgula:",
+          "Qual serviço você deseja? Envie o número exibido na lista:",
           "",
           ...servicos.map(
             (servico, indice) =>
               `${indice + 1} — ${servico.nome} (${formatarDinheiro(servico.precoCentavos)})`,
           ),
           "",
-          "Exemplo: 1 ou 1,2. Para voltar, envie MENU. Para encerrar, SAIR.",
+          "Para combinar serviços, envie os números separados por vírgula (ex.: 1,2).",
+          "MENU — voltar | SAIR — encerrar",
         ].join("\n"),
         "ESCOLHENDO_SERVICOS",
         { servicoIds: servicos.map(({ id }) => id) },
@@ -205,7 +209,7 @@ async function responderMenuOuAcao(
         include: { servicos: { orderBy: { ordem: "asc" } } },
       });
       if (reservas.length === 0) {
-        return { texto: "Você não possui reservas futuras neste perfil." };
+        return { texto: "Você não possui reservas futuras neste perfil. Para agendar, envie MENU e escolha 1." };
       }
       return {
         texto: [
@@ -214,6 +218,8 @@ async function responderMenuOuAcao(
             (reserva) =>
               `• ${dataHoraLocal(reserva.inicio, perfil.fusoHorario)} — ${reserva.servicos.map(({ nome }) => nome).join(", ")} — ${ROTULOS_ESTADO[reserva.estado] ?? reserva.estado}`,
           ),
+          "",
+          "Para agendar outro horário, envie MENU. Se já pagou uma pré-reserva, envie PAGUEI.",
         ].join("\n"),
       };
     }
@@ -237,7 +243,7 @@ async function responderMenuOuAcao(
         select: { tokenPublico: true },
       });
       if (!reserva) {
-        return { texto: "Não há pagamento pendente para este número neste perfil." };
+        return { texto: "Não há pagamento pendente para este número neste perfil. Envie RESERVAS para consultar suas reservas ou MENU para agendar." };
       }
       await cicloReserva.informarPagamento({
         dados: { tokenReserva: reserva.tokenPublico },
@@ -246,14 +252,13 @@ async function responderMenuOuAcao(
       });
       return {
         texto:
-          "Recebemos seu aviso de pagamento! O profissional ainda precisa conferir e confirmar a reserva. Envie RESERVAS para acompanhar.",
+          "Recebemos seu aviso de pagamento. O profissional ainda precisa conferir e confirmar a reserva. Para acompanhar, envie RESERVAS.",
       };
     }
 
 
-    // Se o cliente enviar qualquer texto não reconhecido enquanto estiver no menu principal,
-    // silenciamos para evitar eco/spam em conversas humanas.
-    return { texto: "" };
+    // Textos livres continuam sem resposta para evitar eco em conversas humanas.
+    return { texto: /^\d+$/.test(comando) ? "Opção inválida. Envie 1, 2 ou 3. Para ver o menu, envie MENU." : "" };
   }
 
   if (sessao.etapa === "ESCOLHENDO_SERVICOS") {
@@ -266,7 +271,7 @@ async function responderMenuOuAcao(
       indices.length > 20 ||
       indices.some((indice) => !Number.isInteger(indice) || indice < 0 || indice >= catalogo.length)
     ) {
-      return { texto: "Escolha usando os números exibidos. Exemplo: 1,2" };
+      return { texto: "Escolha usando os números exibidos na lista. Para combinar, use vírgula (ex.: 1,2). Para recomeçar, envie MENU." };
     }
     const servicoIds = indices.map((indice) => catalogo[indice]);
     const servicos = await prisma.servico.findMany({
@@ -280,11 +285,11 @@ async function responderMenuOuAcao(
     } catch {
       return {
         texto:
-          "Esses serviços não podem ser combinados no mesmo agendamento. Escolha serviços que tenham o mesmo local de atendimento.",
+          "Esses serviços não podem ser combinados no mesmo agendamento. Envie outros números da lista que tenham o mesmo local de atendimento ou MENU para recomeçar.",
       };
     }
     return respostaBot(
-      "Para qual dia você deseja agendar? Envie a data no formato DD/MM/AAAA (exemplo: 15/09/2026). Para voltar ao início, envie MENU.",
+      "Para qual dia você deseja agendar? Envie a data no formato DD/MM/AAAA (dia/mês/ano). Para voltar ao início, envie MENU.",
       "ESCOLHENDO_DATA",
       { servicoIds },
     );
@@ -294,7 +299,7 @@ async function responderMenuOuAcao(
     const data = mensagem.texto.trim().replace(/^(\d{2})\/(\d{2})\/(\d{4})$/, "$3-$2-$1");
     const instante = new Date(`${data}T12:00:00.000Z`);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(data) || Number.isNaN(instante.getTime()) || instante.toISOString().slice(0, 10) !== data || !dados.servicoIds?.length) {
-      return { texto: "Por favor, informe uma data válida no formato DD/MM/AAAA. Exemplo: 15/09/2026." };
+      return { texto: "Informe uma data válida no formato DD/MM/AAAA (dia/mês/ano). Envie MENU para recomeçar." };
     }
     const horarios = await calcularHorariosDisponiveis(
       perfil.slug,
@@ -303,7 +308,7 @@ async function responderMenuOuAcao(
     );
     const exibidos = horarios.slice(0, 8);
     if (exibidos.length === 0) {
-      return { texto: "Não encontramos horários livres nessa data. Por favor, envie outra data (DD/MM/AAAA) ou digite MENU para voltar." };
+      return { texto: "Não há horários livres nessa data. Envie outra data no formato DD/MM/AAAA ou MENU para voltar ao início." };
     }
     return respostaBot(
       [
@@ -312,6 +317,8 @@ async function responderMenuOuAcao(
           ({ inicio }, indice) =>
             `${indice + 1} — ${dataHoraLocal(new Date(inicio), perfil.fusoHorario)}`,
         ),
+        "",
+        "Envie o número do horário desejado. Para escolher outra data, envie MENU e recomece.",
       ].join("\n"),
       "ESCOLHENDO_HORARIO",
       {
@@ -325,7 +332,7 @@ async function responderMenuOuAcao(
     const indice = /^\d+$/.test(mensagem.texto.trim()) ? Number(mensagem.texto.trim()) - 1 : NaN;
     const inicio = dados.horariosDisponiveis?.[indice];
     if (!inicio || !dados.servicoIds) {
-      return { texto: "Por favor, responda com um dos números de horário exibidos na lista." };
+      return { texto: "Envie um dos números de horário exibidos na lista. Para recomeçar, envie MENU." };
     }
     return respostaBot(
       `Horário escolhido: ${dataHoraLocal(new Date(inicio), perfil.fusoHorario)}.\nPara solicitar o agendamento, informe seu nome completo.\nMENU — recomeçar | SAIR — encerrar`,
@@ -363,9 +370,11 @@ async function responderMenuOuAcao(
               `Pré-reserva criada para ${dataHoraLocal(new Date(reserva.inicio), perfil.fusoHorario)}.`,
               `Total dos serviços: ${formatarDinheiro(reserva.precoTotalCentavos)}.`,
               `Valor a pagar agora: ${formatarDinheiro(reserva.valorAntecipadoCentavos)}.`,
+              "",
               reserva.instrucoesCobrancaExterna || "Peça ao profissional as instruções para realizar o pagamento.",
               reserva.expiraEm ? `Prazo para informar o pagamento: ${dataHoraLocal(new Date(reserva.expiraEm), perfil.fusoHorario)}.` : "",
-              "Após pagar, envie PAGUEI. A reserva ainda depende da confirmação do profissional.",
+              "",
+              "Depois de pagar, envie PAGUEI nesta conversa. O profissional ainda precisa conferir e confirmar a reserva.",
               "Para consultar suas reservas, envie RESERVAS.",
             ].filter(Boolean).join("\n")
           : `Solicitação recebida para ${dataHoraLocal(new Date(reserva.inicio), perfil.fusoHorario)}! Aguarde a confirmação do profissional.\nPara acompanhar, envie RESERVAS.`,
@@ -375,7 +384,7 @@ async function responderMenuOuAcao(
     } catch (erro) {
       if (erro instanceof ErroAplicacao) {
         return respostaBot(
-          `${erro.message} Envie 1 para tentar outro horário.`,
+          `${erro.message} Envie 1 para recomeçar o agendamento e escolher outro horário.`,
           "MENU_PRINCIPAL",
           null,
         );

@@ -85,6 +85,11 @@ describe("conversa de agendamento", () => {
     expect(texto).toContain("aguardando confirmação do profissional");
     expect(texto).not.toContain("AGUARDANDO_CONFIRMACAO");
   });
+  it("permite consultar reservas durante a escolha da data", async () => {
+    d.reservas.mockResolvedValue([]);
+    expect(await enviar("ESCOLHENDO_DATA", "RESERVAS", { servicoIds: ["servico"] })).toContain("não possui reservas futuras");
+    expect(d.horarios).not.toHaveBeenCalled();
+  });
   it("explica que a solicitação sem sinal ainda depende de confirmação", async () => {
     d.criarReserva.mockResolvedValue({ estado: "AGUARDANDO_CONFIRMACAO", inicio: "2026-09-15T12:00:00Z" });
     expect(await enviar("SOLICITANDO_NOME", "Maria Silva", { servicoIds: ["servico"], inicio: "2026-09-15T12:00:00Z" })).toContain("Aguarde a confirmação");

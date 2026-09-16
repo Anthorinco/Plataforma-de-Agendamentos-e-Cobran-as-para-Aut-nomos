@@ -14,7 +14,7 @@
 | **Frontend & API** | Vercel | `gru1` (São Paulo) | ✅ **Pronto** | Next.js 16.3 App Router, páginas legais Stripe criadas, TypeScript sem erros |
 | **Banco de Dados** | Neon | `sa-east-1` (AWS SP) | ✅ **Pronto** | PostgreSQL 16 Serverless, `@prisma/adapter-pg`, migrações aplicadas |
 | **Autenticação** | Clerk | Global / Proxy `gru1` | ✅ **Pronto** | Chaves Live (`pk_live_...`) e proxy em `/__clerk/:path*` configurados |
-| **VPS WhatsApp** | Oracle Cloud | `134.65.226.153` (`sa-vinhedo-1`) | ✅ **Ativo** | Ubuntu 24.04 LTS `x86_64`, containers `evolution_api`, Postgres e Redis Up com `restart: always` |
+| **VPS WhatsApp** | Oracle Cloud | `134.65.28.50` (`sa-vinhedo-1`) | ✅ **Ativo** | Always Free `VM.Standard.E2.1.Micro` Ubuntu 24.04 Minimal `x86_64`, Low-Memory Tuning, containers `evolution_api`, Postgres e Redis Up com `restart: always` |
 | **Instância WhatsApp**| VPS Local | `127.0.0.1:8080` | ✅ **Conectado**| Instância `agendaja-15540e53-100c-48cf-a486-f9ae6bbe1a2f` ativa (`open`, fone `557996630993`) |
 | **Serviço Cloudflared**| VPS Systemd | `cloudflared.service` | ✅ **Ativo** | Conectado ao Cloudflare Edge GRU via QUIC (4 túneis ativos). Auto-restart ativado |
 | **Webhook WhatsApp** | App Vercel | `/api/webhooks/whatsapp` | ✅ **Pronto** | Validação HMAC SHA-256, limite 256KB e tratamento idempotente |
@@ -22,7 +22,7 @@
 | **Cron Lembretes** | App Vercel | `/api/cron/lembretes` | ✅ **Pronto** | Agendamento via `vercel.json` (06:00 UTC) com autenticação `CRON_SECRET` |
 | **Domínio Próprio** | Registro.br | `useagendaja.com.br` | ⏳ **Aguardando** | Requer compra pelo usuário (Passo 1 do Guia do Usuário) |
 | **Rota Fixa Túnel** | Cloudflare Zero Trust| `whatsapp-api.dominio` | ⏳ **Aguardando** | Requer vincular hostname ao túnel existente após o domínio estar ativo |
-| **Stripe Live Mode** | Stripe | Live API Keys / Price ID | ⏳ **Aguardando** | Requer ativação de conta comercial e criação do produto R$ 29,99/mês |
+| **Stripe Live Mode** | Stripe | Live API Keys / Price IDs | ⏳ **Aguardando** | Requer ativação da conta comercial e criação dos preços R$ 39,90/mês e R$ 358,80/ano no mesmo produto |
 | **Resend DNS** | Resend | Registros MX/SPF | ⏳ **Aguardando** | Requer validação no DNS do domínio próprio para desativar simulação |
 | **Turnstile Domínio** | Cloudflare | Widget Anti-Bot | ⏳ **Aguardando** | Requer adicionar domínio registrado na lista de origens autorizadas |
 
@@ -47,7 +47,9 @@ Configure as variáveis conforme as integrações habilitadas. Esta tabela descr
 | `NEXT_PUBLIC_CLERK_AFTER_SIGN_UP_URL`| Path | Sim | `/painel/perfil` |
 | `STRIPE_SECRET_KEY` | String | Sim | Chave secreta da Stripe em modo Live (`sk_live_...`). |
 | `STRIPE_WEBHOOK_SECRET` | String | Sim | Segredo de assinatura do endpoint de webhook (`whsec_...`). |
-| `STRIPE_PLANO_MENSAL_PRICE_ID` | String | Sim | ID do preço recorrente criado no modo Live (`price_...`). |
+| `STRIPE_PLANO_MENSAL_PRICE_ID` | String | Condicional | Preço mensal antigo, preservado para assinantes existentes e usado se a nova oferta não estiver configurada. |
+| `STRIPE_PLANO_MENSAL_NOVO_PRICE_ID` | String | Sim, nova oferta | ID Live de R$ 39,90 por mês. |
+| `STRIPE_PLANO_ANUAL_PRICE_ID` | String | Sim, nova oferta | ID Live de R$ 358,80 por ano; a oferta nova só aparece com os dois IDs novos. |
 | `WHATSAPP_BOT_ENABLED` | Boolean | Sim | `true` para habilitar o processamento de mensagens no webhook. |
 | `WHATSAPP_MAX_INSTANCES` | Integer | Sim | Limite máximo de instâncias Evolution simultâneas (padrão no código: `1`; intervalo aceito: `1` a `100`). |
 | `EVOLUTION_API_URL` | URL HTTPS | Sim | URL do túnel Cloudflare apontando para a Evolution (sem barra final). |
@@ -68,7 +70,7 @@ Configure as variáveis conforme as integrações habilitadas. Esta tabela descr
 
 ### Acesso Remoto:
 ```bash
-ssh -o ConnectTimeout=8 -i .keys/ssh-key-2026-08-16.key ubuntu@134.65.226.153
+ssh -o ConnectTimeout=8 -i .keys/ssh-key-2026-08-16.key ubuntu@134.65.28.50
 ```
 
 ### Health-Check dos Containers Locais:

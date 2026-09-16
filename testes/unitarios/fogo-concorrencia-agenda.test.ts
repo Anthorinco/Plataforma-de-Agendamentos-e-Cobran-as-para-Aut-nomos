@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ErroAplicacao } from "@/compartilhado/erro-aplicacao";
 import { gerarHorariosDisponiveis } from "@/modulos/agenda";
@@ -245,6 +245,8 @@ vi.mock("@/compartilhado/prisma", () => {
 
 describe("TESTE DE FOGO — Concorrência na Agenda e Ciclo de Reservas", () => {
   beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-09-15T00:00:00.000Z"));
     reservasDb = [];
     bloqueiosDb = [];
     historicoDb = [];
@@ -281,6 +283,10 @@ describe("TESTE DE FOGO — Concorrência na Agenda e Ciclo de Reservas", () => 
         ativo: true,
       },
     ];
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   it("Rajada de 50 requisições simultâneas disputando o exato mesmo horário: exatamente 1 confirma e 49 recebem CONFLITO", async () => {
