@@ -630,11 +630,21 @@ export function PainelReservaCliente({
                 {configuracao.descricaoCliente}
               </p>
               {reserva.expiraEm && reserva.estado === "AGUARDANDO_PAGAMENTO" ? (
-                <div className="mt-4 rounded-lg bg-attention/5 border border-attention/25 p-3 text-xs text-attention">
+                <div className="mt-4 rounded-lg bg-attention-muted border border-attention/30 p-3 text-xs text-attention">
                   <ContagemRegressiva
                     expiraEm={reserva.expiraEm}
                     aoExpirar={atualizarReservaExpirada}
                   />
+                </div>
+              ) : null}
+              {reserva.estado === "AGUARDANDO_CONFIRMACAO" && reserva.pagamentoInformadoEm ? (
+                <div className="mt-4 rounded-lg bg-attention-muted border border-attention/30 p-3.5 text-xs text-attention">
+                  <p className="font-semibold text-foreground">
+                    Pagamento informado ao profissional
+                  </p>
+                  <p className="mt-1 leading-relaxed text-muted-foreground">
+                    Você informou que realizou o Pix. O profissional precisa conferir o recebimento na conta dele para aprovar a reserva.
+                  </p>
                 </div>
               ) : null}
             </div>

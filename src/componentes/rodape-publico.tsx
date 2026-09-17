@@ -14,15 +14,20 @@ export function RodapePublico() {
           <div className="space-y-4 lg:col-span-2">
             <Marca />
             <p className="max-w-sm text-sm leading-relaxed text-muted-foreground">
-              A plataforma definitiva de agendamentos, organização de horários e
-              gestão de atendimentos pensada para profissionais autônomos.
+              Agendamentos online, Pix direto na conta do profissional e
+              organização da rotina pensada para autônomos.
             </p>
-            <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              <ShieldCheckIcon
-                className="size-4 text-primary"
-                aria-hidden="true"
-              />
-              <span>Pagamentos seguros e criptografados via Stripe</span>
+            <div className="space-y-1.5 text-xs text-muted-foreground">
+              <div className="flex items-center gap-2">
+                <ShieldCheckIcon
+                  className="size-4 shrink-0 text-primary"
+                  aria-hidden="true"
+                />
+                <span className="font-medium text-foreground">Assinatura da plataforma processada via Stripe</span>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Os pagamentos dos serviços (Pix) são acertados e conferidos diretamente pelo profissional.
+              </p>
             </div>
           </div>
 

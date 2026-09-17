@@ -9,6 +9,9 @@ type MolduraProdutoProps = Readonly<{
   sizes: string;
   principal?: boolean;
   className?: string;
+  aspecto?: string;
+  posicao?: string;
+  escala?: string;
 }>;
 
 export function MolduraProduto({
@@ -18,6 +21,9 @@ export function MolduraProduto({
   sizes,
   principal = false,
   className,
+  aspecto = "aspect-[16/10]",
+  posicao = "object-top",
+  escala = "scale-100",
 }: MolduraProdutoProps) {
   return (
     <div
@@ -26,7 +32,12 @@ export function MolduraProduto({
       className={combinarClasses("group relative isolate", className)}
     >
       <div className="overflow-hidden rounded-xl border bg-card">
-        <div className="relative aspect-[16/10] overflow-hidden bg-muted">
+        <div
+          className={combinarClasses(
+            "relative overflow-hidden bg-muted",
+            aspecto,
+          )}
+        >
           <Image
             src={imagemClara}
             alt=""
@@ -34,7 +45,11 @@ export function MolduraProduto({
             sizes={sizes}
             loading={principal ? "eager" : "lazy"}
             fetchPriority={principal ? "high" : "auto"}
-            className="object-cover object-top dark:hidden"
+            className={combinarClasses(
+              "object-cover transition-transform duration-200 dark:hidden",
+              posicao,
+              escala,
+            )}
           />
           <Image
             src={imagemEscura}
@@ -42,7 +57,11 @@ export function MolduraProduto({
             fill
             sizes={sizes}
             loading={principal ? "eager" : "lazy"}
-            className="hidden object-cover object-top dark:block"
+            className={combinarClasses(
+              "hidden object-cover transition-transform duration-200 dark:block",
+              posicao,
+              escala,
+            )}
           />
         </div>
       </div>

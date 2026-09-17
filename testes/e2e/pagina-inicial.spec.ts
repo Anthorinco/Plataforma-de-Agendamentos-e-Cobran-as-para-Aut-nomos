@@ -40,7 +40,9 @@ test("conta a jornada do autônomo com telas reais do produto", async ({
     page.getByRole("link", { name: "Ver como funciona" }),
   ).toHaveAttribute("href", "#jornada");
 
-  const imagensClaras = page.locator('img[src*="-claro-v2.webp"]');
+  const imagensClaras = page.locator(
+    'img[src*="-claro-v2.webp"], img[src*="-claro-v3.webp"]',
+  );
   await expect(imagensClaras).toHaveCount(4);
   await imagensClaras.last().scrollIntoViewIfNeeded();
   await expect

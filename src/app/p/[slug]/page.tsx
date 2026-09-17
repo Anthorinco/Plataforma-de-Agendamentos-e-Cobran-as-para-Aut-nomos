@@ -6,7 +6,10 @@ import { ErroConteudo } from "@/componentes/estado-conteudo";
 import { listarAvaliacoesPublicasAction } from "@/modulos/avaliacoes/acoes";
 import { FluxoReserva } from "@/modulos/agenda/componentes/fluxo-reserva";
 import { obterPerfilPublicoAction } from "@/modulos/perfis/acoes";
-import { ResumoPerfilPublico } from "@/modulos/perfis/componentes/perfil-publico";
+import {
+  ResumoPerfilPublico,
+  SecaoAvaliacoesPublicas,
+} from "@/modulos/perfis/componentes/perfil-publico";
 import { listarServicosPublicosAction } from "@/modulos/servicos/acoes";
 
 export const dynamic = "force-dynamic";
@@ -73,6 +76,10 @@ export default async function PaginaPerfil({ params }: PaginaPerfilProps) {
     }),
   ]);
 
+  const listaAvaliacoes = avaliacoes.sucesso ? avaliacoes.dados.itens : [];
+  const erroCarregamentoAvaliacoes = !avaliacoes.sucesso;
+  const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || null;
+
   return (
     <div className="min-h-[100dvh]">
       <CabecalhoPublico />
@@ -82,18 +89,33 @@ export default async function PaginaPerfil({ params }: PaginaPerfilProps) {
       >
         <ResumoPerfilPublico
           perfil={perfil.dados}
-          avaliacoes={avaliacoes.sucesso ? avaliacoes.dados.itens : []}
-          turnstileSiteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || null}
+          avaliacoes={listaAvaliacoes}
+          turnstileSiteKey={turnstileSiteKey}
+          erroCarregamentoAvaliacoes={erroCarregamentoAvaliacoes}
         />
-        {servicos.sucesso ? (
-          <FluxoReserva
-            perfilSlug={perfil.dados.slug}
-            fusoHorario={perfil.dados.fusoHorario}
-            servicos={servicos.dados}
-          />
-        ) : (
-          <ErroConteudo erro={servicos.erro} />
-        )}
+        <div className="space-y-10">
+          {servicos.sucesso ? (
+            <FluxoReserva
+              perfilSlug={perfil.dados.slug}
+              fusoHorario={perfil.dados.fusoHorario}
+              cidade={perfil.dados.cidade}
+              estado={perfil.dados.estado}
+              servicos={servicos.dados}
+            />
+          ) : (
+            <ErroConteudo erro={servicos.erro} />
+          )}
+
+          {/* No mobile, as avaliações completas aparecem após o fluxo de agendamento */}
+          <div className="lg:hidden">
+            <SecaoAvaliacoesPublicas
+              avaliacoes={listaAvaliacoes}
+              turnstileSiteKey={turnstileSiteKey}
+              totalAvaliacoes={perfil.dados.quantidadeAvaliacoes}
+              erroCarregamento={erroCarregamentoAvaliacoes}
+            />
+          </div>
+        </div>
       </main>
     </div>
   );

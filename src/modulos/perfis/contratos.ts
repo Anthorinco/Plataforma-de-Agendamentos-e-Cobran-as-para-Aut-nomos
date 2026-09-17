@@ -97,6 +97,8 @@ export type PerfilPublicoDTO = Readonly<{
   estado: string;
   fusoHorario: string;
   urlAtendimentoWhatsapp: string | null;
+  mediaAvaliacoes: number | null;
+  quantidadeAvaliacoes: number;
 }>;
 
 export type PaginaPerfisDiretorioDTO = PaginaDTO<PerfilDiretorioDTO>;

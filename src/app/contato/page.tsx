@@ -59,7 +59,7 @@ export default function PaginaContato() {
                   </a>
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  Tempo médio de resposta: menos de 24 horas úteis.
+                  Respondemos em horário comercial durante dias úteis.
                 </p>
               </CardContent>
             </Card>
@@ -74,14 +74,12 @@ export default function PaginaContato() {
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-2 text-sm text-muted-foreground">
-                <p>Nossa equipe técnica atende nos seguintes horários:</p>
+                <p>Atendimento aos assinantes e profissionais:</p>
                 <ul className="space-y-1 pt-1 font-medium text-foreground">
                   <li>Segunda a Sexta-feira: 09:00 às 18:00 (BRT)</li>
-                  <li>Sábados: Plantão para emergências técnicas</li>
                 </ul>
                 <p className="text-xs text-muted-foreground">
-                  Finais de semana e feriados nacionais: atendimento em regime
-                  de plantão.
+                  Mensagens enviadas fora do horário comercial são respondidas no dia útil seguinte.
                 </p>
               </CardContent>
             </Card>
@@ -103,9 +101,10 @@ export default function PaginaContato() {
                   cliente para profissionais autônomos de todo o Brasil.
                 </p>
                 <p className="text-sm leading-relaxed text-muted-foreground">
-                  Todos os pagamentos de assinaturas são intermediados e
-                  assegurados pela infraestrutura global do{" "}
-                  <strong className="text-foreground">Stripe</strong>.
+                  As assinaturas do agendaJá são intermediadas pela infraestrutura do{" "}
+                  <strong className="text-foreground">Stripe</strong>. Os pagamentos de
+                  atendimentos agendados por clientes são acertados diretamente com o
+                  profissional via Pix com conferência manual.
                 </p>
               </div>
             </div>

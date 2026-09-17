@@ -55,8 +55,55 @@ type EtapaReserva = "SERVICOS" | "HORARIO" | "DADOS";
 type FluxoReservaProps = Readonly<{
   perfilSlug: string;
   fusoHorario: string;
+  cidade?: string | null;
+  estado?: string | null;
   servicos: readonly ServicoDTO[];
 }>;
+
+const ROTULOS_TIPO_LOCAL: Readonly<Record<string, string>> = {
+  ENDERECO_FIXO: "no endereço do profissional",
+  DOMICILIO_CLIENTE: "a domicílio",
+  LOCAL_COMBINADO: "em local a combinar",
+};
+
+export function descreverFusoHorarioHumano(
+  fusoHorario: string,
+  cidade?: string | null,
+  estado?: string | null,
+): string {
+  const local = cidade && estado ? `${cidade}/${estado}` : cidade || null;
+
+  let nomeFuso = "Horário de Brasília";
+  if (
+    fusoHorario.includes("Sao_Paulo") ||
+    fusoHorario.includes("Fortaleza") ||
+    fusoHorario.includes("Belem") ||
+    fusoHorario.includes("Recife") ||
+    fusoHorario.includes("Maceio") ||
+    fusoHorario.includes("Bahia")
+  ) {
+    nomeFuso = "Horário de Brasília";
+  } else if (fusoHorario.includes("Manaus")) {
+    nomeFuso = "Horário do Amazonas (GMT-4)";
+  } else if (fusoHorario.includes("Cuiaba")) {
+    nomeFuso = "Horário do Mato Grosso (GMT-4)";
+  } else if (fusoHorario.includes("Campo_Grande")) {
+    nomeFuso = "Horário do Mato Grosso do Sul (GMT-4)";
+  } else if (fusoHorario.includes("Porto_Velho")) {
+    nomeFuso = "Horário de Rondônia (GMT-4)";
+  } else if (fusoHorario.includes("Rio_Branco")) {
+    nomeFuso = "Horário do Acre (GMT-5)";
+  } else if (fusoHorario.includes("Noronha")) {
+    nomeFuso = "Horário de Fernando de Noronha (GMT-2)";
+  } else {
+    nomeFuso = fusoHorario.replace(/_/g, " ");
+  }
+
+  if (local) {
+    return `${nomeFuso} (fuso local de ${local})`;
+  }
+  return `${nomeFuso} (horário local do profissional)`;
+}
 
 const nomesEtapas: Readonly<Record<EtapaReserva, string>> = {
   SERVICOS: "1. Serviços",
@@ -67,9 +114,12 @@ const nomesEtapas: Readonly<Record<EtapaReserva, string>> = {
 export function FluxoReserva({
   perfilSlug,
   fusoHorario,
+  cidade,
+  estado,
   servicos,
 }: FluxoReservaProps) {
   const router = useRouter();
+  const descricaoFuso = descreverFusoHorarioHumano(fusoHorario, cidade, estado);
   const [estadoFluxo, despachar] = useReducer(
     reduzirFluxoReserva,
     undefined,
@@ -262,16 +312,20 @@ export function FluxoReserva({
                   servico.tipoLocal !== tipoLocalSelecionado &&
                   !selecionado,
                 );
+                const rotuloLocalAtual = tipoLocalSelecionado
+                  ? (ROTULOS_TIPO_LOCAL[tipoLocalSelecionado] ??
+                    "no formato já selecionado")
+                  : "";
                 return (
                   <label
                     key={servico.id}
                     className={combinarClasses(
                       "flex cursor-pointer items-start gap-3 rounded-lg border p-4 transition-[color,background-color,border-color,box-shadow,opacity]",
                       selecionado
-                        ? "border-primary bg-primary/5"
-                        : "hover:bg-accent/35",
+                        ? "border-primary bg-primary/5 ring-1 ring-primary/30"
+                        : "border-border hover:border-primary/40 hover:bg-muted/30",
                       incompativel &&
-                        "cursor-not-allowed opacity-50 bg-muted/20",
+                        "cursor-not-allowed opacity-60 bg-muted/30",
                     )}
                   >
                     <input
@@ -280,24 +334,24 @@ export function FluxoReserva({
                       value={servico.id}
                       checked={selecionado}
                       disabled={incompativel}
+                      aria-describedby={
+                        incompativel
+                          ? `incompativel-${servico.id}`
+                          : undefined
+                      }
                       onChange={() => alternarServico(servico)}
                       className="mt-1 size-4 rounded accent-primary"
                     />
                     <span className="min-w-0 flex-1">
-                      <span className="flex flex-wrap items-start justify-between gap-2">
-                        <span className="font-medium text-foreground">
+                      <span className="flex flex-wrap items-baseline justify-between gap-2">
+                        <span className="font-semibold text-foreground">
                           {servico.nome}
                         </span>
-                        <span className="font-semibold text-foreground">
+                        <span className="font-display font-semibold text-foreground">
                           {formatarDinheiro(servico.precoCentavos)}
                         </span>
                       </span>
-                      {servico.descricao ? (
-                        <span className="mt-1 block text-sm leading-5 text-muted-foreground">
-                          {servico.descricao}
-                        </span>
-                      ) : null}
-                      <span className="mt-2 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+                      <span className="mt-1.5 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
                         <span className="flex items-center gap-1">
                           <Clock3Icon className="size-3.5" aria-hidden="true" />
                           {formatarDuracao(servico.duracaoMinutos)}
@@ -308,8 +362,35 @@ export function FluxoReserva({
                             Sinal Pix de{" "}
                             {formatarDinheiro(servico.valorSinalCentavos)}
                           </span>
-                        ) : null}
+                        ) : servico.regraCobranca === "INTEGRAL_ANTECIPADO" ? (
+                          <span className="rounded bg-muted px-1.5 py-0.5 font-medium text-foreground">
+                            100% antecipado (Pix)
+                          </span>
+                        ) : (
+                          <span className="rounded bg-muted px-1.5 py-0.5 text-muted-foreground">
+                            Pagamento presencial
+                          </span>
+                        )}
                       </span>
+                      {servico.descricao ? (
+                        <span className="mt-2 block text-sm leading-relaxed text-muted-foreground">
+                          {servico.descricao}
+                        </span>
+                      ) : null}
+                      {incompativel ? (
+                        <span
+                          id={`incompativel-${servico.id}`}
+                          className="mt-2.5 flex items-start gap-1.5 rounded-md border border-border/70 bg-muted/60 px-2.5 py-1.5 text-xs text-muted-foreground"
+                        >
+                          <InfoIcon
+                            className="mt-0.5 size-3.5 shrink-0 text-muted-foreground"
+                            aria-hidden="true"
+                          />
+                          <span>
+                            Incompatível com esta reserva: este serviço é atendido em local diferente do atendimento {rotuloLocalAtual}. Para escolhê-lo, desmarque os anteriores ou faça uma reserva separada.
+                          </span>
+                        </span>
+                      ) : null}
                     </span>
                   </label>
                 );
@@ -342,7 +423,7 @@ export function FluxoReserva({
             </h3>
             <p className="mt-1 text-sm text-muted-foreground">
               Selecione uma data no calendário abaixo para consultar os horários
-              livres em tempo real.
+              livres em tempo real ({descricaoFuso}).
             </p>
 
             <form
@@ -411,10 +492,16 @@ export function FluxoReserva({
               ) : resultadoHorarios?.sucesso ? (
                 resultadoHorarios.dados.length ? (
                   <div>
-                    <p className="mb-3 text-xs font-semibold uppercase text-muted-foreground">
-                      Horários disponíveis nesta data (
-                      {resultadoHorarios.dados.length}):
-                    </p>
+                    <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <p className="font-semibold uppercase text-muted-foreground">
+                        Horários disponíveis nesta data (
+                        {resultadoHorarios.dados.length}):
+                      </p>
+                      <span className="inline-flex items-center gap-1 text-muted-foreground">
+                        <Clock3Icon className="size-3.5 text-primary" aria-hidden="true" />
+                        <span>{descricaoFuso}</span>
+                      </span>
+                    </div>
                     <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
                       {resultadoHorarios.dados.map((item) => (
                         <Button
@@ -518,12 +605,17 @@ export function FluxoReserva({
                 </div>
                 <div className="flex justify-between gap-4">
                   <dt className="text-muted-foreground">Data e Horário</dt>
-                  <dd className="font-bold text-primary">
-                    {new Intl.DateTimeFormat("pt-BR", {
-                      dateStyle: "full",
-                      timeStyle: "short",
-                      timeZone: fusoHorario,
-                    }).format(new Date(horario.inicio))}
+                  <dd className="text-right">
+                    <span className="block font-bold text-primary">
+                      {new Intl.DateTimeFormat("pt-BR", {
+                        dateStyle: "full",
+                        timeStyle: "short",
+                        timeZone: fusoHorario,
+                      }).format(new Date(horario.inicio))}
+                    </span>
+                    <span className="block text-xs text-muted-foreground mt-0.5">
+                      {descricaoFuso}
+                    </span>
                   </dd>
                 </div>
 
@@ -537,9 +629,9 @@ export function FluxoReserva({
                 </div>
 
                 {horario.valorAntecipadoCentavos > 0 ? (
-                  <div className="rounded-md border border-primary/20 bg-primary/10 p-3 mt-1 grid gap-1.5">
+                  <div className="rounded-md border border-primary/20 bg-primary/10 p-3 mt-1 grid gap-2">
                     <div className="flex justify-between gap-4 font-semibold text-primary">
-                      <dt>Sinal / Entrada para garantir a vaga (Pix):</dt>
+                      <dt>Sinal Pix exigido pelo profissional:</dt>
                       <dd>
                         {formatarDinheiro(horario.valorAntecipadoCentavos)}
                       </dd>
@@ -553,6 +645,9 @@ export function FluxoReserva({
                         )}
                       </dd>
                     </div>
+                    <p className="text-xs text-muted-foreground border-t border-primary/15 pt-1.5 leading-relaxed">
+                      O envio do sinal não confirma a vaga de imediato: o profissional confere o recebimento no banco e aprova o agendamento.
+                    </p>
                   </div>
                 ) : (
                   <p className="text-xs text-emerald-600 dark:text-emerald-400 font-medium">
@@ -672,7 +767,11 @@ export function FluxoReserva({
               </div>
             ) : null}
 
-            <div className="mt-6 flex flex-col gap-3 border-t pt-4 sm:flex-row sm:items-center sm:justify-between">
+            <p className="mt-5 text-xs text-muted-foreground">
+              Ao solicitar, seu pedido aguarda a decisão do profissional. A confirmação do horário depende da aprovação dele.
+            </p>
+
+            <div className="mt-4 flex flex-col gap-3 border-t pt-4 sm:flex-row sm:items-center sm:justify-between">
               <Button
                 type="button"
                 variant="ghost"

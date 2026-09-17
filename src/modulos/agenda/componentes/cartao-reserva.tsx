@@ -72,7 +72,7 @@ export function CartaoReserva({
 
   return (
     <article
-      className={`min-w-0 rounded-lg border-y border-r border-l-2 bg-card ${configuracaoEstadoReserva[reserva.estado].borda} ${compacto ? "p-3" : "rounded-r-lg border-y border-r p-4"}`}
+      className={`min-w-0 rounded-lg border-y border-r border-l-2 bg-card ${configuracaoEstadoReserva[reserva.estado].borda} ${compacto ? "p-3" : "p-4"}`}
     >
       <p className="text-xs font-semibold text-muted-foreground">
         {formatarHora(reserva.inicio, fusoHorario)}
@@ -87,7 +87,7 @@ export function CartaoReserva({
 
       {reserva.estado === "ALTERACAO_SOLICITADA" &&
       reserva.solicitacaoAlteracao ? (
-        <dl className="mt-3 grid gap-1 rounded-md border bg-muted/35 p-3 text-xs">
+        <dl className="mt-3 grid gap-1 rounded-md border border-attention/30 bg-attention-muted p-3 text-xs">
           <div>
             <dt className="font-semibold">Pedido</dt>
             <dd>

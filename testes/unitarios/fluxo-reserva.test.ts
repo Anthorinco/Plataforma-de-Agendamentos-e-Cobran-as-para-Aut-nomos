@@ -72,3 +72,28 @@ describe("etapas da reserva pública", () => {
     });
   });
 });
+
+describe("descrição humana do fuso horário", () => {
+  it("descreve o fuso horário com cidade e estado do profissional", async () => {
+    const { descreverFusoHorarioHumano } = await import(
+      "../../src/modulos/agenda/componentes/fluxo-reserva"
+    );
+
+    expect(
+      descreverFusoHorarioHumano("America/Sao_Paulo", "São Paulo", "SP"),
+    ).toBe("Horário de Brasília (fuso local de São Paulo/SP)");
+
+    expect(
+      descreverFusoHorarioHumano("America/Manaus", "Manaus", "AM"),
+    ).toBe("Horário do Amazonas (GMT-4) (fuso local de Manaus/AM)");
+
+    expect(
+      descreverFusoHorarioHumano("America/Cuiaba", "Cuiabá", "MT"),
+    ).toBe("Horário do Mato Grosso (GMT-4) (fuso local de Cuiabá/MT)");
+
+    expect(
+      descreverFusoHorarioHumano("America/Sao_Paulo", null, null),
+    ).toBe("Horário de Brasília (horário local do profissional)");
+  });
+});
+

@@ -71,7 +71,7 @@ export function ReservasPendentes({
         aria-labelledby="reservas-pendentes-titulo"
         className="mb-6 gap-0 overflow-hidden border-l-4 border-l-attention py-0 shadow-none"
       >
-        <CardHeader className="bg-attention/5 px-4 py-4 sm:px-6">
+        <CardHeader className="bg-attention-muted px-4 py-4 sm:px-6">
           <h2
             id="reservas-pendentes-titulo"
             className="flex items-start gap-2 font-display text-base font-semibold"
@@ -148,7 +148,7 @@ export function ReservasPendentes({
         </CardContent>
       </Card>
       <DialogAcaoReserva
-        acao={acaoSelecionada}
+        acao={acaoSelecionada ? { ...acaoSelecionada, fusoHorario } : null}
         pendente={pendente}
         fechar={() => {
           if (!pendente) setAcaoSelecionada(null);

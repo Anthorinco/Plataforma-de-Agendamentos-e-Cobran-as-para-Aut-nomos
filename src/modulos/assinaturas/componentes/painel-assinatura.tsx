@@ -44,34 +44,34 @@ const estados: Readonly<
   TESTE_ATIVO: {
     rotulo: "Teste gratuito",
     descricao: "Você tem acesso completo a todos os recursos durante o teste.",
-    classe: "bg-muted text-muted-foreground border-border",
+    classe: "bg-muted/60 text-muted-foreground border-border",
     Icone: Clock3Icon,
   },
   ATIVA: {
     rotulo: "Plano ativo",
     descricao:
       "Sua assinatura está ativa e você pode receber agendamentos normalmente.",
-    classe: "bg-success/5 text-success border-success/25",
+    classe: "bg-success-muted text-success border-success/30",
     Icone: BadgeCheckIcon,
   },
   PAGAMENTO_ATRASADO: {
     rotulo: "Pagamento pendente",
     descricao:
       "Houve uma tentativa de cobrança não autorizada. Atualize sua forma de pagamento.",
-    classe: "bg-attention/5 text-attention border-attention/25",
+    classe: "bg-attention-muted text-attention border-attention/30",
     Icone: AlertTriangleIcon,
   },
   CANCELAMENTO_AGENDADO: {
     rotulo: "Cancelamento agendado",
     descricao: "Sua assinatura continuará ativa até o fim do período já pago.",
-    classe: "bg-muted text-muted-foreground border-border",
+    classe: "bg-muted/60 text-muted-foreground border-border",
     Icone: PauseCircleIcon,
   },
   INATIVA: {
     rotulo: "Plano inativo",
     descricao:
       "O painel está em modo somente leitura. Assine para voltar a receber agendamentos.",
-    classe: "bg-attention/5 text-attention border-attention/25",
+    classe: "bg-attention-muted text-attention border-attention/30",
     Icone: XCircleIcon,
   },
 };
@@ -105,7 +105,7 @@ export function PainelAssinatura({
         rotulo: "Acesso vitalício",
         descricao:
           "Sua conta possui acesso ilimitado e permanente a todos os recursos.",
-        classe: "bg-success/5 text-success border-success/25",
+        classe: "bg-success-muted text-success border-success/30",
         Icone: BadgeCheckIcon,
       }
     : estados[assinatura.estado];

@@ -22,17 +22,126 @@ function iniciais(nome: string) {
     .toUpperCase();
 }
 
+export function formatarEnderecoPublico(
+  enderecoCompleto: string | null | undefined,
+  cidade: string,
+  estado: string,
+): string {
+  const localidade = `${cidade}, ${estado}`;
+  if (!enderecoCompleto) {
+    return localidade;
+  }
+  const limpo = enderecoCompleto
+    .replace(/,\s*n[º°.]*\s*$/i, "")
+    .replace(/,\s*n[uú]mero\s*$/i, "")
+    .replace(/,\s*num\b\.?\s*$/i, "")
+    .trim();
+
+  if (!limpo) {
+    return localidade;
+  }
+
+  const contemCidade = limpo.toLowerCase().includes(cidade.toLowerCase());
+  if (contemCidade) {
+    return limpo;
+  }
+
+  return `${limpo} — ${localidade}`;
+}
+
 type ResumoPerfilPublicoProps = Readonly<{
   perfil: PerfilPublicoDTO;
   avaliacoes: readonly AvaliacaoDTO[];
   turnstileSiteKey: string | null;
+  erroCarregamentoAvaliacoes?: boolean;
 }>;
+
+export function SecaoAvaliacoesPublicas({
+  avaliacoes,
+  turnstileSiteKey,
+  totalAvaliacoes = 0,
+  erroCarregamento = false,
+}: {
+  avaliacoes: readonly AvaliacaoDTO[];
+  turnstileSiteKey: string | null;
+  totalAvaliacoes?: number;
+  erroCarregamento?: boolean;
+}) {
+  const mostrarAmostra = totalAvaliacoes > avaliacoes.length;
+
+  return (
+    <section
+      className="mt-8 border-t pt-6"
+      aria-labelledby="titulo-avaliacoes"
+    >
+      <div className="flex flex-col gap-0.5">
+        <h2 id="titulo-avaliacoes" className="font-display font-semibold">
+          {totalAvaliacoes > 0
+            ? `Avaliações (${totalAvaliacoes})`
+            : "Avaliações"}
+        </h2>
+        {mostrarAmostra && avaliacoes.length > 0 ? (
+          <p className="text-xs text-muted-foreground">
+            Mostrando as {avaliacoes.length} avaliações mais recentes de clientes.
+          </p>
+        ) : null}
+      </div>
+
+      {erroCarregamento ? (
+        <p className="mt-3 text-sm text-muted-foreground">
+          Não foi possível carregar os comentários recentes. O agendamento segue disponível normalmente.
+        </p>
+      ) : avaliacoes.length ? (
+        <div className="mt-4 grid gap-5">
+          {avaliacoes.map((avaliacao) => (
+            <article key={avaliacao.id}>
+              <div className="flex items-center justify-between gap-3">
+                <h3 className="text-sm font-semibold">
+                  {avaliacao.nomeAutor}
+                </h3>
+                <span
+                  className="flex items-center gap-1 text-sm"
+                  aria-label={`${avaliacao.nota} de 5 estrelas`}
+                >
+                  <StarIcon
+                    className="size-3.5 fill-current text-primary"
+                    aria-hidden="true"
+                  />
+                  {avaliacao.nota}
+                </span>
+              </div>
+              <p className="mt-1 text-sm leading-6 text-muted-foreground">
+                {avaliacao.comentario}
+              </p>
+              <div className="mt-1 flex justify-end">
+                <DenunciarAvaliacao
+                  avaliacaoId={avaliacao.id}
+                  turnstileSiteKey={turnstileSiteKey}
+                />
+              </div>
+            </article>
+          ))}
+        </div>
+      ) : (
+        <p className="mt-3 text-sm text-muted-foreground">
+          Ainda não há avaliações publicadas.
+        </p>
+      )}
+    </section>
+  );
+}
 
 export function ResumoPerfilPublico({
   perfil,
   avaliacoes,
   turnstileSiteKey,
+  erroCarregamentoAvaliacoes = false,
 }: ResumoPerfilPublicoProps) {
+  const mediaNotas =
+    perfil.quantidadeAvaliacoes > 0 && perfil.mediaAvaliacoes !== null
+      ? perfil.mediaAvaliacoes.toFixed(1)
+      : null;
+
   return (
     <aside className="lg:sticky lg:top-24 lg:self-start">
       <div className="flex items-center gap-4">
@@ -54,6 +163,19 @@ export function ResumoPerfilPublico({
           <h1 className="mt-2 break-words font-display text-2xl font-semibold tracking-tight sm:text-3xl">
             {perfil.nomePublico}
           </h1>
+          {mediaNotas ? (
+            <div className="mt-1.5 flex items-center gap-1 text-xs text-muted-foreground font-medium">
+              <StarIcon
+                className="size-3.5 fill-current text-primary"
+                aria-hidden="true"
+              />
+              <span className="font-semibold text-foreground">{mediaNotas}</span>
+              <span>
+                ({perfil.quantidadeAvaliacoes}{" "}
+                {perfil.quantidadeAvaliacoes === 1 ? "avaliação" : "avaliações"})
+              </span>
+            </div>
+          ) : null}
         </div>
       </div>
 
@@ -64,7 +186,11 @@ export function ResumoPerfilPublico({
             aria-hidden="true"
           />
           <span>
-            {perfil.enderecoCompleto ?? `${perfil.cidade}, ${perfil.estado}`}
+            {formatarEnderecoPublico(
+              perfil.enderecoCompleto,
+              perfil.cidade,
+              perfil.estado,
+            )}
           </span>
         </p>
         {perfil.instagram ? (
@@ -78,15 +204,17 @@ export function ResumoPerfilPublico({
         ) : null}
       </div>
 
+      <div className="mt-5 lg:hidden">
+        <Button asChild size="lg" className="w-full font-semibold">
+          <a href="#titulo-reserva">Agendar online</a>
+        </Button>
+      </div>
+
       {perfil.biografia ? (
         <p className="mt-6 whitespace-pre-line text-sm leading-6 text-muted-foreground">
           {perfil.biografia}
         </p>
       ) : null}
-
-      <Button asChild className="mt-6 w-full lg:hidden">
-        <a href="#titulo-reserva">Agendar online</a>
-      </Button>
 
       {perfil.urlAtendimentoWhatsapp ? (
         <div className="mt-6 border-t pt-5">
@@ -107,50 +235,15 @@ export function ResumoPerfilPublico({
         </div>
       ) : null}
 
-      <section
-        className="mt-8 border-t pt-6"
-        aria-labelledby="titulo-avaliacoes"
-      >
-        <h2 id="titulo-avaliacoes" className="font-display font-semibold">
-          Avaliações
-        </h2>
-        {avaliacoes.length ? (
-          <div className="mt-4 grid gap-5">
-            {avaliacoes.map((avaliacao) => (
-              <article key={avaliacao.id}>
-                <div className="flex items-center justify-between gap-3">
-                  <h3 className="text-sm font-semibold">
-                    {avaliacao.nomeAutor}
-                  </h3>
-                  <span
-                    className="flex items-center gap-1 text-sm"
-                    aria-label={`${avaliacao.nota} de 5 estrelas`}
-                  >
-                    <StarIcon
-                      className="size-3.5 fill-current text-primary"
-                      aria-hidden="true"
-                    />
-                    {avaliacao.nota}
-                  </span>
-                </div>
-                <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                  {avaliacao.comentario}
-                </p>
-                <div className="mt-1 flex justify-end">
-                  <DenunciarAvaliacao
-                    avaliacaoId={avaliacao.id}
-                    turnstileSiteKey={turnstileSiteKey}
-                  />
-                </div>
-              </article>
-            ))}
-          </div>
-        ) : (
-          <p className="mt-3 text-sm text-muted-foreground">
-            Ainda não há avaliações publicadas.
-          </p>
-        )}
-      </section>
+      {/* Avaliações completas exibidas na coluna lateral no desktop */}
+      <div className="hidden lg:block">
+        <SecaoAvaliacoesPublicas
+          avaliacoes={avaliacoes}
+          turnstileSiteKey={turnstileSiteKey}
+          totalAvaliacoes={perfil.quantidadeAvaliacoes}
+          erroCarregamento={erroCarregamentoAvaliacoes}
+        />
+      </div>
     </aside>
   );
 }

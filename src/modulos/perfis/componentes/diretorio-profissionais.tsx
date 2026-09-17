@@ -92,40 +92,42 @@ function CartaoProfissional({
         </AvatarFallback>
       </Avatar>
       <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <h2 className="truncate font-display font-semibold text-foreground group-hover:text-primary">
-            {perfil.nomePublico}
-          </h2>
-          <Badge variant="secondary" className="text-xs">
+        <h2 className="line-clamp-2 font-display font-semibold leading-snug text-foreground group-hover:text-primary">
+          {perfil.nomePublico}
+        </h2>
+        <div className="mt-1">
+          <Badge variant="secondary" className="text-xs font-normal">
             {obterRotuloCategoriaProfissional(perfil.categoria)}
           </Badge>
         </div>
-        <p className="mt-1 flex items-center gap-1 text-sm text-muted-foreground">
+        <p className="mt-1.5 flex items-center gap-1 text-sm text-muted-foreground">
           <MapPinIcon className="size-3.5 shrink-0" aria-hidden="true" />
           <span className="truncate">
             {perfil.cidade}, {perfil.estado}
           </span>
         </p>
-        <p className="mt-2 flex items-center gap-1.5 text-sm font-medium">
-          <StarIcon
-            className="size-4 fill-amber-500 text-amber-500"
-            aria-hidden="true"
-          />
+        <div className="mt-2 text-sm font-medium">
           {perfil.mediaAvaliacoes === null ? (
             <span className="text-xs font-normal text-muted-foreground">
               Novo na plataforma
             </span>
           ) : (
-            <span className="text-foreground">
-              {perfil.mediaAvaliacoes.toFixed(1)}{" "}
-              <span className="text-xs font-normal text-muted-foreground">
-                ({perfil.quantidadeAvaliacoes}{" "}
-                {perfil.quantidadeAvaliacoes === 1 ? "avaliação" : "avaliações"}
-                )
+            <p className="flex items-center gap-1.5 text-foreground">
+              <StarIcon
+                className="size-4 shrink-0 fill-amber-500 text-amber-500"
+                aria-hidden="true"
+              />
+              <span>
+                {perfil.mediaAvaliacoes.toFixed(1)}{" "}
+                <span className="text-xs font-normal text-muted-foreground">
+                  ({perfil.quantidadeAvaliacoes}{" "}
+                  {perfil.quantidadeAvaliacoes === 1 ? "avaliação" : "avaliações"}
+                  )
+                </span>
               </span>
-            </span>
+            </p>
           )}
-        </p>
+        </div>
         <span className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-primary">
           Ver perfil <ArrowRightIcon className="size-4" aria-hidden="true" />
         </span>

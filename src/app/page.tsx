@@ -85,17 +85,20 @@ export default function PaginaInicial() {
                 <span className="font-semibold text-foreground">
                   Seu espaço de trabalho
                 </span>
-                <span>Visão geral do painel</span>
+                <span>Prévia ilustrativa</span>
               </div>
               <MolduraProduto
-                alt="Visão geral do painel da agendaJá"
-                imagemClara="/prints/dashboard-claro-v2.webp"
-                imagemEscura="/prints/dashboard-escuro-v2.webp"
+                alt="Ilustração do painel da agendaJá com uma reserva pendente e próximos atendimentos"
+                imagemClara="/prints/dashboard-claro-v3.webp"
+                imagemEscura="/prints/dashboard-escuro-v3.webp"
                 sizes="(max-width: 1023px) 100vw, 58vw"
                 principal
+                aspecto="aspect-[16/10]"
+                posicao="object-top"
+                escala="max-sm:scale-[2.6] max-sm:origin-[30%_18%] sm:scale-100"
               />
-              <figcaption className="mt-3 text-sm text-muted-foreground">
-                Pendências à vista. Próximos atendimentos no mesmo lugar.
+              <figcaption className="mt-3 text-center text-xs text-muted-foreground sm:text-left">
+                Prévia ilustrativa com dados fictícios. Em destaque, uma reserva pendente para aprovação.
               </figcaption>
             </figure>
           </div>
@@ -167,9 +170,12 @@ export default function PaginaInicial() {
                 imagemClara="/prints/agenda-claro-v2.webp"
                 imagemEscura="/prints/agenda-escuro-v2.webp"
                 sizes="(max-width: 1023px) 100vw, 66vw"
+                aspecto="aspect-[4/3] sm:aspect-[16/10]"
+                posicao="object-top max-sm:object-[28%_72%]"
+                escala="max-sm:scale-[3] max-sm:origin-[58%_78%] sm:scale-100"
               />
               <figcaption className="mt-3 text-sm text-muted-foreground">
-                Sua semana, com reservas e bloqueios organizados.
+                Na prévia: um atendimento confirmado na grade semanal.
               </figcaption>
             </figure>
             <div className="border-l-2 border-primary pl-6 lg:col-span-4 lg:mt-8">
@@ -190,41 +196,89 @@ export default function PaginaInicial() {
 
         <section className="border-y bg-muted/25">
           <div className="mx-auto grid max-w-7xl gap-10 px-4 py-14 sm:px-6 lg:grid-cols-2 lg:gap-14 lg:px-8">
-            <article data-revelar>
-              <p className="text-sm font-semibold text-muted-foreground">
-                Antes da reserva
-              </p>
-              <h2 className="mt-2 font-display text-2xl font-semibold tracking-tight">
-                O cliente já sabe o que está escolhendo.
-              </h2>
-              <p className="mt-3 mb-6 leading-relaxed text-muted-foreground">
-                Serviço, valor, duração e forma de cobrança apresentados com
-                clareza.
-              </p>
-              <MolduraProduto
-                alt="Serviços cadastrados na agendaJá com preços e formas de cobrança"
-                imagemClara="/prints/servicos-claro-v2.webp"
-                imagemEscura="/prints/servicos-escuro-v2.webp"
-                sizes="(max-width: 1023px) 100vw, 50vw"
-              />
+            <article data-revelar className="flex flex-col justify-between rounded-xl border bg-card p-6 sm:p-8">
+              <div>
+                <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
+                  <span className="font-semibold uppercase tracking-wider text-primary">
+                    Antes da reserva
+                  </span>
+                  <span>Catálogo de serviços</span>
+                </div>
+                <h2 className="mt-3 font-display text-2xl font-semibold tracking-tight">
+                  O cliente já sabe o que está escolhendo.
+                </h2>
+                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                  Preço, duração e modelo de cobrança ficam transparentes antes da seleção do horário, evitando dúvidas no WhatsApp.
+                </p>
+                <ul className="mt-4 mb-6 grid gap-2 text-xs text-muted-foreground">
+                  <li className="flex items-center gap-2">
+                    <CheckIcon className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
+                    <span>Duração estimada e valor fixo definidos por você</span>
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <CheckIcon className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
+                    <span>Regra explícita: sinal Pix ou pagamento presencial</span>
+                  </li>
+                </ul>
+              </div>
+              <figure className="mt-auto">
+                <MolduraProduto
+                  alt="Serviços cadastrados na agendaJá com preços e formas de cobrança"
+                  imagemClara="/prints/servicos-claro-v2.webp"
+                  imagemEscura="/prints/servicos-escuro-v2.webp"
+                  sizes="(max-width: 1023px) 100vw, 50vw"
+                  aspecto="aspect-[16/10]"
+                  posicao="object-top-left sm:object-top"
+                  escala="max-sm:scale-[2.7] max-sm:origin-[4%_35%] sm:scale-100"
+                />
+                <figcaption className="mt-3 text-xs text-muted-foreground">
+                  Na prévia: catálogo ativo exibindo valores em reais, duração e exigência de sinal Pix antes da reserva.
+                </figcaption>
+              </figure>
             </article>
-            <article data-revelar>
-              <p className="text-sm font-semibold text-muted-foreground">
-                Depois da escolha
-              </p>
-              <h2 className="mt-2 font-display text-2xl font-semibold tracking-tight">
-                Do Pix à confirmação, sem perder o controle.
-              </h2>
-              <p className="mt-3 mb-6 leading-relaxed text-muted-foreground">
-                O cliente informa o pagamento. Você confere o recebimento e
-                decide.
-              </p>
-              <MolduraProduto
-                alt="Reserva aguardando conferência do pagamento Pix na agendaJá"
-                imagemClara="/prints/pagamento-claro-v2.webp"
-                imagemEscura="/prints/pagamento-escuro-v2.webp"
-                sizes="(max-width: 1023px) 100vw, 50vw"
-              />
+
+            <article data-revelar className="flex flex-col justify-between rounded-xl border bg-card p-6 sm:p-8">
+              <div>
+                <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
+                  <span className="font-semibold uppercase tracking-wider text-primary">
+                    Depois da escolha
+                  </span>
+                  <span>Aprovação manual</span>
+                </div>
+                <h2 className="mt-3 font-display text-2xl font-semibold tracking-tight">
+                  Do Pix à confirmação, sem perder o controle.
+                </h2>
+                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                  O cliente solicita a vaga. Você confere o recebimento do Pix diretamente no extrato do seu banco e aprova com um clique.
+                </p>
+                <div className="mt-4 mb-6 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                  <span className="rounded-md bg-muted px-2 py-1 font-medium text-foreground">
+                    1. Pedido recebido
+                  </span>
+                  <span aria-hidden="true">→</span>
+                  <span className="rounded-md bg-muted px-2 py-1 font-medium text-foreground">
+                    2. Pix na sua conta
+                  </span>
+                  <span aria-hidden="true">→</span>
+                  <span className="rounded-md bg-primary/10 px-2 py-1 font-medium text-primary">
+                    3. Você confirma
+                  </span>
+                </div>
+              </div>
+              <figure className="mt-auto">
+                <MolduraProduto
+                  alt="Diálogo de confirmação de reserva após a conferência do pagamento"
+                  imagemClara="/prints/pagamento-claro-v2.webp"
+                  imagemEscura="/prints/pagamento-escuro-v2.webp"
+                  sizes="(max-width: 1023px) 100vw, 50vw"
+                  aspecto="aspect-[16/11]"
+                  posicao="object-[center_48%]"
+                  escala="max-sm:scale-[2.2] sm:scale-130"
+                />
+                <figcaption className="mt-3 text-xs text-muted-foreground">
+                  Na prévia: decisão de confirmação após conferir o pagamento informado.
+                </figcaption>
+              </figure>
             </article>
           </div>
         </section>

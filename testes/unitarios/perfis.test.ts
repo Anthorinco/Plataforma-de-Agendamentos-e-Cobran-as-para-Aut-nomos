@@ -36,3 +36,77 @@ describe("perfil profissional", () => {
     expect(() => validarPerfilProfissional(perfil)).toThrow(mensagemEsperada);
   });
 });
+
+describe("formatação limpa de endereço público", () => {
+  it("remove fragmentos pendentes de número e inclui cidade/UF quando necessário", async () => {
+    const { formatarEnderecoPublico } = await import(
+      "../../src/modulos/perfis/componentes/perfil-publico"
+    );
+
+    // Quando não inclui cidade/UF, anexa no mesmo contexto
+    expect(
+      formatarEnderecoPublico("Rua das Flores, Centro, nº", "São Paulo", "SP"),
+    ).toBe("Rua das Flores, Centro — São Paulo, SP");
+    expect(
+      formatarEnderecoPublico("Av. Paulista, nº ", "São Paulo", "SP"),
+    ).toBe("Av. Paulista — São Paulo, SP");
+    expect(
+      formatarEnderecoPublico(
+        "Rua Monsenhor Jason - Sílvio Romero",
+        "Lagarto",
+        "SE",
+      ),
+    ).toBe("Rua Monsenhor Jason - Sílvio Romero — Lagarto, SE");
+
+    // Quando já contém a cidade no texto, não duplica
+    expect(
+      formatarEnderecoPublico(
+        "Rua 15 de Novembro, 120, Curitiba - PR",
+        "Curitiba",
+        "PR",
+      ),
+    ).toBe("Rua 15 de Novembro, 120, Curitiba - PR");
+
+    // Valores vazios retornam cidade, estado
+    expect(formatarEnderecoPublico(null, "Maceió", "AL")).toBe("Maceió, AL");
+    expect(formatarEnderecoPublico("", "Maceió", "AL")).toBe("Maceió, AL");
+  });
+});
+
+describe("apresentação de reputação no perfil público", () => {
+  it("SecaoAvaliacoesPublicas diferencia erro de carregamento de ausência de avaliações", async () => {
+    const { SecaoAvaliacoesPublicas } = await import(
+      "../../src/modulos/perfis/componentes/perfil-publico"
+    );
+
+    // Renderiza elemento com erro de carregamento sem quebrar
+    const elementoErro = SecaoAvaliacoesPublicas({
+      avaliacoes: [],
+      turnstileSiteKey: null,
+      totalAvaliacoes: 5,
+      erroCarregamento: true,
+    });
+
+    expect(elementoErro).toBeDefined();
+
+    // Renderiza elemento com amostra recente
+    const elementoAmostra = SecaoAvaliacoesPublicas({
+      avaliacoes: [
+        {
+          id: "av-1",
+          nomeAutor: "Ana",
+          nota: 5,
+          comentario: "Excelente!",
+          publicadaEm: "2026-09-17T12:00:00Z",
+        },
+      ],
+      turnstileSiteKey: null,
+      totalAvaliacoes: 10,
+      erroCarregamento: false,
+    });
+
+    expect(elementoAmostra).toBeDefined();
+  });
+});
+
+

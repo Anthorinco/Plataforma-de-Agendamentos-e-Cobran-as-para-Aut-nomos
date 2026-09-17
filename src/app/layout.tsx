@@ -54,13 +54,33 @@ type LayoutRaizProps = Readonly<{
   children: ReactNode;
 }>;
 
+const localizacaoClerk = {
+  ...ptBR,
+  signIn: {
+    ...ptBR.signIn,
+    start: {
+      ...ptBR.signIn?.start,
+      subtitle: "para continuar no agendaJá",
+      titleCombined: "Continuar no agendaJá",
+    },
+  },
+  signUp: {
+    ...ptBR.signUp,
+    start: {
+      ...ptBR.signUp?.start,
+      subtitle: "para começar no agendaJá",
+      subtitleCombined: "para começar no agendaJá",
+    },
+  },
+};
+
 export default function LayoutRaiz({ children }: LayoutRaizProps) {
   return (
     <html lang="pt-BR" suppressHydrationWarning>
       <body className={`${fonteDisplay.variable} ${fonteCorpo.variable}`}>
         <ClerkProvider
           dynamic
-          localization={ptBR}
+          localization={localizacaoClerk}
           appearance={{
             variables: {
               colorPrimary: "var(--primary)",

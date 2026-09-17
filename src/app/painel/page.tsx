@@ -166,9 +166,27 @@ export default async function PaginaInicialPainel() {
         </CardHeader>
         <CardContent className="grid gap-3">
           {agenda.sucesso && proximas.length === 0 ? (
-            <p className="py-8 text-center text-sm text-muted-foreground">
-              Nenhum atendimento nos próximos 7 dias.
-            </p>
+            <div className="flex flex-col items-center justify-center py-8 text-center">
+              <p className="text-sm text-muted-foreground">
+                Nenhum atendimento agendado para os próximos 7 dias.
+              </p>
+              <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+                <Button asChild variant="outline" size="sm">
+                  <Link href="/painel/agenda">
+                    <CalendarDaysIcon className="size-4" aria-hidden="true" />
+                    Consultar agenda completa
+                  </Link>
+                </Button>
+                {dadosPerfil.slug ? (
+                  <Button asChild variant="ghost" size="sm">
+                    <Link href={`/p/${dadosPerfil.slug}`}>
+                      Ver link de agendamentos
+                      <ArrowRightIcon className="size-4" aria-hidden="true" />
+                    </Link>
+                  </Button>
+                ) : null}
+              </div>
+            </div>
           ) : null}
           {proximas.map((reserva) => (
             <Link

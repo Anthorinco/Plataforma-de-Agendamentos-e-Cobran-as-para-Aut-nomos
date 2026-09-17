@@ -492,9 +492,7 @@ function FormularioServico({
             aria-describedby={`regraCobranca-ajuda${errosPorCampo.regraCobranca ? " regraCobranca-erro" : ""}`}
           >
             <option value="PRESENCIAL">Pagamento presencial (no local)</option>
-            <option value="SINAL">
-              Sinal antecipado via Pix (garante a vaga)
-            </option>
+            <option value="SINAL">Sinal antecipado via Pix</option>
             <option value="INTEGRAL_ANTECIPADO">
               100% antecipado no agendamento
             </option>
@@ -510,7 +508,7 @@ function FormularioServico({
             {regra === "PRESENCIAL" &&
               "O cliente paga o valor total no dia do atendimento."}
             {regra === "SINAL" &&
-              "O cliente transfere uma entrada por Pix para confirmar e o restante no dia."}
+              "O cliente informa o Pix; confira o recebimento e aprove a reserva. O restante é pago no dia."}
             {regra === "INTEGRAL_ANTECIPADO" &&
               "O cliente paga o valor total antecipadamente."}
           </p>
@@ -574,7 +572,7 @@ function FormularioServico({
         </div>
       ) : null}
 
-      <DialogFooter className="sticky -bottom-6 mt-2 border-t bg-background py-4">
+      <DialogFooter className="sticky -bottom-6 mt-2 border-t bg-card py-4">
         <Button type="submit" disabled={pendente}>
           {pendente ? (
             <LoaderCircleIcon className="animate-spin" aria-hidden="true" />

@@ -33,8 +33,8 @@ export const configuracaoEstadoReserva: Readonly<
     descricaoCliente:
       "O horário fica reservado temporariamente enquanto você segue as instruções do profissional.",
     Icone: CircleDollarSignIcon,
-    classe: "border-attention/25 bg-attention/5 text-attention",
-    borda: "border-l-attention/60",
+    classe: "border-attention/30 bg-attention-muted text-attention font-medium",
+    borda: "border-l-attention",
   },
   AGUARDANDO_CONFIRMACAO: {
     rotulo: "Aguardando confirmação",
@@ -42,16 +42,16 @@ export const configuracaoEstadoReserva: Readonly<
     descricaoCliente:
       "Aguarde a confirmação antes de considerar o horário garantido.",
     Icone: Clock3Icon,
-    classe: "border-attention/25 bg-attention/5 text-attention",
-    borda: "border-l-attention/60",
+    classe: "border-attention/30 bg-attention-muted text-attention font-medium",
+    borda: "border-l-attention",
   },
   CONFIRMADA: {
     rotulo: "Confirmada",
     tituloCliente: "Sua reserva está confirmada",
     descricaoCliente: "Confira o horário e os detalhes do atendimento abaixo.",
     Icone: CircleCheckBigIcon,
-    classe: "border-success/25 bg-success/5 text-success",
-    borda: "border-l-success/60",
+    classe: "border-success/30 bg-success-muted text-success font-medium",
+    borda: "border-l-success",
   },
   ALTERACAO_SOLICITADA: {
     rotulo: "Alteração solicitada",
@@ -59,8 +59,8 @@ export const configuracaoEstadoReserva: Readonly<
     descricaoCliente:
       "O profissional precisa aprovar ou recusar a alteração antes que ela tenha efeito.",
     Icone: RefreshCwIcon,
-    classe: "border-attention/25 bg-attention/5 text-attention",
-    borda: "border-l-attention/60",
+    classe: "border-attention/30 bg-attention-muted text-attention font-medium",
+    borda: "border-l-attention",
   },
   RECUSADA: {
     rotulo: "Recusada",
@@ -68,17 +68,16 @@ export const configuracaoEstadoReserva: Readonly<
     descricaoCliente:
       "Você pode voltar ao perfil e escolher outro horário disponível.",
     Icone: BanIcon,
-    classe: "border-destructive/25 bg-destructive/5 text-destructive",
-    borda: "border-l-destructive/60",
+    classe: "border-destructive/30 bg-destructive-muted text-destructive font-medium",
+    borda: "border-l-destructive",
   },
   CANCELADA: {
     rotulo: "Cancelada",
     tituloCliente: "A reserva foi cancelada",
     descricaoCliente: "Este horário não está mais reservado para você.",
     Icone: CalendarX2Icon,
-    classe:
-      "border-muted-foreground/25 bg-muted-foreground/5 text-muted-foreground",
-    borda: "border-l-muted-foreground/60",
+    classe: "border-border bg-muted/60 text-muted-foreground font-medium",
+    borda: "border-l-border",
   },
   EXPIRADA: {
     rotulo: "Expirada",
@@ -86,9 +85,8 @@ export const configuracaoEstadoReserva: Readonly<
     descricaoCliente:
       "O horário foi liberado e pode ser escolhido novamente se ainda estiver disponível.",
     Icone: TimerOffIcon,
-    classe:
-      "border-muted-foreground/25 bg-muted-foreground/5 text-muted-foreground",
-    borda: "border-l-muted-foreground/60",
+    classe: "border-border bg-muted/60 text-muted-foreground font-medium",
+    borda: "border-l-border",
   },
   CONCLUIDA: {
     rotulo: "Concluída",
@@ -96,8 +94,8 @@ export const configuracaoEstadoReserva: Readonly<
     descricaoCliente:
       "Obrigado por usar a plataforma para organizar sua reserva.",
     Icone: BadgeCheckIcon,
-    classe: "border-success/25 bg-success/5 text-success",
-    borda: "border-l-success/60",
+    classe: "border-success/30 bg-success-muted text-success font-medium",
+    borda: "border-l-success",
   },
   NAO_COMPARECEU: {
     rotulo: "Não compareceu",
@@ -105,9 +103,8 @@ export const configuracaoEstadoReserva: Readonly<
     descricaoCliente:
       "Se precisar esclarecer o registro, converse diretamente com o profissional.",
     Icone: UserXIcon,
-    classe:
-      "border-muted-foreground/25 bg-muted-foreground/5 text-muted-foreground",
-    borda: "border-l-muted-foreground/60",
+    classe: "border-border bg-muted/60 text-muted-foreground font-medium",
+    borda: "border-l-border",
   },
 };
 

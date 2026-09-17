@@ -220,7 +220,13 @@ export function GerenciarIntegracoes({
           </div>
           <Badge
             variant="outline"
-            className={`shrink-0 ${status.estado === "CONECTADA" ? "text-success border-success/25" : status.estado === "DESCONECTADA" ? "text-muted-foreground" : "text-attention border-attention/25"}`}
+            className={`shrink-0 ${
+              status.estado === "CONECTADA"
+                ? "bg-success-muted text-success border-success/30"
+                : status.estado === "DESCONECTADA"
+                  ? "bg-muted/60 text-muted-foreground border-border"
+                  : "bg-attention-muted text-attention border-attention/30"
+            }`}
           >
             {rotulosEstado[status.estado]}
           </Badge>

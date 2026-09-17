@@ -263,7 +263,7 @@ export function FormularioPerfil({
         const complementoBairro = endereco.bairro
           ? ` - ${endereco.bairro}`
           : "";
-        setEnderecoCompleto(`${endereco.logradouro}${complementoBairro}, nº `);
+        setEnderecoCompleto(`${endereco.logradouro}${complementoBairro}`);
       }
 
       toast.success("Cidade, estado e endereço preenchidos pelo CEP!");
@@ -336,7 +336,12 @@ export function FormularioPerfil({
       biografia: String(form.get("biografia") ?? "").trim() || null,
       telefoneWhatsapp: telefoneE164,
       instagram: String(form.get("instagram") ?? "").trim() || null,
-      enderecoCompleto: enderecoCompleto.trim() || null,
+      enderecoCompleto:
+        enderecoCompleto
+          .replace(/,\s*n[º°.]*\s*$/i, "")
+          .replace(/,\s*n[uú]mero\s*$/i, "")
+          .replace(/,\s*num\b\.?\s*$/i, "")
+          .trim() || null,
       instrucoesCobrancaExterna:
         String(form.get("instrucoesCobrancaExterna") ?? "").trim() || null,
       cidade: cidade.trim(),
@@ -380,7 +385,7 @@ export function FormularioPerfil({
           if (secao) secao.open = true;
         }}
       >
-        <div className="sticky top-15 z-10 flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-background p-3 lg:top-3">
+        <div className="sticky top-15 z-10 flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card/95 backdrop-blur shadow-popover p-3 lg:top-3">
           <p className="text-sm text-muted-foreground">
             {perfil
               ? "Revise as seções e salve suas alterações."
@@ -721,7 +726,7 @@ export function FormularioPerfil({
                   id="instrucoesCobrancaExterna"
                   name="instrucoesCobrancaExterna"
                   defaultValue={perfil?.instrucoesCobrancaExterna ?? ""}
-                  placeholder="Ex.: Para confirmar sua vaga com sinal, faça o Pix de 50% para a chave (11) 99999-9999 e envie o comprovante. O restante é pago no dia do atendimento."
+                  placeholder="Ex.: Faça o Pix de 50% para a chave (11) 99999-9999 e avise após pagar. Vou conferir o recebimento e aprovar a reserva; o restante é pago no dia."
                   rows={3}
                   aria-invalid={Boolean(
                     errosPorCampo.instrucoesCobrancaExterna,

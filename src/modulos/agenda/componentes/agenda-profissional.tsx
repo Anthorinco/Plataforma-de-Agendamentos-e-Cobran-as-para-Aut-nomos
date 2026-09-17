@@ -277,7 +277,7 @@ export function AgendaProfissional({
       {resumo.reservas.some(
         (r) => r.permissoes.podeConfirmar || r.permissoes.podeDecidirAlteracao,
       ) ? (
-        <section className="rounded-lg border border-attention/25 bg-attention/5 p-4 sm:p-5 space-y-4">
+        <section className="rounded-lg border border-attention/30 bg-attention-muted p-4 sm:p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Clock3Icon
@@ -557,7 +557,7 @@ export function AgendaProfissional({
       </Tabs>
 
       <DialogAcaoReserva
-        acao={acaoSelecionada}
+        acao={acaoSelecionada ? { ...acaoSelecionada, fusoHorario } : null}
         pendente={carregando}
         fechar={() => setAcaoSelecionada(null)}
         concluir={executarAcao}

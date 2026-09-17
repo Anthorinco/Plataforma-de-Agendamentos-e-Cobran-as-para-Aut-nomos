@@ -1,6 +1,6 @@
-import { LoaderCircleIcon } from "lucide-react";
+import { Clock3Icon, LoaderCircleIcon } from "lucide-react";
 
-import { formatarDataHora } from "@/compartilhado/formatacao";
+import { formatarDataHora, formatarDinheiro } from "@/compartilhado/formatacao";
 import { Button } from "@/componentes/ui/button";
 import {
   Dialog,
@@ -25,6 +25,7 @@ export type AcaoReserva =
 export type AcaoReservaSelecionada = Readonly<{
   reserva: ReservaDTO;
   tipo: AcaoReserva;
+  fusoHorario?: string;
 }>;
 
 type DialogAcaoReservaProps = Readonly<{
@@ -43,11 +44,14 @@ export function DialogAcaoReserva({
   if (!acao) return null;
 
   const { reserva, tipo } = acao;
+  const fusoHorario = acao.fusoHorario || reserva.profissional.fusoHorario;
   const pedeMotivo = tipo === "RECUSAR";
   const pedePagamento = tipo === "CONCLUIDA";
   const pagamentoAntecipadoInformado = Boolean(
     reserva.pagamentoInformadoEm || reserva.pagamentoConfirmadoEm,
   );
+
+  const ehCancelamento = reserva.solicitacaoAlteracao?.tipo === "CANCELAMENTO";
 
   // Textos personalizados e ultra claros para cada ação
   const configuracoes: Record<
@@ -57,14 +61,14 @@ export function DialogAcaoReserva({
     CONFIRMAR: {
       titulo: "Confirmar reserva",
       descricao: pagamentoAntecipadoInformado
-        ? `Confirme a reserva de ${reserva.cliente.nome} depois de conferir o pagamento informado. A agenda será atualizada imediatamente.`
+        ? `Confirme a reserva de ${reserva.cliente.nome} após verificar o pagamento na sua conta. A agenda será atualizada imediatamente.`
         : `Confirme que pode atender ${reserva.cliente.nome} neste horário. A agenda será atualizada imediatamente.`,
       botao: "Confirmar reserva",
       variante: "default",
     },
     RECUSAR: {
       titulo: "Recusar agendamento",
-      descricao: `Ao recusar, o horário na sua agenda será liberado imediatamente para outros clientes. Por favor, informe o motivo para avisarmos o cliente com transparência.`,
+      descricao: `Ao recusar, o horário na sua agenda será liberado imediatamente para outros clientes. Informe o motivo para avisarmos o cliente com transparência.`,
       botao: "Recusar agendamento",
       variante: "destructive",
     },
@@ -81,15 +85,17 @@ export function DialogAcaoReserva({
       variante: "destructive",
     },
     APROVAR_ALTERACAO: {
-      titulo: "Aprovar alteração",
-      descricao: "Confira o pedido abaixo antes de alterar a reserva.",
-      botao: "Aprovar alteração",
-      variante: "default",
+      titulo: ehCancelamento ? "Aprovar cancelamento" : "Aprovar remarcação",
+      descricao: ehCancelamento
+        ? `O agendamento de ${reserva.cliente.nome} será cancelado e o horário liberado na sua agenda.`
+        : "Confira a comparação de horários abaixo antes de aprovar a mudança.",
+      botao: ehCancelamento ? "Aprovar cancelamento" : "Aprovar remarcação",
+      variante: ehCancelamento ? "destructive" : "default",
     },
     RECUSAR_ALTERACAO: {
-      titulo: "Recusar pedido de mudança",
-      descricao: `O agendamento original de ${reserva.cliente.nome} será mantido.`,
-      botao: "Recusar pedido",
+      titulo: ehCancelamento ? "Recusar cancelamento" : "Recusar remarcação",
+      descricao: `O agendamento no horário original de ${reserva.cliente.nome} será mantido ativo na sua agenda.`,
+      botao: ehCancelamento ? "Manter agendamento" : "Recusar remarcação",
       variante: "outline",
     },
   };
@@ -109,31 +115,63 @@ export function DialogAcaoReserva({
           <DialogDescription>{config.descricao}</DialogDescription>
         </DialogHeader>
 
+        {/* RESUMO COMPACTO DA RESERVA */}
+        <div className="rounded-lg border bg-muted/30 p-3.5 text-sm">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <span className="font-semibold text-foreground">
+              {reserva.cliente.nome}
+            </span>
+            <span className="font-display font-semibold text-foreground">
+              {formatarDinheiro(reserva.precoTotalCentavos)}
+            </span>
+          </div>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {reserva.servicos.map((s) => s.nome).join(" + ")}
+          </p>
+          <div className="mt-2 flex items-center gap-1.5 text-xs font-medium text-foreground">
+            <Clock3Icon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <time dateTime={reserva.inicio}>
+              {formatarDataHora(reserva.inicio, fusoHorario)}
+            </time>
+          </div>
+        </div>
+
         {(tipo === "APROVAR_ALTERACAO" || tipo === "RECUSAR_ALTERACAO") &&
         reserva.solicitacaoAlteracao ? (
-          <dl className="grid gap-2 rounded-lg border bg-muted/35 p-4 text-sm">
-            <div>
-              <dt className="font-semibold">Tipo do pedido</dt>
-              <dd>
-                {reserva.solicitacaoAlteracao.tipo === "REMARCACAO"
-                  ? "Remarcação"
-                  : "Cancelamento"}
-              </dd>
-            </div>
-            <div>
-              <dt className="font-semibold">Motivo informado</dt>
-              <dd className="whitespace-pre-wrap">
-                {reserva.solicitacaoAlteracao.motivo}
-              </dd>
+          <dl className="grid gap-2.5 rounded-lg border border-attention/30 bg-attention-muted p-3.5 text-sm">
+            <div className="flex items-center justify-between text-xs text-attention font-semibold uppercase tracking-wider">
+              <span>Pedido de {reserva.solicitacaoAlteracao.tipo === "REMARCACAO" ? "Remarcação" : "Cancelamento"}</span>
             </div>
             {reserva.solicitacaoAlteracao.novoInicio ? (
-              <div>
-                <dt className="font-semibold">Novo horário solicitado</dt>
-                <dd>
-                  {formatarDataHora(
-                    reserva.solicitacaoAlteracao.novoInicio,
-                    reserva.profissional.fusoHorario,
-                  )}
+              <div className="grid gap-1 border-t border-attention/20 pt-2 text-xs">
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Horário atual:</span>
+                  <span className="line-through text-muted-foreground">
+                    {formatarDataHora(reserva.inicio, fusoHorario)}
+                  </span>
+                </div>
+                <div className="flex justify-between font-semibold text-foreground">
+                  <span>Novo horário solicitado:</span>
+                  <span className="text-primary font-bold">
+                    {formatarDataHora(
+                      reserva.solicitacaoAlteracao.novoInicio,
+                      fusoHorario,
+                    )}
+                  </span>
+                </div>
+              </div>
+            ) : (
+              <div className="border-t border-attention/20 pt-2 text-xs text-muted-foreground">
+                <p>
+                  O cliente solicitou o cancelamento desta reserva. Ao aprovar, o horário atual será desmarcado e liberado na sua agenda.
+                </p>
+              </div>
+            )}
+            {reserva.solicitacaoAlteracao.motivo ? (
+              <div className="border-t border-attention/20 pt-2">
+                <dt className="text-xs font-medium text-muted-foreground">Motivo informado pelo cliente:</dt>
+                <dd className="mt-1 text-xs text-foreground whitespace-pre-wrap">
+                  {reserva.solicitacaoAlteracao.motivo}
                 </dd>
               </div>
             ) : null}

@@ -297,15 +297,22 @@ export async function obterPerfilPublicoAction(
     async ({ slug }) => {
       await registrarTentativaPublica("OBTER_PERFIL_PUBLICO", 120, 15);
       const perfil = await obterPerfilPublicavelPorSlug(slug);
-      const integracao = await obterPrisma().integracaoWhatsApp.findUnique({
-        where: { perfilProfissionalId: perfil.id },
-        select: {
-          estado: true,
-          botAtivo: true,
-          numeroConectado: true,
-          codigoAtivacaoPublico: true,
-        },
-      });
+      const [integracao, agregacaoAvaliacoes] = await Promise.all([
+        obterPrisma().integracaoWhatsApp.findUnique({
+          where: { perfilProfissionalId: perfil.id },
+          select: {
+            estado: true,
+            botAtivo: true,
+            numeroConectado: true,
+            codigoAtivacaoPublico: true,
+          },
+        }),
+        obterPrisma().avaliacao.aggregate({
+          where: { perfilProfissionalId: perfil.id },
+          _avg: { nota: true },
+          _count: { _all: true },
+        }),
+      ]);
       const numeroAtendimento =
         integracao?.numeroConectado?.replace(/\D/g, "") ?? "";
       const urlAtendimentoWhatsapp =
@@ -329,6 +336,8 @@ export async function obterPerfilPublicoAction(
         estado: perfil.estado,
         fusoHorario: perfil.fusoHorario,
         urlAtendimentoWhatsapp,
+        mediaAvaliacoes: agregacaoAvaliacoes._avg.nota ?? null,
+        quantidadeAvaliacoes: agregacaoAvaliacoes._count._all,
       };
     },
   );
