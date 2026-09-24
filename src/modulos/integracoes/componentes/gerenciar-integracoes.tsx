@@ -184,17 +184,26 @@ export function GerenciarIntegracoes({
       <Alert variant="warning">
         <AlertTriangleIcon aria-hidden="true" />
         <AlertTitle>Leia antes de conectar um número</AlertTitle>
-        <AlertDescription className="space-y-2">
+        <AlertDescription className="space-y-2 text-sm leading-relaxed">
           <p>
             Ao conectar seu WhatsApp, o AgendaJá funcionará como um aparelho
             conectado (como no WhatsApp Web) para atender seus clientes e
             agendar horários de forma automática.
           </p>
           <p>
-            Nosso sistema foi projetado para responder apenas a solicitações de
-            agendamento, mas, para garantir total privacidade das suas conversas
-            particulares,{" "}
-            <strong>recomendamos um número exclusivo de trabalho</strong>. Você
+            <strong>Aviso de segurança e risco de bloqueio:</strong> Como a conexão
+            utiliza a tecnologia de aparelho conectado (WhatsApp Web), existe um
+            risco residual de bloqueio ou perda do número por parte da Meta. Para rotinas
+            normais de atendimento (como <strong>menos de 100 clientes no mês</strong>),
+            esse risco é considerado <strong>estatisticamente muito baixo</strong>, pois o
+            sistema não realiza disparos promocionais em massa e envia apenas mensagens transacionais
+            solicitadas pelos próprios clientes (confirmações e lembretes).
+          </p>
+          <p>
+            Ainda assim, para garantir total privacidade das suas conversas
+            particulares e segurança da sua linha,{" "}
+            <strong>recomendamos fortemente um número exclusivo de trabalho</strong> (evitando
+            chips novos recém-comprados sem histórico de uso). Você
             tem total liberdade para escolher qual número deseja conectar.
           </p>
         </AlertDescription>
@@ -242,9 +251,9 @@ export function GerenciarIntegracoes({
                 onChange={(evento) => setAceitouRiscos(evento.target.checked)}
               />
               <span>
-                <strong>Li e entendi.</strong> Estou ciente da recomendação de
-                usar um <strong>número exclusivo de trabalho</strong> e desejo
-                prosseguir com a conexão deste número.
+                <strong>Li e entendi.</strong> Estou ciente de que existe risco de bloqueio
+                do número (baixo para rotinas normais de até 100 clientes/mês com mensagens solicitadas)
+                e da recomendação de usar um <strong>número exclusivo de trabalho</strong>.
               </span>
             </label>
           ) : null}

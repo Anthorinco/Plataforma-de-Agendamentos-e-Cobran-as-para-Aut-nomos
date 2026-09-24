@@ -259,6 +259,7 @@ describe("estados iniciais dos módulos visuais", () => {
     expect(html).toContain("Leia antes de conectar um número");
     expect(html).toContain("Li e entendi");
     expect(html).toContain("número exclusivo de trabalho");
+    expect(html).toContain("menos de 100 clientes no mês");
     expect(html).toContain("Gerar QR Code");
     expect(html).not.toContain("Google Agenda");
     expect(html).not.toContain("100% automático");
