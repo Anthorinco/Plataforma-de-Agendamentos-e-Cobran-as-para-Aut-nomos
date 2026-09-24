@@ -15,13 +15,15 @@ export default clerkMiddleware({
       "font-src": ["'self'", "data:"],
       "connect-src": [
         "'self'",
-        "https://api.stripe.com",
+        "https://api.mercadopago.com",
+        "https://*.mercadopago.com",
         "https://challenges.cloudflare.com",
         "https://*.sentry.io",
       ],
       "frame-src": [
         "'self'",
-        "https://js.stripe.com",
+        "https://www.mercadopago.com",
+        "https://*.mercadopago.com",
         "https://challenges.cloudflare.com",
       ],
     },

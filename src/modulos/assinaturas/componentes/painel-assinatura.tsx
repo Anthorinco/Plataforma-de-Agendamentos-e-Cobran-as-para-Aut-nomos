@@ -26,14 +26,14 @@ import {
   CardTitle,
 } from "@/componentes/ui/card";
 import {
-  abrirPortalAssinaturaAction,
+  cancelarAssinaturaAction,
   iniciarCheckoutAssinaturaAction,
 } from "@/modulos/assinaturas/acoes";
 import type {
   AssinaturaDTO,
   EstadoAssinatura,
 } from "@/modulos/assinaturas/contratos";
-import { PLANO_ANUAL, PLANO_MENSAL, PLANO_MENSAL_LEGADO, type CicloAssinatura } from "@/modulos/assinaturas/plano";
+import { PLANO_ANUAL, PLANO_MENSAL, type CicloAssinatura } from "@/modulos/assinaturas/plano";
 
 const estados: Readonly<
   Record<
@@ -57,21 +57,22 @@ const estados: Readonly<
   PAGAMENTO_ATRASADO: {
     rotulo: "Pagamento pendente",
     descricao:
-      "Houve uma tentativa de cobrança não autorizada. Atualize sua forma de pagamento.",
-    classe: "bg-attention-muted text-attention border-attention/30",
-    Icone: AlertTriangleIcon,
+      "A renovação ainda não foi confirmada. Confira a cobrança na sua conta Mercado Pago.",
+    classe: "bg-warning-muted text-warning border-warning/30",
+    Icone: PauseCircleIcon,
   },
   CANCELAMENTO_AGENDADO: {
     rotulo: "Cancelamento agendado",
-    descricao: "Sua assinatura continuará ativa até o fim do período já pago.",
-    classe: "bg-muted/60 text-muted-foreground border-border",
-    Icone: PauseCircleIcon,
+    descricao:
+      "A renovação foi desativada. O acesso segue liberado até o final do período já pago.",
+    classe: "bg-warning-muted text-warning border-warning/30",
+    Icone: Clock3Icon,
   },
   INATIVA: {
     rotulo: "Plano inativo",
     descricao:
-      "O painel está em modo somente leitura. Assine para voltar a receber agendamentos.",
-    classe: "bg-attention-muted text-attention border-attention/30",
+      "Seus agendamentos públicos estão pausados. Assine para voltar a receber reservas.",
+    classe: "bg-destructive/10 text-destructive border-destructive/20",
     Icone: XCircleIcon,
   },
 };
@@ -82,8 +83,8 @@ const beneficiosInclusos = [
   "Registro de cobrança externa por Pix, com conferência do profissional",
   "Gestão completa de horários, folgas e bloqueios de agenda",
   "Atalho para conversar diretamente com o cliente pelo WhatsApp",
-  "Lembretes de atendimento por e-mail",
-  "Resumo de valores recebidos, pendentes e previstos",
+  "Lembretes e avisos automatizados",
+  "Painel com métricas de atendimentos",
 ];
 
 export function PainelAssinatura({
@@ -92,6 +93,8 @@ export function PainelAssinatura({
 }: Readonly<{ assinatura: AssinaturaDTO; ofertaNovaAtiva?: boolean }>) {
   const [pendente, iniciarTransicao] = useTransition();
   const [erro, setErro] = useState<string | null>(null);
+  const [confirmandoCancelamento, setConfirmandoCancelamento] = useState(false);
+  const [sucessoCancelamento, setSucessoCancelamento] = useState(false);
 
   const isVitalicio =
     assinatura.estado === "ATIVA" &&
@@ -110,14 +113,11 @@ export function PainelAssinatura({
       }
     : estados[assinatura.estado];
 
-  function redirecionar(tipo: "CHECKOUT" | "PORTAL", ciclo: CicloAssinatura = "MENSAL") {
+  function redirecionar(ciclo: CicloAssinatura) {
     setErro(null);
     iniciarTransicao(async () => {
       try {
-        const resultado =
-          tipo === "CHECKOUT"
-            ? await iniciarCheckoutAssinaturaAction({ ciclo })
-            : await abrirPortalAssinaturaAction();
+        const resultado = await iniciarCheckoutAssinaturaAction({ ciclo });
         if (!resultado.sucesso) {
           setErro(resultado.erro.mensagem);
           return;
@@ -131,11 +131,30 @@ export function PainelAssinatura({
     });
   }
 
+  function cancelarPlano() {
+    setErro(null);
+    iniciarTransicao(async () => {
+      try {
+        const resultado = await cancelarAssinaturaAction();
+        if (!resultado.sucesso) {
+          setErro(resultado.erro.mensagem);
+          return;
+        }
+        setConfirmandoCancelamento(false);
+        setSucessoCancelamento(true);
+      } catch {
+        setErro("Não foi possível cancelar o plano. Tente novamente em alguns instantes.");
+      }
+    });
+  }
+
   const gerenciar =
     !isVitalicio &&
+    assinatura.cobrancaMercadoPago &&
     (assinatura.estado === "ATIVA" ||
       assinatura.estado === "PAGAMENTO_ATRASADO" ||
       assinatura.estado === "CANCELAMENTO_AGENDADO");
+  const podeAssinar = assinatura.estado === "TESTE_ATIVO" || assinatura.estado === "INATIVA";
 
   return (
     <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
@@ -157,7 +176,7 @@ export function PainelAssinatura({
           <CardDescription>{estado.descricao}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
-          {!gerenciar && ofertaNovaAtiva ? (
+          {podeAssinar && ofertaNovaAtiva ? (
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="flex flex-col rounded-lg border p-4">
                 <p className="text-sm font-semibold">Mensal</p>
@@ -165,7 +184,7 @@ export function PainelAssinatura({
                   {formatarDinheiro(PLANO_MENSAL.precoCentavos)}<span className="ml-1 font-sans text-sm font-normal text-muted-foreground">/mês</span>
                 </p>
                 <p className="mt-2 grow text-sm text-muted-foreground">Cobrado todo mês. Cancele a renovação quando quiser.</p>
-                <Button variant="outline" onClick={() => redirecionar("CHECKOUT", "MENSAL")} disabled={pendente} className="mt-5 w-full">
+                <Button variant="outline" onClick={() => redirecionar("MENSAL")} disabled={pendente} className="mt-5 w-full">
                   Assinar mensal
                 </Button>
               </div>
@@ -177,15 +196,15 @@ export function PainelAssinatura({
                 <p className="mt-2 grow text-sm text-muted-foreground">
                   Você paga {formatarDinheiro(PLANO_ANUAL.precoCentavos)} por 12 meses de acesso. A cobrança se repete a cada ano até você cancelar.
                 </p>
-                <Button onClick={() => redirecionar("CHECKOUT", "ANUAL")} disabled={pendente} className="mt-5 w-full">
+                <Button onClick={() => redirecionar("ANUAL")} disabled={pendente} className="mt-5 w-full">
                   Assinar anual
                 </Button>
               </div>
             </div>
-          ) : !gerenciar ? (
+          ) : podeAssinar ? (
             <p className="flex flex-wrap items-baseline gap-2">
               <strong className="font-display text-4xl font-semibold">
-                {formatarDinheiro(PLANO_MENSAL_LEGADO.precoCentavos)}
+                {formatarDinheiro(PLANO_MENSAL.precoCentavos)}
               </strong>
               <span className="text-muted-foreground">por mês</span>
             </p>
@@ -206,7 +225,7 @@ export function PainelAssinatura({
               <AlertDescription>
                 Seus dados continuam salvos.{" "}
                 {gerenciar
-                  ? "Atualize a cobrança para voltar a fazer alterações."
+                  ? "Confira seu pagamento no Mercado Pago ou fale com o suporte."
                   : "Assine para voltar a fazer alterações e receber reservas."}
               </AlertDescription>
             </Alert>
@@ -220,41 +239,86 @@ export function PainelAssinatura({
             </div>
           ) : (
             <div className="space-y-3 border-y py-5">
-              {gerenciar || !ofertaNovaAtiva ? (
-                <Button
-                  onClick={() => redirecionar(gerenciar ? "PORTAL" : "CHECKOUT")}
-                  disabled={pendente}
-                  size="lg"
-                  className="w-full sm:w-auto"
-                >
-                  {pendente ? (
-                    <LoaderCircleIcon className="animate-spin" aria-hidden="true" />
+              {gerenciar ? (
+                <div className="space-y-3">
+                  {assinatura.estado === "PAGAMENTO_ATRASADO" ? (
+                    <p className="text-sm text-muted-foreground">Verifique o pagamento no Mercado Pago. Se precisar de ajuda, <Link href="/contato" className="underline">fale conosco</Link>.</p>
+                  ) : assinatura.estado === "CANCELAMENTO_AGENDADO" ? (
+                    <p className="text-sm text-muted-foreground">A renovação já foi cancelada. Seu acesso segue até a data indicada ao lado.</p>
+                  ) : confirmandoCancelamento ? (
+                    <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 space-y-3">
+                      <p className="text-sm font-medium text-destructive">
+                        Deseja cancelar a renovação da sua assinatura?
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        Seu acesso permanecerá ativo até o final do período vigente. Nenhuma nova cobrança será realizada no Mercado Pago.
+                      </p>
+                      <div className="flex flex-wrap gap-2">
+                        <Button
+                          variant="destructive"
+                          size="sm"
+                          disabled={pendente}
+                          onClick={cancelarPlano}
+                        >
+                          {pendente ? (
+                            <LoaderCircleIcon className="animate-spin" aria-hidden="true" />
+                          ) : null}
+                          Confirmar cancelamento
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          disabled={pendente}
+                          onClick={() => setConfirmandoCancelamento(false)}
+                        >
+                          Manter plano ativo
+                        </Button>
+                      </div>
+                    </div>
                   ) : (
-                    <CreditCardIcon aria-hidden="true" />
+                    <div className="flex flex-wrap items-center gap-3">
+                      <Button
+                        variant="outline"
+                        disabled={pendente}
+                        size="lg"
+                        className="w-full sm:w-auto"
+                        onClick={() => setConfirmandoCancelamento(true)}
+                      >
+                        {pendente ? (
+                          <LoaderCircleIcon className="animate-spin" aria-hidden="true" />
+                        ) : (
+                          <CreditCardIcon aria-hidden="true" />
+                        )}
+                        Cancelar renovação
+                      </Button>
+                    </div>
                   )}
-                  {gerenciar
-                    ? assinatura.estado === "PAGAMENTO_ATRASADO"
-                      ? "Atualizar pagamento"
-                      : "Gerenciar assinatura"
-                    : "Assinar plano mensal"}
-                </Button>
+                </div>
+              ) : assinatura.estado === "ATIVA" && !assinatura.cobrancaMercadoPago ? (
+                <p className="text-sm text-muted-foreground">Seu acesso foi concedido sem uma assinatura vinculada ao Mercado Pago. Para dúvidas sobre cobranças anteriores, <Link href="/contato" className="underline">fale conosco</Link>.</p>
+              ) : podeAssinar && !ofertaNovaAtiva ? (
+                <p className="text-sm text-muted-foreground">A contratação estará disponível quando a integração de pagamento for configurada.</p>
               ) : null}
-              {!gerenciar && assinatura.estado === "INATIVA" ? (
-                <Button
-                  variant="ghost"
-                  disabled={pendente}
-                  onClick={() => redirecionar("PORTAL")}
-                >
-                  Consultar faturas anteriores
-                </Button>
+              {sucessoCancelamento ? (
+                <Alert variant="default" className="border-success/30 bg-success/5 text-success">
+                  <BadgeCheckIcon className="size-4" />
+                  <AlertTitle>Renovação cancelada com sucesso</AlertTitle>
+                  <AlertDescription className="text-xs text-muted-foreground">
+                    Sua assinatura não será mais renovada. {assinatura.fimPeriodoAtual && new Date(assinatura.fimPeriodoAtual) > new Date()
+                      ? "Você continuará com acesso até o término do período já pago."
+                      : "Seu acesso foi encerrado."}
+                  </AlertDescription>
+                </Alert>
               ) : null}
               <p className="text-sm text-muted-foreground">
                 {gerenciar
-                  ? "Cartão, faturas e cancelamento no portal do Stripe."
-                  : "O teste dura 14 dias após salvar o perfil. A assinatura é contratada separadamente."}
+                  ? "Cobrança e pagamentos processados com segurança via Mercado Pago."
+                  : podeAssinar
+                    ? "O teste dura 14 dias após salvar o perfil. A assinatura é contratada separadamente via Mercado Pago."
+                    : "Seu acesso permanece disponível conforme as condições da sua conta."}
               </p>
               <p className="text-xs text-muted-foreground">
-                Cancele a renovação quando quiser. Solicite reembolso nos 7 dias após a contratação inicial,
+                Cancele a renovação quando quiser diretamente no painel. Solicite reembolso nos 7 dias após a contratação inicial,
                 conforme a{" "}
                 <Link href="/reembolso" className="underline underline-offset-4">
                   política de reembolso
@@ -266,7 +330,7 @@ export function PainelAssinatura({
           {erro ? (
             <Alert variant="destructive" aria-live="polite">
               <AlertTriangleIcon aria-hidden="true" />
-              <AlertTitle>Não foi possível abrir a cobrança</AlertTitle>
+              <AlertTitle>Não foi possível processar a solicitação</AlertTitle>
               <AlertDescription>{erro}</AlertDescription>
             </Alert>
           ) : null}

@@ -174,8 +174,8 @@ export default function PaginaTermosDeUso() {
                     Processamento de Pagamento:
                   </strong>{" "}
                   Todas as transações de assinatura são processadas com
-                  criptografia de ponta a ponta pela plataforma{" "}
-                  <strong className="text-foreground">Stripe</strong>.
+                  criptografia de ponta a ponta pela instituição de pagamento{" "}
+                  <strong className="text-foreground">Mercado Pago</strong>.
                 </li>
                 <li>
                   <strong className="text-foreground">
@@ -205,7 +205,7 @@ export default function PaginaTermosDeUso() {
                 O usuário tem a liberdade de cancelar sua assinatura a qualquer
                 momento, sem necessidade de aviso prévio ou incidência de multas
                 contratuais, diretamente pelo painel de controle do usuário
-                através do Portal do Cliente Stripe.
+                com um único clique.
               </p>
               <p>
                 O cancelamento interrompe a próxima renovação. O acesso continua

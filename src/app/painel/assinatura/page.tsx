@@ -7,7 +7,7 @@ import { resolverContextoPainel } from "@/componentes/painel/contexto-painel";
 import { Alert, AlertDescription, AlertTitle } from "@/componentes/ui/alert";
 import { obterMinhaAssinaturaAction } from "@/modulos/assinaturas/acoes";
 import { PainelAssinatura } from "@/modulos/assinaturas/componentes/painel-assinatura";
-import { novosPrecosConfigurados } from "@/modulos/assinaturas/configuracao-precos";
+import { integracaoMercadoPagoConfigurada } from "@/modulos/assinaturas/configuracao-precos";
 import { obterMeuPerfilProfissionalAction } from "@/modulos/perfis/acoes";
 import { auth } from "@clerk/nextjs/server";
 
@@ -87,7 +87,7 @@ export default async function PaginaAssinatura({
         <Alert className="mb-6">
           <AlertTitle>Pagamento em processamento</AlertTitle>
           <AlertDescription>
-            O Stripe concluiu o checkout. A ativação aparecerá assim que a
+            O Mercado Pago concluiu o checkout. A ativação aparecerá assim que a
             confirmação segura for recebida.
           </AlertDescription>
         </Alert>
@@ -100,7 +100,7 @@ export default async function PaginaAssinatura({
           </AlertDescription>
         </Alert>
       ) : null}
-      <PainelAssinatura assinatura={contexto.assinatura!} ofertaNovaAtiva={novosPrecosConfigurados()} />
+      <PainelAssinatura assinatura={contexto.assinatura!} ofertaNovaAtiva={integracaoMercadoPagoConfigurada()} />
     </>
   );
 }

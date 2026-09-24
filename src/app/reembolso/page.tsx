@@ -152,8 +152,9 @@ export default function PaginaReembolso() {
                   &quot;Solicitação de Reembolso - 7 Dias&quot;
                 </em>{" "}
                 e o e-mail cadastrado na conta. O reembolso será processado
-                diretamente no cartão de crédito utilizado no checkout do Stripe
-                em até 2 (dois) dias úteis.
+                pelo Mercado Pago no meio de pagamento utilizado na contratação.
+                Confirmaremos o andamento por e-mail; o prazo para o crédito
+                aparecer depende do meio de pagamento e da instituição emissora.
               </p>
             </section>
 
@@ -185,16 +186,12 @@ export default function PaginaReembolso() {
                 <li>
                   Clique em{" "}
                   <strong className="text-foreground">
-                    Gerenciar no Stripe
-                  </strong>{" "}
-                  ou{" "}
-                  <strong className="text-foreground">
-                    Cancelar Assinatura
+                    Cancelar renovação do plano
                   </strong>
                   .
                 </li>
                 <li>
-                  Confirme a solicitação no portal oficial e seguro do Stripe.
+                  Confirme a solicitação de cancelamento no próprio painel.
                 </li>
               </ol>
             </section>
@@ -224,20 +221,20 @@ export default function PaginaReembolso() {
               >
                 4. Como Funciona o Estorno Financeiro
               </h2>
-              <p>Quando um reembolso é aprovado:</p>
+              <p>Quando um pedido de reembolso é aprovado:</p>
               <ul className="list-disc pl-5 space-y-1.5">
                 <li>
-                  O comando de estorno é emitido imediatamente através da API do{" "}
-                  <strong className="text-foreground">Stripe</strong>.
+                  Nossa equipe solicita a devolução do pagamento pelo{" "}
+                  <strong className="text-foreground">Mercado Pago</strong> e
+                  informa o andamento por e-mail.
                 </li>
                 <li>
-                  O prazo para que o crédito apareça na sua fatura varia de
-                  acordo com a administradora do seu cartão de crédito e costuma
-                  levar entre 5 e 10 dias úteis.
+                  O crédito volta pelo meio de pagamento original. O prazo de
+                  exibição no cartão ou na conta depende da instituição responsável.
                 </li>
                 <li>
-                  Você receberá uma confirmação de cancelamento e o recibo de
-                  estorno emitido pelo Stripe por e-mail.
+                  Enviaremos a confirmação da solicitação e, quando disponível,
+                  o comprovante do estorno.
                 </li>
               </ul>
             </section>

@@ -23,7 +23,7 @@ export function RodapePublico() {
                   className="size-4 shrink-0 text-primary"
                   aria-hidden="true"
                 />
-                <span className="font-medium text-foreground">Assinatura da plataforma processada via Stripe</span>
+                <span className="font-medium text-foreground">Assinatura da plataforma processada via Mercado Pago</span>
               </div>
               <p className="text-xs text-muted-foreground">
                 Os pagamentos dos serviços (Pix) são acertados e conferidos diretamente pelo profissional.
@@ -72,7 +72,7 @@ export function RodapePublico() {
             </ul>
           </div>
 
-          {/* Coluna Legal / Stripe Compliance */}
+          {/* Coluna Legal / Mercado Pago Compliance */}
           <div>
             <h3 className="text-sm font-semibold tracking-wider text-foreground uppercase">
               Legal e Políticas

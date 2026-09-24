@@ -10,6 +10,8 @@ const atribuicoesSensiveis = [
   "ORIGEM_HMAC_SECRET",
   "RESEND_API_KEY",
   "SENTRY_AUTH_TOKEN",
+  "MERCADOPAGO_ACCESS_TOKEN",
+  "MERCADOPAGO_WEBHOOK_SECRET",
   "STRIPE_SECRET_KEY",
   "STRIPE_WEBHOOK_SECRET",
   "TURNSTILE_SECRET_KEY",
@@ -18,6 +20,7 @@ const atribuicoesSensiveis = [
 const padroesDiretos = [
   { nome: "chave privada", regex: /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/g },
   { nome: "segredo Stripe", regex: /\bsk_(?:live|test)_[A-Za-z0-9]{16,}\b/g },
+  { nome: "token Mercado Pago", regex: /\b(?:APP_USR|TEST)-[A-Za-z0-9-]{30,}\b/g },
   { nome: "assinatura de webhook", regex: /\bwhsec_[A-Za-z0-9]{16,}\b/g },
   { nome: "segredo Clerk", regex: /\bsk_(?:live|test)_[A-Za-z0-9]{20,}\b/g },
   { nome: "segredo Resend", regex: /\bre_[A-Za-z0-9]{20,}\b/g },

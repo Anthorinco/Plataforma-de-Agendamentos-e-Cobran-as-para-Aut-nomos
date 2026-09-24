@@ -134,7 +134,7 @@ export default function PaginaPrivacidade() {
                   armazena números de cartão de crédito. Todas as transações
                   financeiras de assinatura são processadas diretamente pelo
                   gateway seguro de pagamentos{" "}
-                  <strong className="text-foreground">Stripe</strong>, em
+                  <strong className="text-foreground">Mercado Pago</strong>, em
                   conformidade com as normas internacionais de segurança
                   PCI-DSS.
                 </li>
@@ -162,7 +162,7 @@ export default function PaginaPrivacidade() {
                   agendados.
                 </li>
                 <li>
-                  Processar o faturamento da assinatura mensal via Stripe.
+                  Processar o faturamento das assinaturas via Mercado Pago.
                 </li>
                 <li>
                   Prestar suporte técnico e operacional quando solicitado.
@@ -185,7 +185,7 @@ export default function PaginaPrivacidade() {
               </p>
               <ul className="list-disc pl-5 space-y-1.5">
                 <li>
-                  <strong className="text-foreground">Stripe:</strong>{" "}
+                  <strong className="text-foreground">Mercado Pago:</strong>{" "}
                   Processamento seguro de pagamentos de assinaturas.
                 </li>
                 <li>

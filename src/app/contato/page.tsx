@@ -30,8 +30,7 @@ export default function PaginaContato() {
               Fale conosco
             </h1>
             <p className="mt-4 text-base text-muted-foreground">
-              Estamos aqui para ajudar você a simplificar sua rotina e crescer o
-              seu negócio.
+              Estamos aqui para ajudar com seu perfil, agendamentos e assinatura.
             </p>
           </header>
 
@@ -96,13 +95,12 @@ export default function PaginaContato() {
                 </h2>
                 <p className="text-sm leading-relaxed text-muted-foreground">
                   O <strong className="text-foreground">agendaJá</strong> é uma
-                  plataforma SaaS dedicada ao desenvolvimento de ferramentas
-                  modernas de produtividade, gestão de horários e atendimento ao
-                  cliente para profissionais autônomos de todo o Brasil.
+                  plataforma de agendamento online para profissionais autônomos
+                  de barbearia, beleza e outras áreas em todo o Brasil.
                 </p>
                 <p className="text-sm leading-relaxed text-muted-foreground">
                   As assinaturas do agendaJá são intermediadas pela infraestrutura do{" "}
-                  <strong className="text-foreground">Stripe</strong>. Os pagamentos de
+                  <strong className="text-foreground">Mercado Pago</strong>. Os pagamentos de
                   atendimentos agendados por clientes são acertados diretamente com o
                   profissional via Pix com conferência manual.
                 </p>
