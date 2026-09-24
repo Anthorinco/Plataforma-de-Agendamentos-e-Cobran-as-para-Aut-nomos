@@ -147,6 +147,76 @@ describe("ciclos de assinatura e URLs seguras com Mercado Pago", () => {
     expect(dependencias.cancelarAssinatura).toHaveBeenCalledWith("preapproval_123");
   });
 
+  it("reutiliza checkout pendente do Mercado Pago quando o plano e valor são idênticos", async () => {
+    vi.stubEnv("MERCADOPAGO_ACCESS_TOKEN", "token_teste");
+    vi.stubEnv("MERCADOPAGO_WEBHOOK_SECRET", "segredo_teste");
+    dependencias.exigirPerfil.mockResolvedValue({
+      id: "perfil-1",
+      slug: "joao-barbeiro",
+      nomePublico: "Profissional",
+      assinatura: { estado: "TESTE_ATIVO", mercadoPagoPreapprovalId: "preapp_pendente" },
+    });
+    dependencias.obterAssinatura.mockResolvedValue({
+      status: "pending",
+      init_point: "https://www.mercadopago.com.br/subscriptions/checkout?preapproval_id=preapp_pendente",
+      auto_recurring: {
+        transaction_amount: 39.9,
+        currency_id: "BRL",
+        frequency: 1,
+        frequency_type: "months",
+      },
+    });
+
+    const resultado = await iniciarCheckoutAssinaturaAction({ ciclo: "MENSAL" });
+
+    expect(resultado).toMatchObject({
+      sucesso: true,
+      dados: {
+        url: "https://www.mercadopago.com.br/subscriptions/checkout?preapproval_id=preapp_pendente",
+      },
+    });
+    expect(dependencias.criarCheckout).not.toHaveBeenCalled();
+    expect(dependencias.cancelarAssinatura).not.toHaveBeenCalled();
+  });
+
+  it("cancela checkout pendente anterior e gera novo ao trocar de ciclo (mensal para anual)", async () => {
+    vi.stubEnv("MERCADOPAGO_ACCESS_TOKEN", "token_teste");
+    vi.stubEnv("MERCADOPAGO_WEBHOOK_SECRET", "segredo_teste");
+    dependencias.exigirPerfil.mockResolvedValue({
+      id: "perfil-1",
+      slug: "joao-barbeiro",
+      nomePublico: "Profissional",
+      assinatura: { estado: "TESTE_ATIVO", mercadoPagoPreapprovalId: "preapp_mensal_antiga" },
+    });
+    dependencias.obterAssinatura.mockResolvedValue({
+      status: "pending",
+      init_point: "https://www.mercadopago.com.br/subscriptions/checkout?preapproval_id=preapp_mensal_antiga",
+      auto_recurring: {
+        transaction_amount: 39.9,
+        currency_id: "BRL",
+        frequency: 1,
+        frequency_type: "months",
+      },
+    });
+    dependencias.criarCheckout.mockResolvedValue({
+      url: "https://www.mercadopago.com.br/subscriptions/checkout?preapproval_id=preapp_anual_nova",
+      preapprovalId: "preapp_anual_nova",
+    });
+
+    const resultado = await iniciarCheckoutAssinaturaAction({ ciclo: "ANUAL" });
+
+    expect(resultado).toMatchObject({
+      sucesso: true,
+      dados: {
+        url: "https://www.mercadopago.com.br/subscriptions/checkout?preapproval_id=preapp_anual_nova",
+      },
+    });
+    expect(dependencias.cancelarAssinatura).toHaveBeenCalledWith("preapp_mensal_antiga");
+    expect(dependencias.criarCheckout).toHaveBeenCalledWith(
+      expect.objectContaining({ precoCentavos: 35880, frequenciaMeses: 12 }),
+    );
+  });
+
   it("rejeita quando NEXT_PUBLIC_APP_URL não está configurada", async () => {
     vi.stubEnv("NEXT_PUBLIC_APP_URL", "");
 
@@ -158,3 +228,4 @@ describe("ciclos de assinatura e URLs seguras com Mercado Pago", () => {
     });
   });
 });
+

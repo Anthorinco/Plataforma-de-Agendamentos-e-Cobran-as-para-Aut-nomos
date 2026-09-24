@@ -193,16 +193,36 @@ export async function iniciarCheckoutAssinaturaAction(
       const precoCentavos = ciclo === "ANUAL" ? PLANO_ANUAL.precoCentavos : PLANO_MENSAL.precoCentavos;
       const frequenciaMeses = ciclo === "ANUAL" ? 12 : 1;
       if (perfil.assinatura.mercadoPagoPreapprovalId) {
-        const existente = await obterAssinaturaMercadoPago(perfil.assinatura.mercadoPagoPreapprovalId);
-        if (existente.status !== "canceled" && existente.status !== "cancelled") {
-          if (existente.status === "pending" && existente.init_point &&
+        try {
+          const existente = await obterAssinaturaMercadoPago(perfil.assinatura.mercadoPagoPreapprovalId);
+          if (existente.status !== "canceled" && existente.status !== "cancelled") {
+            if (
+              existente.status === "pending" &&
+              existente.init_point &&
               Number(existente.auto_recurring?.transaction_amount) === precoCentavos / 100 &&
               existente.auto_recurring?.currency_id === "BRL" &&
               existente.auto_recurring?.frequency === frequenciaMeses &&
-              existente.auto_recurring?.frequency_type === "months") {
-            return { url: existente.init_point };
+              existente.auto_recurring?.frequency_type === "months"
+            ) {
+              return { url: existente.init_point };
+            }
+
+            if (existente.status === "pending") {
+              // Se o checkout anterior ainda estava pendente (não pago) e o usuário escolheu outro plano,
+              // cancelamos a pendência anterior no Mercado Pago para gerar a nova sem travamento.
+              await cancelarAssinaturaMercadoPago(perfil.assinatura.mercadoPagoPreapprovalId).catch(() => {});
+            } else {
+              throw new ErroAplicacao(
+                "ESTADO_INVALIDO",
+                "Já existe uma assinatura no Mercado Pago para esta conta. Conclua o checkout anterior ou entre em contato para trocar de plano.",
+              );
+            }
           }
-          throw new ErroAplicacao("ESTADO_INVALIDO", "Já existe uma assinatura no Mercado Pago para esta conta. Conclua o checkout anterior ou entre em contato para trocar de plano.");
+        } catch (erro) {
+          if (erro instanceof ErroAplicacao && erro.codigo === "ESTADO_INVALIDO") {
+            throw erro;
+          }
+          // Se a assinatura anterior não for encontrada ou falhar na consulta, prossegue para criar um novo checkout
         }
       }
 
