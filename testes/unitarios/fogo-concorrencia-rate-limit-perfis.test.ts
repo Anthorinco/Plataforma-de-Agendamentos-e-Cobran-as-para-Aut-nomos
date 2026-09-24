@@ -158,7 +158,7 @@ describe("TESTE DE FOGO — Concorrência e Resiliência em Rate Limiting e Perf
       const perfilInput = {
         nomePublico: "Dra. Ana Silva",
         slug: "dra-ana-silva",
-        categoria: "Saúde",
+        categoria: "BARBEARIA",
         biografia: "Atendimento especializado com horário marcado.",
         telefoneWhatsapp: "+5511987654321",
         instagram: null,

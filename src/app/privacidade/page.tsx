@@ -93,7 +93,7 @@ export default function PaginaPrivacidade() {
               <p>
                 O <strong className="text-foreground">agendaJá</strong> valoriza
                 e respeita a privacidade de todos os seus usuários
-                (profissionais autônomos e clientes finais que realizam
+                (profissionais de barbearias e salões e clientes que realizam
                 agendamentos). Esta Política de Privacidade explica de forma
                 clara como tratamos e protegemos seus dados pessoais.
               </p>
@@ -113,10 +113,10 @@ export default function PaginaPrivacidade() {
               <ul className="list-disc pl-5 space-y-1.5">
                 <li>
                   <strong className="text-foreground">
-                    Do Profissional Autônomo:
+                    Do Profissional de Barbearia ou Salão:
                   </strong>{" "}
                   Nome completo, endereço de e-mail, número de telefone
-                  celular/WhatsApp, nome do negócio, categoria profissional e
+                  celular/WhatsApp, nome do negócio, tipo de negócio e
                   informações de catálogo de serviços e horários de trabalho.
                 </li>
                 <li>

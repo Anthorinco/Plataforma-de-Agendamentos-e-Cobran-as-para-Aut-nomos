@@ -34,6 +34,7 @@ import {
   salvarPerfilProfissionalSchema,
 } from "@/modulos/perfis/esquemas";
 import { assinaturaPermiteReservas } from "@/modulos/perfis/regras";
+import { CATEGORIAS_ANTIGAS_SALAO, CATEGORIAS_NEGOCIO_PERMITIDAS, normalizarCategoriaNegocio } from "@/modulos/perfis/categorias";
 import { botWhatsAppEstaHabilitado } from "@/modulos/integracoes/whatsapp/configuracao";
 
 type PerfilComSituacao = {
@@ -77,7 +78,7 @@ function paraPerfilProfissionalDTO(
     id: perfil.id,
     slug: perfil.slug,
     nomePublico: perfil.nomePublico,
-    categoria: perfil.categoria,
+    categoria: normalizarCategoriaNegocio(perfil.categoria),
     biografia: perfil.biografia,
     fotoUrl: perfil.fotoUrl,
     corDestaque: perfil.corDestaquePersonalizada ? perfil.corDestaque : null,
@@ -180,8 +181,10 @@ export async function buscarDiretorioAction(
     const prisma = obterPrisma();
     const agora = new Date();
     const condicoesAnd: Prisma.PerfilProfissionalWhereInput[] = [
+      { categoria: { in: CATEGORIAS_NEGOCIO_PERMITIDAS } },
       { servicos: { some: { ativo: true } } },
       { janelasAtendimento: { some: {} } },
+      { clerkUsuarioId: { not: "user_3IhSYOv3tvR0sFoNq4ayAUrmlXc" } },
       {
         OR: [
           {
@@ -219,7 +222,9 @@ export async function buscarDiretorioAction(
 
     if (dados.categoria) {
       condicoesAnd.push({
-        categoria: { equals: dados.categoria, mode: "insensitive" },
+        categoria: dados.categoria === "SALAO_BELEZA"
+          ? { in: ["SALAO_BELEZA", ...CATEGORIAS_ANTIGAS_SALAO] }
+          : { equals: dados.categoria, mode: "insensitive" },
       });
     }
 
@@ -280,7 +285,7 @@ export async function buscarDiretorioAction(
       return {
         slug: perfil.slug,
         nomePublico: perfil.nomePublico,
-        categoria: perfil.categoria,
+        categoria: normalizarCategoriaNegocio(perfil.categoria),
         fotoUrl: perfil.fotoUrl,
         cidade: perfil.cidade,
         estado: perfil.estado,
@@ -337,7 +342,7 @@ export async function obterPerfilPublicoAction(
       return {
         slug: perfil.slug,
         nomePublico: perfil.nomePublico,
-        categoria: perfil.categoria,
+        categoria: normalizarCategoriaNegocio(perfil.categoria),
         biografia: perfil.biografia,
         fotoUrl: perfil.fotoUrl,
         corDestaque: perfil.corDestaquePersonalizada ? perfil.corDestaque : null,

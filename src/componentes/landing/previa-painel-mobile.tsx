@@ -69,7 +69,7 @@ export function PreviaPainelMobile() {
               <p className="text-sm font-semibold">Rafael Nunes</p>
               <p className="mt-0.5 text-xs">21 de set. de 2026, 10:00</p>
               <p className="mt-1 text-xs text-muted-foreground">
-                Consultoria individual · R$ 180,00
+                Corte e barba · R$ 60,00
               </p>
               <div className="mt-3 flex gap-2 text-xs font-semibold">
                 <span className="rounded-md bg-primary px-3 py-1.5 text-primary-foreground">

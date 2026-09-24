@@ -248,7 +248,7 @@ export default function PaginaReembolso() {
               </h2>
               <p>
                 Prezamos pela transparência e por um relacionamento de confiança
-                com todos os profissionais autônomos. Caso ocorra qualquer
+                com os profissionais de barbearias e salões. Caso ocorra qualquer
                 cobrança indevida, falha operacional ou dúvida, entre em contato
                 diretamente conosco antes de abrir qualquer contestação
                 bancária:

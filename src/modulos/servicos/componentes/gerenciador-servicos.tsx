@@ -133,7 +133,7 @@ export function GerenciadorServicos({
       {servicos.length === 0 ? (
         <EstadoVazio
           titulo="Nenhum serviço cadastrado"
-          descricao="Cadastre o que você oferece, como corte, barba, escova, manicure ou consultoria, para liberar sua agenda e receber pedidos de horário."
+          descricao="Cadastre o que você oferece, como corte, barba, escova ou manicure, para liberar sua agenda e receber pedidos de horário."
           acao={
             <Button
               disabled={somenteLeitura}
@@ -412,7 +412,7 @@ function FormularioServico({
         <Input
           id="nome"
           name="nome"
-          placeholder="Ex.: Corte degradê ou consultoria…"
+          placeholder="Ex.: Corte degradê ou escova…"
           defaultValue={servico?.nome ?? ""}
           required
           maxLength={120}
@@ -530,7 +530,7 @@ function FormularioServico({
             aria-describedby={`tipoLocal-ajuda${errosPorCampo.tipoLocal ? " tipoLocal-erro" : ""}`}
           >
             <option value="ENDERECO_FIXO">
-              No meu endereço fixo (salão / estúdio)
+              No meu endereço fixo (barbearia / salão)
             </option>
             <option value="DOMICILIO_CLIENTE">
               A domicílio (vou até a casa do cliente)

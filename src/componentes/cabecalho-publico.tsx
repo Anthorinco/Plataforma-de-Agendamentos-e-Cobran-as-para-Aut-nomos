@@ -20,7 +20,7 @@ import {
 const links = [
   { href: "/#jornada", rotulo: "Como funciona" },
   { href: "/#precos", rotulo: "Plano e preço" },
-  { href: "/profissionais", rotulo: "Profissionais" },
+  { href: "/profissionais", rotulo: "Barbearias e salões" },
 ] as const;
 
 const subsVazia = () => () => {};

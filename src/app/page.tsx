@@ -18,9 +18,9 @@ import { integracaoMercadoPagoConfigurada } from "@/modulos/assinaturas/configur
 import { PLANO_ANUAL, PLANO_MENSAL } from "@/modulos/assinaturas/plano";
 
 export const metadata: Metadata = {
-  title: "agendaJá para barbearias e profissionais de beleza",
+  title: "agendaJá para barbearias e salões de beleza",
   description:
-    "Divulgue seus serviços, receba pedidos de horário e confirme cada reserva no seu tempo. Para barbearias, salões e profissionais autônomos.",
+    "Divulgue seus serviços, receba pedidos de horário e confirme cada reserva no seu tempo. Para barbearias e salões de beleza.",
 };
 
 const etapas = [
@@ -138,8 +138,8 @@ export default function PaginaInicial() {
               </h2>
               <p className="mt-5 max-w-md leading-relaxed text-muted-foreground">
                 Um caminho simples para o cliente e controle claro para quem
-                atende. Vale para corte, escova, manicure e qualquer outro
-                serviço da sua agenda.
+                atende. Vale para corte, barba, escova, manicure e os
+                serviços do seu salão.
               </p>
             </div>
             <ol className="divide-y border-y">
@@ -180,7 +180,7 @@ export default function PaginaInicial() {
                 href="/profissionais"
                 className="mt-6 inline-flex min-h-11 items-center gap-2 border-b border-current text-sm font-semibold hover:opacity-75"
               >
-                Ver perfis públicos
+                Encontrar barbearias e salões
                 <ArrowRightIcon className="size-4" aria-hidden="true" />
               </Link>
             </div>

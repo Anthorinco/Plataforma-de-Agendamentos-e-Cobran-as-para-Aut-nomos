@@ -222,7 +222,7 @@ export function DiretorioProfissionais({
       <div className="rounded-lg border bg-card p-4 sm:p-6">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[1.25fr_1fr_1fr_auto] lg:items-end">
           <div className="grid gap-2">
-            <Label htmlFor="busca">Nome ou perfil profissional</Label>
+            <Label htmlFor="busca">Nome da barbearia ou salão</Label>
             <div className="relative">
               <SearchIcon
                 className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
@@ -235,7 +235,7 @@ export function DiretorioProfissionais({
                 onChange={(evento) => alterarBusca(evento.target.value)}
                 autoComplete="off"
                 className="min-h-11 pl-9 pr-11"
-                placeholder="Ex.: João ou Fine Line…"
+                placeholder="Ex.: Barbearia Central ou Salão Bella…"
               />
               {busca ? (
                 <button
@@ -280,7 +280,7 @@ export function DiretorioProfissionais({
           </div>
 
           <div className="grid gap-2">
-            <Label htmlFor="categoria-diretorio">Categoria ou profissão</Label>
+            <Label htmlFor="categoria-diretorio">Tipo de negócio</Label>
             <select
               id="categoria-diretorio"
               name="categoria"
@@ -291,7 +291,7 @@ export function DiretorioProfissionais({
               }}
               className="min-h-11 w-full rounded-md border border-input bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <option value="">Todas as categorias</option>
+              <option value="">Barbearias e salões</option>
               {OPCOES_CATEGORIA_PROFISSIONAL.map((item) => (
                 <option key={item.id} value={item.id}>
                   {item.rotulo}
@@ -333,11 +333,11 @@ export function DiretorioProfissionais({
           />
         ) : resultado.dados.itens.length === 0 ? (
           <EstadoVazio
-            titulo="Nenhum profissional encontrado"
+            titulo="Nenhuma barbearia ou salão encontrado"
             descricao={
               temFiltroAtivo
-                ? "Não encontramos profissionais com esses filtros. Tente outros termos ou limpe a busca."
-                : "Nenhum profissional com agenda disponível no momento."
+                ? "Não encontramos barbearias ou salões com esses filtros. Tente outros termos ou limpe a busca."
+                : "Nenhuma barbearia ou salão com agenda disponível no momento."
             }
             acao={
               temFiltroAtivo ? (
@@ -353,8 +353,8 @@ export function DiretorioProfissionais({
               Mostrando <strong>{resultado.dados.itens.length}</strong> de{" "}
               <strong>{resultado.dados.totalItens}</strong>{" "}
               {resultado.dados.totalItens === 1
-                ? "profissional"
-                : "profissionais"}
+                ? "negócio"
+                : "negócios"}
             </p>
 
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">

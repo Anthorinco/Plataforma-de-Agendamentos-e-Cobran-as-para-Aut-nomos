@@ -10,9 +10,9 @@ import {
 } from "@/modulos/perfis/componentes/diretorio-profissionais";
 
 export const metadata: Metadata = {
-  title: "Encontre profissionais e agende",
+  title: "Encontre barbearias e salões",
   description:
-    "Busque profissionais autônomos por nome, cidade ou categoria e escolha um horário disponível.",
+    "Encontre barbearias e salões de beleza por nome ou cidade e agende seu horário.",
 };
 
 export const dynamic = "force-dynamic";
@@ -60,10 +60,10 @@ export default async function PaginaProfissionais({
         >
           <div className="mb-6 max-w-2xl lg:mb-8">
             <h1 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">
-              Encontre quem atende perto de você.
+              Encontre barbearias e salões perto de você.
             </h1>
             <p className="mt-3 text-base leading-7 text-muted-foreground">
-              Busque por nome, cidade ou profissão e consulte serviços e horários
+              Busque por nome, cidade ou tipo de negócio e consulte serviços e horários
               disponíveis.
             </p>
           </div>

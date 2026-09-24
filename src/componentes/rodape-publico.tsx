@@ -15,7 +15,7 @@ export function RodapePublico() {
             <Marca />
             <p className="max-w-sm text-sm leading-relaxed text-muted-foreground">
               Agendamentos online, Pix direto na conta do profissional e
-              organização da rotina pensada para autônomos.
+              organização da rotina de barbearias e salões de beleza.
             </p>
             <div className="space-y-1.5 text-xs text-muted-foreground">
               <div className="flex items-center gap-2">
@@ -58,7 +58,7 @@ export function RodapePublico() {
                   href="/profissionais"
                   className="text-muted-foreground transition-colors hover:text-foreground"
                 >
-                  Profissionais
+                  Barbearias e salões
                 </Link>
               </li>
               <li>
@@ -140,7 +140,7 @@ export function RodapePublico() {
             reservados.
           </p>
           <p className="text-center sm:text-right">
-            SaaS de agendamentos e controle operacional para autônomos.
+            Agendamentos e controle da rotina para barbearias e salões.
           </p>
         </div>
       </div>

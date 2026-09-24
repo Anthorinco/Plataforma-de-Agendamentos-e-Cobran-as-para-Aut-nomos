@@ -74,15 +74,15 @@ test("abre o menu público no celular", async ({ page }) => {
 
   await expect(page.getByRole("dialog")).toBeVisible();
   await expect(
-    page.getByRole("link", { name: "Profissionais" }),
+    page.getByRole("link", { name: "Barbearias e salões" }),
   ).toHaveAttribute("href", "/profissionais");
 });
 
 test("mantém os filtros do diretório na URL", async ({ page }) => {
   await page.goto("/profissionais");
-  await page.getByLabel("Nome ou perfil profissional").fill("Joana");
+  await page.getByLabel("Nome da barbearia ou salão").fill("Joana");
   await page.getByLabel("Cidade").fill("Maceió");
-  await page.getByLabel("Categoria ou profissão").selectOption("TATUAGEM");
+  await page.getByLabel("Tipo de negócio").selectOption("BARBEARIA");
 
   await expect
     .poll(() => {
@@ -93,5 +93,5 @@ test("mantém os filtros do diretório na URL", async ({ page }) => {
         categoria: url.searchParams.get("categoria"),
       };
     })
-    .toEqual({ busca: "Joana", cidade: "Maceió", categoria: "TATUAGEM" });
+    .toEqual({ busca: "Joana", cidade: "Maceió", categoria: "BARBEARIA" });
 });

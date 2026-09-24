@@ -25,7 +25,7 @@ export const metadata: Metadata = {
     template: "%s | agendaJá",
   },
   description:
-    "Agendamentos e registro de cobranças para profissionais autônomos.",
+    "Agendamentos e registro de cobranças para barbearias e salões de beleza.",
   appleWebApp: { capable: true, statusBarStyle: "default", title: "agendaJá" },
   icons: {
     icon: [

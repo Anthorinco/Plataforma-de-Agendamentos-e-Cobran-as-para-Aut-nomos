@@ -95,8 +95,8 @@ export default function PaginaContato() {
                 </h2>
                 <p className="text-sm leading-relaxed text-muted-foreground">
                   O <strong className="text-foreground">agendaJá</strong> é uma
-                  plataforma de agendamento online para profissionais autônomos
-                  de barbearia, beleza e outras áreas em todo o Brasil.
+                  plataforma de agendamento online para barbearias e salões
+                  de beleza em todo o Brasil.
                 </p>
                 <p className="text-sm leading-relaxed text-muted-foreground">
                   As assinaturas do agendaJá são intermediadas pela infraestrutura do{" "}

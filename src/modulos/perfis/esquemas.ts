@@ -1,14 +1,14 @@
 import { z } from "zod";
 
 import { normalizarTelefoneParaE164 } from "@/compartilhado/telefone";
+import { OPCOES_CATEGORIA_PROFISSIONAL } from "@/modulos/perfis/categorias";
 
 const textoOpcional = (maximo: number) => z.string().trim().max(maximo).nullable();
 
-export const categoriaProfissionalSchema = z
-  .string()
-  .trim()
-  .min(2, "Informe a profissão ou área de atuação.")
-  .max(60, "A profissão deve ter no máximo 60 caracteres.");
+export const categoriaProfissionalSchema = z.string().refine(
+  (categoria) => OPCOES_CATEGORIA_PROFISSIONAL.some((opcao) => opcao.id === categoria),
+  "Selecione barbearia ou salão de beleza.",
+);
 
 export const salvarPerfilProfissionalSchema = z
   .object({

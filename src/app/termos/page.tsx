@@ -123,7 +123,7 @@ export default function PaginaTermosDeUso() {
                 plataforma digital que disponibiliza ferramentas online para
                 organização de agenda, exibição de catálogo de serviços,
                 marcação de horários e acompanhamento de reservas para
-                profissionais autônomos e pequenos negócios.
+                barbearias e salões de beleza.
               </p>
               <p>
                 A plataforma opera exclusivamente como provedora de tecnologia e
@@ -232,7 +232,7 @@ export default function PaginaTermosDeUso() {
                 6. Responsabilidades e Limitações
               </h2>
               <p>
-                O profissional autônomo é o único responsável pelos preços
+                O profissional da barbearia ou do salão é responsável pelos preços
                 praticados, cumprimento dos horários agendados, qualidade dos
                 serviços prestados e verificação de recebimentos em suas contas
                 particulares.
