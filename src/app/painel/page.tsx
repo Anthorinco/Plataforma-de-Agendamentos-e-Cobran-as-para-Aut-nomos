@@ -79,6 +79,7 @@ export default async function PaginaInicialPainel() {
     dadosPerfil.fusoHorario,
     new Date(),
   );
+  const prisma = obterPrisma();
   const [agenda, assinatura, pendentes, ativacao, desempenho] = await Promise.all([
     listarMinhaAgendaAction({
       inicio: intervaloSemana.inicio.toISOString(),
@@ -87,13 +88,15 @@ export default async function PaginaInicialPainel() {
     }),
     obterMinhaAssinaturaAction(),
     listarMinhasReservasPendentesAction(),
-    obterPrisma().perfilProfissional.findUnique({
-      where: { id: dadosPerfil.id },
-      select: {
-        _count: { select: { servicos: { where: { ativo: true } }, janelasAtendimento: true } },
-        integracaoWhatsApp: { select: { estado: true } },
-      },
-    }),
+    prisma.perfilProfissional?.findUnique
+      ? prisma.perfilProfissional.findUnique({
+          where: { id: dadosPerfil.id },
+          select: {
+            _count: { select: { servicos: { where: { ativo: true } }, janelasAtendimento: true } },
+            integracaoWhatsApp: { select: { estado: true } },
+          },
+        })
+      : Promise.resolve(null),
     obterDesempenhoMensalAction(),
   ]);
   const contexto = resolverContextoPainel({ perfil, assinatura });

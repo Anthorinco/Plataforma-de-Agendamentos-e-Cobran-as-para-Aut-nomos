@@ -109,7 +109,7 @@ export default function PaginaInicial() {
             </figure>
           </div>
           <div className="border-t bg-background">
-            <ul className="mx-auto grid max-w-7xl gap-3 px-4 py-5 text-sm sm:px-6 md:grid-cols-3 md:gap-6 lg:px-8">
+            <ul className="mx-auto flex max-w-7xl flex-col gap-y-3 px-4 py-5 text-sm sm:px-6 md:flex-row md:flex-wrap md:justify-center md:gap-x-6 lg:px-8">
               {[
                 "Se houver pagamento antecipado, o Pix vai direto à sua conta",
                 "Horários livres atualizados na agenda",

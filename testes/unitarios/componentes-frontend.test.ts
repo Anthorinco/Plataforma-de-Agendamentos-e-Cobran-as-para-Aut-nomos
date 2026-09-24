@@ -221,14 +221,14 @@ describe("estados iniciais dos módulos visuais", () => {
     },
   );
 
-  it("mantém exatamente cinco destinos na navegação móvel", () => {
+  it("mantém exatamente os destinos principais na navegação móvel", () => {
     const html = renderToStaticMarkup(createElement(NavegacaoPainel));
     const conteudoMovel = html.match(
       /<nav[^>]+aria-label="Painel móvel"[^>]*>([\s\S]*?)<\/nav>/,
     )?.[1];
 
     expect(conteudoMovel).toBeDefined();
-    expect(conteudoMovel?.match(/<a /g)).toHaveLength(5);
+    expect(conteudoMovel?.match(/<a /g)).toHaveLength(6);
     expect(conteudoMovel).not.toContain("Integrações");
   });
 
