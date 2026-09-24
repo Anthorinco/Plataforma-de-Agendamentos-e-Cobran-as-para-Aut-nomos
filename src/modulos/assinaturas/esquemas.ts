@@ -4,4 +4,4 @@ export const iniciarCheckoutAssinaturaSchema = z.object({
   ciclo: z.enum(["MENSAL", "ANUAL"]),
 });
 
-export const abrirPortalAssinaturaSchema = z.void().optional();
+export const cancelarAssinaturaSchema = z.void().optional();

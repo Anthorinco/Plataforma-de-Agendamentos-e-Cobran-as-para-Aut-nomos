@@ -13,6 +13,7 @@ export type AssinaturaDTO = Readonly<{
   inicioTeste: DataHoraISO;
   fimTeste: DataHoraISO;
   fimPeriodoAtual: DataHoraISO | null;
+  cobrancaMercadoPago: boolean;
   fusoHorario: string;
   receberNovasReservas: boolean;
   somenteLeitura: boolean;
@@ -20,6 +21,7 @@ export type AssinaturaDTO = Readonly<{
 
 export type IniciarCheckoutAssinaturaInput = Readonly<{ ciclo: CicloAssinatura }>;
 
-export type AbrirPortalAssinaturaInput = void;
+export type RedirecionamentoCheckoutDTO = Readonly<{ url: string }>;
 
-export type RedirecionamentoStripeDTO = Readonly<{ url: string }>;
+export type CancelarAssinaturaInput = void;
+export type ResultadoCancelamentoDTO = Readonly<{ cancelado: boolean }>;
