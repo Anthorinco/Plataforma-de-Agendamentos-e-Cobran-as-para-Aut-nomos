@@ -37,6 +37,7 @@ function assinatura(somenteLeitura: boolean): AssinaturaDTO {
     inicioTeste: "2026-08-01T03:00:00.000Z",
     fimTeste: "2026-08-15T03:00:00.000Z",
     fimPeriodoAtual: null,
+    cobrancaMercadoPago: false,
     fusoHorario: "America/Maceio",
     receberNovasReservas: !somenteLeitura,
     somenteLeitura,

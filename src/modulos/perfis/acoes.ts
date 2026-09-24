@@ -194,7 +194,13 @@ export async function buscarDiretorioAction(
         assinatura: {
           is: {
             OR: [
-              { estado: "ATIVA" },
+              {
+                estado: "ATIVA",
+                OR: [
+                  { mercadoPagoPreapprovalId: null },
+                  { fimPeriodoAtual: { gt: agora } },
+                ],
+              },
               { estado: "TESTE_ATIVO", fimTeste: { gt: agora } },
               {
                 estado: "CANCELAMENTO_AGENDADO",

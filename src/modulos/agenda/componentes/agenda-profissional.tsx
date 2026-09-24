@@ -325,54 +325,6 @@ export function AgendaProfissional({
         </section>
       ) : null}
 
-      <section
-        className="grid divide-y rounded-lg border bg-card md:grid-cols-3 md:divide-x md:divide-y-0"
-        aria-label="Resumo financeiro da semana"
-      >
-        {[
-          {
-            titulo: "Recebido",
-            descricao: "Sinais Pix e atendimentos já pagos",
-            valor: resumo.valores.recebidosCentavos,
-            Icone: CircleDollarSignIcon,
-            cor: "text-muted-foreground",
-          },
-          {
-            titulo: "Pagamento pendente",
-            descricao: "Aguardando confirmação do Pix",
-            valor: resumo.valores.pendentesCentavos,
-            Icone: Clock3Icon,
-            cor: "text-muted-foreground",
-          },
-          {
-            titulo: "Previsto",
-            descricao: "A receber nos atendimentos confirmados",
-            valor: resumo.valores.previstosCentavos,
-            Icone: CalendarDaysIcon,
-            cor: "text-muted-foreground",
-          },
-        ].map(({ titulo, descricao, valor, Icone, cor }) => (
-          <div key={titulo} className="grid gap-2 py-5">
-            <CardHeader className="flex items-start justify-between pb-1">
-              <div>
-                <p className="font-semibold text-sm text-foreground">
-                  {titulo}
-                </p>
-                <CardDescription className="text-xs">
-                  {descricao}
-                </CardDescription>
-              </div>
-              <Icone className={`size-5 shrink-0 ${cor}`} aria-hidden="true" />
-            </CardHeader>
-            <CardContent>
-              <p className="font-display text-2xl font-bold">
-                {formatarDinheiro(valor)}
-              </p>
-            </CardContent>
-          </div>
-        ))}
-      </section>
-
       <Tabs value={abaAtiva} onValueChange={selecionarAba} className="w-full">
         <TabsList className="grid min-h-11 w-full grid-cols-3">
           <TabsTrigger value="reservas">
@@ -501,22 +453,22 @@ export function AgendaProfissional({
                 return (
                   <Card
                     key={diaFormatado}
-                    className={`min-w-0 overflow-hidden ${diaFormatado === dataLocalDaData(agora, fusoHorario) ? "border-primary" : ""}`}
+                    className={`min-w-0 gap-0 overflow-hidden py-0 ${diaFormatado === dataLocalDaData(agora, fusoHorario) ? "border-primary" : ""}`}
                   >
-                    <CardHeader className="bg-muted/40 p-3 text-center">
-                      <p className="text-xs font-semibold uppercase text-muted-foreground">
+                    <CardHeader className="flex flex-row items-center justify-between gap-2 border-b bg-muted/40 p-3">
+                      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                         {diaFormatado === dataLocalDaData(agora, fusoHorario)
                           ? "Hoje"
                           : formatadorDiaSemana.format(dataDoDia)}
                       </p>
-                      <p className="text-lg font-bold">
+                      <p className="font-display text-xl font-semibold tabular-nums">
                         {dataDoDia.getUTCDate()}
                       </p>
                     </CardHeader>
                     <CardContent className="space-y-3 p-3">
                       {reservasDoDia.length === 0 ? (
-                        <p className="py-4 text-center text-xs text-muted-foreground">
-                          Sem horários
+                        <p className="py-3 text-sm text-muted-foreground">
+                          Sem reservas neste dia
                         </p>
                       ) : (
                         reservasDoDia.map((reserva) => (
@@ -555,6 +507,54 @@ export function AgendaProfissional({
           />
         </TabsContent>
       </Tabs>
+
+      <section
+        className="grid divide-y rounded-lg border bg-card md:grid-cols-3 md:divide-x md:divide-y-0"
+        aria-label="Resumo financeiro da semana"
+      >
+        {[
+          {
+            titulo: "Recebido",
+            descricao: "Sinais Pix e atendimentos já pagos",
+            valor: resumo.valores.recebidosCentavos,
+            Icone: CircleDollarSignIcon,
+            cor: "text-muted-foreground",
+          },
+          {
+            titulo: "Pagamento pendente",
+            descricao: "Aguardando confirmação do Pix",
+            valor: resumo.valores.pendentesCentavos,
+            Icone: Clock3Icon,
+            cor: "text-muted-foreground",
+          },
+          {
+            titulo: "Previsto",
+            descricao: "A receber nos atendimentos confirmados",
+            valor: resumo.valores.previstosCentavos,
+            Icone: CalendarDaysIcon,
+            cor: "text-muted-foreground",
+          },
+        ].map(({ titulo, descricao, valor, Icone, cor }) => (
+          <div key={titulo} className="grid gap-2 py-5">
+            <CardHeader className="flex items-start justify-between pb-1">
+              <div>
+                <p className="font-semibold text-sm text-foreground">
+                  {titulo}
+                </p>
+                <CardDescription className="text-xs">
+                  {descricao}
+                </CardDescription>
+              </div>
+              <Icone className={`size-5 shrink-0 ${cor}`} aria-hidden="true" />
+            </CardHeader>
+            <CardContent>
+              <p className="font-display text-2xl font-bold">
+                {formatarDinheiro(valor)}
+              </p>
+            </CardContent>
+          </div>
+        ))}
+      </section>
 
       <DialogAcaoReserva
         acao={acaoSelecionada ? { ...acaoSelecionada, fusoHorario } : null}

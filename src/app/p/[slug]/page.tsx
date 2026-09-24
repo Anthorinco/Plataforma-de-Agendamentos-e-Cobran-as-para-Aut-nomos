@@ -85,7 +85,7 @@ export default async function PaginaPerfil({ params }: PaginaPerfilProps) {
       <CabecalhoPublico />
       <main
         id="conteudo-principal"
-        className="mx-auto grid w-full max-w-7xl 2xl:max-w-[1536px] gap-10 2xl:gap-14 px-4 py-10 sm:px-6 lg:grid-cols-[minmax(0,0.75fr)_minmax(32rem,1.25fr)] lg:px-8 lg:py-14"
+        className="mx-auto grid w-full max-w-7xl 2xl:max-w-[1536px] gap-6 lg:gap-10 2xl:gap-14 px-4 py-6 sm:px-6 lg:grid-cols-[minmax(0,0.75fr)_minmax(32rem,1.25fr)] lg:px-8 lg:py-14"
       >
         <ResumoPerfilPublico
           perfil={perfil.dados}

@@ -30,12 +30,12 @@ export function ShellAutenticacao({
           <h1 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">
             {cadastro
               ? "Seu próximo atendimento começa aqui."
-              : "Tudo pronto para mais um dia."}
+              : "Sua rotina começa pelo próximo horário."}
           </h1>
           <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
             {cadastro
-              ? "Crie sua conta, configure seus serviços e compartilhe um link para receber reservas."
-              : "Entre para conferir suas reservas, organizar os horários e acompanhar seus recebimentos."}
+              ? "Crie sua conta, apresente seus serviços e compartilhe um link para receber pedidos de horário."
+              : "Entre para conferir pedidos, organizar os horários e acompanhar o que precisa da sua confirmação."}
           </p>
           {cadastro ? (
             <p className="mt-6 border-l-2 border-primary pl-4 text-sm leading-relaxed text-muted-foreground">

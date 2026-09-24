@@ -10,9 +10,9 @@ import {
 } from "@/modulos/perfis/componentes/diretorio-profissionais";
 
 export const metadata: Metadata = {
-  title: "Profissionais",
+  title: "Encontre profissionais e agende",
   description:
-    "Encontre profissionais autônomos de tatuagem, barbearia, estética, saúde e muito mais.",
+    "Busque profissionais autônomos por nome, cidade ou categoria e escolha um horário disponível.",
 };
 
 export const dynamic = "force-dynamic";
@@ -56,14 +56,15 @@ export default async function PaginaProfissionais({
         <CabecalhoPublico />
         <main
           id="conteudo-principal"
-          className="mx-auto w-full max-w-7xl 2xl:max-w-[1536px] px-4 py-10 sm:px-6 lg:px-8 lg:py-14"
+          className="mx-auto w-full max-w-7xl 2xl:max-w-[1536px] px-4 py-8 sm:px-6 lg:px-8 lg:py-14"
         >
-          <div className="mb-8 max-w-2xl">
+          <div className="mb-6 max-w-2xl lg:mb-8">
             <h1 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">
-              Encontre um profissional
+              Encontre quem atende perto de você.
             </h1>
             <p className="mt-3 text-base leading-7 text-muted-foreground">
-              Pesquise por nome, cidade ou profissão e agende seu horário com segurança.
+              Busque por nome, cidade ou profissão e consulte serviços e horários
+              disponíveis.
             </p>
           </div>
           <DiretorioProfissionais

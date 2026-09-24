@@ -24,6 +24,7 @@ export type DadosParaPendenciasPerfil = Readonly<{
     estado: EstadoAssinaturaPerfil;
     fimTeste: Date;
     fimPeriodoAtual: Date | null;
+    mercadoPagoPreapprovalId?: string | null;
   }> | null;
   agora: Date;
 }>;
@@ -33,7 +34,10 @@ export function assinaturaPermiteReservas(
   agora: Date,
 ): boolean {
   if (!assinatura) return false;
-  if (assinatura.estado === "ATIVA") return true;
+  if (assinatura.estado === "ATIVA") {
+    return !assinatura.mercadoPagoPreapprovalId ||
+      Boolean(assinatura.fimPeriodoAtual && assinatura.fimPeriodoAtual > agora);
+  }
 
   if (assinatura.estado === "TESTE_ATIVO") {
     return assinatura.fimTeste > agora;

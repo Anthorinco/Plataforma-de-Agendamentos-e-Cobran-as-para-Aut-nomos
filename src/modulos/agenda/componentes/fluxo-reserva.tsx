@@ -297,11 +297,11 @@ export function FluxoReserva({
           <div>
             <div>
               <h3 className="font-display text-lg font-semibold">
-                Selecione o serviço que deseja
+                Escolha um ou mais serviços
               </h3>
               <p className="mt-1 text-sm text-muted-foreground">
-                Você pode escolher um ou mais atendimentos que combinem com a
-                sua necessidade.
+                Confira o que está incluído, o tempo previsto e o valor antes de
+                escolher um horário.
               </p>
             </div>
             <div className="mt-5 grid gap-2">
@@ -408,7 +408,7 @@ export function FluxoReserva({
                 disabled={!servicoIds.length}
                 onClick={() => despachar({ tipo: "AVANCAR_HORARIO" })}
               >
-                Escolher data e horário
+                Ver datas e horários
                 <ArrowRightIcon aria-hidden="true" />
               </Button>
             </div>
@@ -581,7 +581,7 @@ export function FluxoReserva({
         {etapa === "DADOS" && horario ? (
           <form action={criarReserva}>
             <h3 className="font-display text-lg font-semibold">
-              Resumo e Seus Dados de Contato
+              Revise o horário e preencha seus dados
             </h3>
             <p className="mt-1 text-sm text-muted-foreground">
               Revise o resumo do agendamento e preencha suas informações para
@@ -631,26 +631,36 @@ export function FluxoReserva({
                 {horario.valorAntecipadoCentavos > 0 ? (
                   <div className="rounded-md border border-primary/20 bg-primary/10 p-3 mt-1 grid gap-2">
                     <div className="flex justify-between gap-4 font-semibold text-primary">
-                      <dt>Sinal Pix exigido pelo profissional:</dt>
+                      <dt>
+                        {horario.valorAntecipadoCentavos >=
+                        horario.precoTotalCentavos
+                          ? "Pagamento integral via Pix:"
+                          : "Sinal antecipado via Pix:"}
+                      </dt>
                       <dd>
                         {formatarDinheiro(horario.valorAntecipadoCentavos)}
                       </dd>
                     </div>
-                    <div className="flex justify-between gap-4 text-xs text-muted-foreground">
-                      <dt>Restante a pagar no dia do atendimento:</dt>
-                      <dd>
-                        {formatarDinheiro(
-                          horario.precoTotalCentavos -
-                            horario.valorAntecipadoCentavos,
-                        )}
-                      </dd>
-                    </div>
+                    {horario.valorAntecipadoCentavos <
+                    horario.precoTotalCentavos ? (
+                      <div className="flex justify-between gap-4 text-xs text-muted-foreground">
+                        <dt>Restante a pagar no dia do atendimento:</dt>
+                        <dd>
+                          {formatarDinheiro(
+                            horario.precoTotalCentavos -
+                              horario.valorAntecipadoCentavos,
+                          )}
+                        </dd>
+                      </div>
+                    ) : null}
                     <p className="text-xs text-muted-foreground border-t border-primary/15 pt-1.5 leading-relaxed">
-                      O envio do sinal não confirma a vaga de imediato: o profissional confere o recebimento no banco e aprova o agendamento.
+                      O pagamento não confirma a vaga automaticamente. O
+                      profissional confere o recebimento no banco e decide se
+                      aprova o pedido.
                     </p>
                   </div>
                 ) : (
-                  <p className="text-xs text-emerald-600 dark:text-emerald-400 font-medium">
+                  <p className="text-xs font-medium text-muted-foreground">
                     ✓ Pagamento presencial: valor total pago diretamente no dia
                     do atendimento.
                   </p>

@@ -21,7 +21,7 @@ export default async function PaginaServicos() {
   if (contextoInicial.estado === "ERRO") {
     return (
       <>
-        <CabecalhoPagina titulo="Serviços" descricao="Cadastre o que você oferece, por quanto tempo e como será cobrado." />
+        <CabecalhoPagina titulo="Serviços" descricao="Cadastre o que você oferece, com preço, duração, local e forma de cobrança." />
         <ErroConteudo erro={contextoInicial.erro} />
       </>
     );
@@ -30,7 +30,7 @@ export default async function PaginaServicos() {
   if (contextoInicial.estado === "SEM_PERFIL") {
     return (
       <>
-        <CabecalhoPagina titulo="Serviços" descricao="Cadastre o que você oferece, por quanto tempo e como será cobrado." />
+        <CabecalhoPagina titulo="Serviços" descricao="Cadastre o que você oferece, com preço, duração, local e forma de cobrança." />
         <Alert>
           <AlertTriangleIcon aria-hidden="true" />
           <AlertTitle>Crie seu perfil profissional primeiro</AlertTitle>
@@ -60,7 +60,7 @@ export default async function PaginaServicos() {
   const somenteLeitura = contexto.somenteLeitura;
   return (
     <>
-      <CabecalhoPagina titulo="Serviços" descricao="Cadastre o que você oferece, por quanto tempo e como será cobrado." />
+      <CabecalhoPagina titulo="Serviços" descricao="Cadastre o que você oferece, com preço, duração, local e forma de cobrança." />
       {somenteLeitura ? (
         <Alert className="mb-5" variant="warning">
           <AlertTriangleIcon aria-hidden="true" />

@@ -868,7 +868,9 @@ export function PainelReservaCliente({
           {reserva.valorAntecipadoCentavos > 0 ? (
             <div>
               <dt className="text-xs font-semibold text-primary">
-                Sinal antecipado (Pix)
+                {reserva.valorAntecipadoCentavos >= reserva.precoTotalCentavos
+                  ? "Valor total antecipado (Pix)"
+                  : "Sinal antecipado (Pix)"}
               </dt>
               <dd className="mt-1 font-semibold text-primary">
                 {formatarDinheiro(reserva.valorAntecipadoCentavos)}

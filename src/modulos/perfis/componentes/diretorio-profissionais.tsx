@@ -78,58 +78,50 @@ function CartaoProfissional({
   return (
     <Link
       href={`/p/${perfil.slug}`}
-      className="group flex min-w-0 items-center gap-4 rounded-xl border bg-card p-4 transition-colors hover:border-primary/40 hover:bg-muted/25 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+      className="group flex min-w-0 flex-col rounded-lg border bg-card p-4 transition-colors hover:border-primary/50 hover:bg-muted/20 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
     >
-      <Avatar
-        className="size-14 ring-1 ring-border"
-        aria-label={`Foto de ${perfil.nomePublico}`}
-      >
-        {perfil.fotoUrl ? (
-          <AvatarImage src={perfil.fotoUrl} alt="" className="object-cover" />
-        ) : null}
-        <AvatarFallback className="font-semibold text-muted-foreground">
-          {obterIniciais(perfil.nomePublico)}
-        </AvatarFallback>
-      </Avatar>
-      <div className="min-w-0 flex-1">
-        <h2 className="line-clamp-2 font-display font-semibold leading-snug text-foreground group-hover:text-primary">
-          {perfil.nomePublico}
-        </h2>
-        <div className="mt-1">
+      <div className="flex min-w-0 items-start gap-4">
+        <Avatar
+          className="size-16 shrink-0 ring-1 ring-border"
+          aria-label={`Foto de ${perfil.nomePublico}`}
+        >
+          {perfil.fotoUrl ? (
+            <AvatarImage src={perfil.fotoUrl} alt="" className="object-cover" />
+          ) : null}
+          <AvatarFallback className="font-semibold text-muted-foreground">
+            {obterIniciais(perfil.nomePublico)}
+          </AvatarFallback>
+        </Avatar>
+        <div className="min-w-0 flex-1">
           <Badge variant="secondary" className="text-xs font-normal">
             {obterRotuloCategoriaProfissional(perfil.categoria)}
           </Badge>
-        </div>
-        <p className="mt-1.5 flex items-center gap-1 text-sm text-muted-foreground">
-          <MapPinIcon className="size-3.5 shrink-0" aria-hidden="true" />
-          <span className="truncate">
-            {perfil.cidade}, {perfil.estado}
-          </span>
-        </p>
-        <div className="mt-2 text-sm font-medium">
-          {perfil.mediaAvaliacoes === null ? (
-            <span className="text-xs font-normal text-muted-foreground">
-              Novo na plataforma
+          <h2 className="mt-2 line-clamp-2 break-words font-display text-lg font-semibold leading-snug tracking-tight text-foreground group-hover:text-primary">
+            {perfil.nomePublico}
+          </h2>
+          <p className="mt-1 flex items-center gap-1 text-sm text-muted-foreground">
+            <MapPinIcon className="size-3.5 shrink-0" aria-hidden="true" />
+            <span className="truncate">
+              {perfil.cidade}, {perfil.estado}
             </span>
-          ) : (
-            <p className="flex items-center gap-1.5 text-foreground">
-              <StarIcon
-                className="size-4 shrink-0 fill-amber-500 text-amber-500"
-                aria-hidden="true"
-              />
-              <span>
-                {perfil.mediaAvaliacoes.toFixed(1)}{" "}
-                <span className="text-xs font-normal text-muted-foreground">
-                  ({perfil.quantidadeAvaliacoes}{" "}
-                  {perfil.quantidadeAvaliacoes === 1 ? "avaliação" : "avaliações"}
-                  )
-                </span>
-              </span>
-            </p>
-          )}
+          </p>
         </div>
-        <span className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-primary">
-          Ver perfil <ArrowRightIcon className="size-4" aria-hidden="true" />
+      </div>
+      <div className="mt-4 flex min-h-11 items-center justify-between gap-3 border-t pt-3 text-sm">
+        {perfil.mediaAvaliacoes === null ? (
+          <span className="text-muted-foreground">Sem avaliações ainda</span>
+        ) : (
+          <span className="flex items-center gap-1.5 text-foreground">
+            <StarIcon className="size-4 shrink-0 fill-current text-primary" aria-hidden="true" />
+            <span className="font-semibold">{perfil.mediaAvaliacoes.toFixed(1)}</span>
+            <span className="text-xs text-muted-foreground">
+              ({perfil.quantidadeAvaliacoes})
+            </span>
+          </span>
+        )}
+        <span className="inline-flex shrink-0 items-center gap-1 font-semibold text-primary">
+          Ver perfil
+          <ArrowRightIcon className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
         </span>
       </div>
     </Link>

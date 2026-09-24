@@ -1,4 +1,5 @@
 import {
+  ArrowRightIcon,
   AtSignIcon,
   MapPinIcon,
   MessageCircleIcon,
@@ -143,7 +144,7 @@ export function ResumoPerfilPublico({
       : null;
 
   return (
-    <aside className="lg:sticky lg:top-24 lg:self-start">
+    <aside className="min-w-0 rounded-xl border bg-card p-4 sm:p-5 lg:sticky lg:top-24 lg:self-start">
       <div className="flex items-center gap-4">
         <Avatar
           className="size-20"
@@ -205,8 +206,11 @@ export function ResumoPerfilPublico({
       </div>
 
       <div className="mt-5 lg:hidden">
-        <Button asChild size="lg" className="w-full font-semibold">
-          <a href="#titulo-reserva">Agendar online</a>
+        <Button asChild size="lg" className="min-h-11 w-full font-semibold">
+          <a href="#titulo-reserva">
+            Agendar online
+            <ArrowRightIcon aria-hidden="true" />
+          </a>
         </Button>
       </div>
 
@@ -217,21 +221,17 @@ export function ResumoPerfilPublico({
       ) : null}
 
       {perfil.urlAtendimentoWhatsapp ? (
-        <div className="mt-6 border-t pt-5">
-          <Button asChild variant="outline" className="w-full gap-2">
+        <div className="mt-3 border-t pt-3 lg:mt-6 lg:pt-5">
+          <Button asChild variant="ghost" className="min-h-11 w-full justify-start gap-2 px-0 text-primary hover:text-primary">
             <a
               href={perfil.urlAtendimentoWhatsapp}
               target="_blank"
               rel="noopener noreferrer"
             >
               <MessageCircleIcon className="size-4" aria-hidden="true" />
-              Usar o WhatsApp
+              Reservar pelo WhatsApp
             </a>
           </Button>
-          <p className="mt-2 text-xs text-muted-foreground">
-            Prefere conversar? Você também pode reservar pelo assistente no
-            WhatsApp.
-          </p>
         </div>
       ) : null}
 

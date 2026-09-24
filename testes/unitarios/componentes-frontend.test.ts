@@ -25,7 +25,6 @@ vi.mock("@/modulos/agenda/acoes", () => ({
   salvarGradeSemanalAction: vi.fn(),
 }));
 vi.mock("@/modulos/assinaturas/acoes", () => ({
-  abrirPortalAssinaturaAction: vi.fn(),
   iniciarCheckoutAssinaturaAction: vi.fn(),
 }));
 vi.mock("@/modulos/integracoes/whatsapp/acoes", () => ({
@@ -71,6 +70,7 @@ function criarAssinatura(estado: EstadoAssinatura): AssinaturaDTO {
     inicioTeste: "2026-08-01T03:00:00.000Z",
     fimTeste: "2026-08-15T03:00:00.000Z",
     fimPeriodoAtual: "2026-09-01T03:00:00.000Z",
+    cobrancaMercadoPago: estado === "ATIVA" || estado === "PAGAMENTO_ATRASADO" || estado === "CANCELAMENTO_AGENDADO",
     fusoHorario: "America/Maceio",
     receberNovasReservas: !somenteLeitura,
     somenteLeitura,
@@ -145,7 +145,7 @@ describe("estados iniciais dos módulos visuais", () => {
       }),
     );
 
-    expect(html).toContain("Selecione o serviço que deseja");
+    expect(html).toContain("Escolha um ou mais serviços");
     expect(html).not.toContain("Confirmar e solicitar reserva");
   });
 
@@ -173,8 +173,9 @@ describe("estados iniciais dos módulos visuais", () => {
       }),
     );
 
-    expect(html).toContain("R$\u00a029,99");
-    expect(html).toContain("Assinar plano mensal");
+    expect(html).toContain("R$\u00a039,90");
+    expect(html).toContain("A contratação estará disponível");
+    expect(html).not.toContain("Assinar plano mensal");
     expect(html).not.toContain("Trimestral");
     expect(html).not.toContain("Anual");
     expect(html).toContain("conferência do profissional");
@@ -197,7 +198,7 @@ describe("estados iniciais dos módulos visuais", () => {
   });
 
   it.each(["ATIVA", "PAGAMENTO_ATRASADO", "CANCELAMENTO_AGENDADO"] as const)(
-    "direciona %s ao portal sem oferecer outra assinatura",
+    "mostra a ação adequada para %s sem oferecer outra assinatura",
     (estado) => {
       const html = renderToStaticMarkup(
         createElement(PainelAssinatura, {
@@ -208,8 +209,10 @@ describe("estados iniciais dos módulos visuais", () => {
       expect(html).not.toContain("Assinar plano mensal");
       expect(html).toContain(
         estado === "PAGAMENTO_ATRASADO"
-          ? "Atualizar pagamento"
-          : "Gerenciar assinatura",
+          ? "Verifique o pagamento"
+          : estado === "CANCELAMENTO_AGENDADO"
+            ? "A renovação já foi cancelada"
+            : "Cancelar renovação",
       );
       if (estado === "CANCELAMENTO_AGENDADO") {
         expect(html).toContain("Acesso até");

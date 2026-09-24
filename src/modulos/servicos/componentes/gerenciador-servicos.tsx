@@ -133,7 +133,7 @@ export function GerenciadorServicos({
       {servicos.length === 0 ? (
         <EstadoVazio
           titulo="Nenhum serviço cadastrado"
-          descricao="Cadastre seu primeiro serviço (ex: Corte de Cabelo, Tatuagem, Consultoria) para liberar sua agenda e receber clientes."
+          descricao="Cadastre o que você oferece, como corte, barba, escova, manicure ou consultoria, para liberar sua agenda e receber pedidos de horário."
           acao={
             <Button
               disabled={somenteLeitura}
@@ -227,8 +227,8 @@ export function GerenciadorServicos({
               {selecionado ? "Editar serviço" : "Criar novo serviço"}
             </DialogTitle>
             <DialogDescription>
-              Configure o preço, duração e regras de cobrança de forma simples e
-              intuitiva.
+              Defina preço, duração, local de atendimento e quando o pagamento
+              será feito.
             </DialogDescription>
           </DialogHeader>
           <FormularioServico
