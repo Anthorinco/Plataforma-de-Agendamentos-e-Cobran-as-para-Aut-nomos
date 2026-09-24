@@ -23,6 +23,7 @@ import {
 import {
   listarMinhaAgendaAction,
   listarMinhasReservasPendentesAction,
+  obterDesempenhoMensalAction,
 } from "@/modulos/agenda/acoes";
 import { obterIntervaloSemanaNoFuso } from "@/modulos/agenda/calendario";
 import { ReservasPendentes } from "@/modulos/agenda/componentes/reservas-pendentes";
@@ -31,6 +32,9 @@ import { auth } from "@clerk/nextjs/server";
 import { BadgeEstadoReserva } from "@/modulos/agenda/componentes/estado-reserva";
 import { obterMinhaAssinaturaAction } from "@/modulos/assinaturas/acoes";
 import { obterMeuPerfilProfissionalAction } from "@/modulos/perfis/acoes";
+import { obterPrisma } from "@/compartilhado/prisma";
+import { ChecklistAtivacao } from "@/modulos/perfis/componentes/checklist-onboarding";
+import { InstalarApp } from "@/componentes/painel/instalar-app";
 
 export const dynamic = "force-dynamic";
 
@@ -70,11 +74,12 @@ export default async function PaginaInicialPainel() {
   }
 
   const dadosPerfil = contextoInicial.perfil;
+  const pendenciasBasicas = ["NOME_PUBLICO", "CATEGORIA", "WHATSAPP", "CIDADE", "ESTADO"] as const;
   const intervaloSemana = obterIntervaloSemanaNoFuso(
     dadosPerfil.fusoHorario,
     new Date(),
   );
-  const [agenda, assinatura, pendentes] = await Promise.all([
+  const [agenda, assinatura, pendentes, ativacao, desempenho] = await Promise.all([
     listarMinhaAgendaAction({
       inicio: intervaloSemana.inicio.toISOString(),
       fim: intervaloSemana.fim.toISOString(),
@@ -82,6 +87,14 @@ export default async function PaginaInicialPainel() {
     }),
     obterMinhaAssinaturaAction(),
     listarMinhasReservasPendentesAction(),
+    obterPrisma().perfilProfissional.findUnique({
+      where: { id: dadosPerfil.id },
+      select: {
+        _count: { select: { servicos: { where: { ativo: true } }, janelasAtendimento: true } },
+        integracaoWhatsApp: { select: { estado: true } },
+      },
+    }),
+    obterDesempenhoMensalAction(),
   ]);
   const contexto = resolverContextoPainel({ perfil, assinatura });
   const proximas = agenda.sucesso ? agenda.dados.reservas.slice(0, 4) : [];
@@ -130,6 +143,17 @@ export default async function PaginaInicialPainel() {
             </Link>
           </AlertDescription>
         </Alert>
+      ) : null}
+
+      <InstalarApp />
+      {ativacao ? (
+        <ChecklistAtivacao
+          slug={dadosPerfil.slug}
+          perfilBasicoCompleto={pendenciasBasicas.every((pendencia) => !dadosPerfil.pendencias.includes(pendencia))}
+          possuiServico={ativacao._count.servicos > 0}
+          possuiHorario={ativacao._count.janelasAtendimento > 0}
+          whatsappConectado={ativacao.integracaoWhatsApp?.estado === "CONECTADA"}
+        />
       ) : null}
 
       {pendentes.sucesso ? (
@@ -291,6 +315,30 @@ export default async function PaginaInicialPainel() {
           </Alert>
         )}
       </div>
+      {desempenho.sucesso ? (
+        <Card className="mt-6 gap-0">
+          <CardHeader>
+            <CardTitle className="font-display text-lg">Desempenho mensal</CardTitle>
+            <CardDescription>Reservas de {new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${desempenho.dados.mes}-15T12:00:00Z`))}. Valores de serviços; recebimentos devem ser conferidos por você.</CardDescription>
+          </CardHeader>
+          <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {[
+              { titulo: "Serviços concluídos", valor: formatarDinheiro(desempenho.dados.valorConcluidoCentavos) },
+              { titulo: "A receber em reservas confirmadas", valor: formatarDinheiro(desempenho.dados.aReceberCentavos) },
+              { titulo: "Atendimentos concluídos", valor: String(desempenho.dados.atendimentosConcluidos) },
+              { titulo: "Média por cliente atendido", valor: formatarDinheiro(desempenho.dados.ticketMedioPorClienteCentavos) },
+              { titulo: "Serviço mais vendido", valor: desempenho.dados.servicoMaisVendido ?? "Ainda não há" },
+            ].map(({ titulo, valor }) => (
+              <div key={titulo} className="rounded-md border p-4">
+                <p className="text-xs text-muted-foreground">{titulo}</p>
+                <p className="mt-1 break-words font-display text-lg font-semibold">{valor}</p>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      ) : (
+        <Alert className="mt-6" variant="destructive"><AlertTriangleIcon aria-hidden="true" /><AlertTitle>Relatório indisponível</AlertTitle><AlertDescription>{desempenho.erro.mensagem}</AlertDescription></Alert>
+      )}
     </>
   );
 }

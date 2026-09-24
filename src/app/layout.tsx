@@ -26,6 +26,7 @@ export const metadata: Metadata = {
   },
   description:
     "Agendamentos e registro de cobranças para profissionais autônomos.",
+  appleWebApp: { capable: true, statusBarStyle: "default", title: "agendaJá" },
   icons: {
     icon: [
       {

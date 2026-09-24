@@ -66,6 +66,22 @@
   --shadow-dialog: 0 16px 48px -8px rgba(0, 0, 0, 0.65);
 }
 
+.perfil-publico-tema {
+  --primary: var(--marca-light);
+  --primary-foreground: #fff;
+  --ring: var(--marca-light);
+}
+
+.dark .perfil-publico-tema {
+  --primary: var(--marca-dark);
+  --primary-foreground: #171511;
+  --ring: var(--marca-dark);
+}
+
+@media (display-mode: standalone) {
+  .instalar-app { display: none; }
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);

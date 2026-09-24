@@ -4,11 +4,13 @@ const dependencias = vi.hoisted(() => ({
   prisma: {
     reserva: {
       findMany: vi.fn(),
+      findUnique: vi.fn(),
       updateMany: vi.fn(),
     },
     notificacaoReserva: {
       upsert: vi.fn(),
       update: vi.fn(),
+      updateMany: vi.fn(),
     },
     entregaNotificacao: {
       findMany: vi.fn(),
@@ -69,7 +71,9 @@ describe("TESTE DE FOGO — Concorrência e Resiliência em Cron Jobs e Notifica
     dependencias.prisma.eventoWhatsAppRecebido.deleteMany.mockResolvedValue({ count: 0 });
     dependencias.prisma.contadorLimitePublico.deleteMany.mockResolvedValue({ count: 0 });
     dependencias.prisma.notificacaoReserva.update.mockResolvedValue({});
+    dependencias.prisma.notificacaoReserva.updateMany.mockResolvedValue({ count: 1 });
     dependencias.prisma.notificacaoReserva.upsert.mockResolvedValue({ id: "notif-upsert-id" });
+    dependencias.prisma.reserva.findUnique.mockResolvedValue({ estado: "CONFIRMADA", inicio: new Date("2026-10-11T10:00:00Z") });
     dependencias.prisma.entregaNotificacao.createMany.mockResolvedValue({ count: 2 });
     dependencias.prisma.$transaction.mockImplementation(async (arg: unknown) => {
       if (typeof arg === "function") {
@@ -101,6 +105,7 @@ describe("TESTE DE FOGO — Concorrência e Resiliência em Cron Jobs e Notifica
       notificacaoReserva: {
         id: `notif-${i}`,
         estado: "AGENDADA",
+        tipo: "LEMBRETE_24_HORAS",
         reserva: {
           id: `reserva-${i}`,
           estado: "CONFIRMADA",
@@ -166,6 +171,7 @@ describe("TESTE DE FOGO — Concorrência e Resiliência em Cron Jobs e Notifica
       notificacaoReserva: {
         id: `notif-${i}`,
         estado: "AGENDADA",
+        tipo: "LEMBRETE_24_HORAS",
         reserva: {
           id: `reserva-${i}`,
           estado: "CONFIRMADA",
@@ -282,11 +288,11 @@ describe("TESTE DE FOGO — Concorrência e Resiliência em Cron Jobs e Notifica
 
     await Promise.all(execucoes);
 
-    // Deve ter mapeado exatamente 10 chaves idempotentes únicas, sem criar duplicatas
-    expect(chavesCriadas.size).toBe(10);
-    // Cada chave deve ter o formato esperado
+    // Dez reservas geram um lembrete de 24h e outro de 2h, sem duplicatas.
+    expect(chavesCriadas.size).toBe(20);
     for (let i = 0; i < 10; i++) {
       expect(chavesCriadas.has(`lembrete-24h:reserva-futura-${i}:2026-10-11T14:00:00.000Z`)).toBe(true);
+      expect(chavesCriadas.has(`lembrete-2h:reserva-futura-${i}:2026-10-11T14:00:00.000Z`)).toBe(true);
     }
   });
 });

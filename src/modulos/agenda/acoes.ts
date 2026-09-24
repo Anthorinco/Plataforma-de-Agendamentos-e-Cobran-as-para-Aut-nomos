@@ -36,6 +36,7 @@ import {
   paraReservaDTO,
 } from "@/modulos/agenda/consultas";
 import { cicloReserva } from "@/modulos/agenda/ciclo-reserva";
+import { obterHojeNoFuso, obterIntervaloMesNoFuso } from "@/modulos/agenda/calendario";
 import {
   calcularHorariosDisponiveisSchema,
   criarBloqueioAgendaSchema,
@@ -64,6 +65,49 @@ function paraBloqueioDTO(bloqueio: {
     fim: bloqueio.fim.toISOString(),
     motivo: bloqueio.motivo,
   };
+}
+
+export async function obterDesempenhoMensalAction(): Promise<ResultadoAction<{
+  mes: string;
+  valorConcluidoCentavos: number;
+  aReceberCentavos: number;
+  atendimentosConcluidos: number;
+  ticketMedioPorClienteCentavos: number;
+  servicoMaisVendido: string | null;
+}>> {
+  return executarComValidacao(z.undefined(), undefined, async () => {
+    const perfil = await exigirPerfilProfissional(false);
+    const mes = obterHojeNoFuso(perfil.fusoHorario, new Date()).slice(0, 7);
+    const intervalo = obterIntervaloMesNoFuso(mes, perfil.fusoHorario);
+    const reservas = await obterPrisma().reserva.findMany({
+      where: { perfilProfissionalId: perfil.id, inicio: { gte: intervalo.inicio, lt: intervalo.fim }, estado: { in: ["CONCLUIDA", "CONFIRMADA"] } },
+      select: { estado: true, clienteTelefoneWhatsapp: true, precoTotalCentavos: true, valorAntecipadoCentavos: true, pagamentoConfirmadoEm: true, pagamentoPresencialConfirmado: true, servicos: { select: { nome: true } } },
+    });
+    let valorConcluidoCentavos = 0;
+    let aReceberCentavos = 0;
+    let atendimentosConcluidos = 0;
+    const clientes = new Set<string>();
+    const servicos = new Map<string, number>();
+    for (const reserva of reservas) {
+      if (reserva.estado === "CONFIRMADA") {
+        aReceberCentavos += reserva.pagamentoPresencialConfirmado ? 0 : Math.max(0, reserva.precoTotalCentavos - (reserva.pagamentoConfirmadoEm ? reserva.valorAntecipadoCentavos : 0));
+        continue;
+      }
+      valorConcluidoCentavos += reserva.precoTotalCentavos;
+      atendimentosConcluidos += 1;
+      clientes.add(reserva.clienteTelefoneWhatsapp);
+      for (const { nome } of reserva.servicos) servicos.set(nome, (servicos.get(nome) ?? 0) + 1);
+    }
+    const servicoMaisVendido = [...servicos].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "pt-BR"))[0]?.[0] ?? null;
+    return {
+      mes,
+      valorConcluidoCentavos,
+      aReceberCentavos,
+      atendimentosConcluidos,
+      ticketMedioPorClienteCentavos: clientes.size ? Math.round(valorConcluidoCentavos / clientes.size) : 0,
+      servicoMaisVendido,
+    };
+  });
 }
 
 export async function salvarGradeSemanalAction(

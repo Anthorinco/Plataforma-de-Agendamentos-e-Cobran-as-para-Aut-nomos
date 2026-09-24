@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import type { CSSProperties } from "react";
 import { notFound } from "next/navigation";
 
 import { CabecalhoPublico } from "@/componentes/cabecalho-publico";
@@ -11,6 +12,7 @@ import {
   SecaoAvaliacoesPublicas,
 } from "@/modulos/perfis/componentes/perfil-publico";
 import { listarServicosPublicosAction } from "@/modulos/servicos/acoes";
+import { obterRotuloCategoriaProfissional } from "@/modulos/perfis/categorias";
 
 export const dynamic = "force-dynamic";
 
@@ -29,19 +31,18 @@ export async function generateMetadata({
       robots: { index: false, follow: false },
     };
   }
-  const { nomePublico, cidade, estado, biografia, fotoUrl } = perfil.dados;
-  const title = `${nomePublico} em ${cidade}, ${estado}`;
-  const description =
-    biografia?.slice(0, 160) ||
-    `Conheça os serviços de ${nomePublico} e escolha um horário em ${cidade}, ${estado}.`;
+  const { nomePublico, categoria, cidade, estado, fotoUrl } = perfil.dados;
+  const title = `Agende com ${nomePublico} — agendaJá`;
+  const description = `${obterRotuloCategoriaProfissional(categoria)} em ${cidade}/${estado}. Escolha o serviço e agende seu horário online.`;
   return {
-    title,
+    title: { absolute: title },
     description,
     openGraph: {
       title,
       description,
       ...(fotoUrl ? { images: [fotoUrl] } : {}),
     },
+    twitter: { card: fotoUrl ? "summary_large_image" : "summary", title, description, ...(fotoUrl ? { images: [fotoUrl] } : {}) },
   };
 }
 
@@ -80,8 +81,18 @@ export default async function PaginaPerfil({ params }: PaginaPerfilProps) {
   const erroCarregamentoAvaliacoes = !avaliacoes.sucesso;
   const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || null;
 
+  const cores = {
+    "#D97706": ["#9A5100", "#FBBF24"],
+    "#059669": ["#006B4B", "#34D399"],
+    "#DC2626": ["#A61B1B", "#F87171"],
+    "#2563EB": ["#1D4ED8", "#60A5FA"],
+  } as const;
+  const cor = perfil.dados.corDestaque
+    ? cores[perfil.dados.corDestaque as keyof typeof cores]
+    : null;
+
   return (
-    <div className="min-h-[100dvh]">
+    <div className={cor ? "perfil-publico-tema min-h-[100dvh]" : "min-h-[100dvh]"} style={cor ? { "--marca-light": cor[0], "--marca-dark": cor[1] } as CSSProperties : undefined}>
       <CabecalhoPublico />
       <main
         id="conteudo-principal"

@@ -1,7 +1,7 @@
 "use client";
 
 import { Show, UserButton } from "@clerk/nextjs";
-import { BlocksIcon, CalendarDaysIcon, CircleUserRoundIcon, CreditCardIcon, HouseIcon, ScissorsIcon } from "lucide-react";
+import { BlocksIcon, CalendarDaysIcon, CircleUserRoundIcon, CreditCardIcon, HouseIcon, ScissorsIcon, UsersIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -13,6 +13,7 @@ const itens = [
   { href: "/painel", rotulo: "Início", Icone: HouseIcon, exato: true },
   { href: "/painel/agenda", rotulo: "Agenda", Icone: CalendarDaysIcon },
   { href: "/painel/servicos", rotulo: "Serviços", Icone: ScissorsIcon },
+  { href: "/painel/clientes", rotulo: "Clientes", Icone: UsersIcon },
   { href: "/painel/perfil", rotulo: "Perfil", Icone: CircleUserRoundIcon },
   { href: "/painel/assinatura", rotulo: "Plano", Icone: CreditCardIcon },
 ] as const;
@@ -66,7 +67,7 @@ export function NavegacaoPainel() {
         <Marca />
         <div className="flex items-center gap-2"><BotaoTema /><Show when="signed-in"><UserButton /></Show></div>
       </header>
-      <nav className="fixed inset-x-0 bottom-0 z-40 flex border-t bg-background/95 px-1 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden" aria-label="Painel móvel">
+      <nav className="fixed inset-x-0 bottom-0 z-40 flex overflow-x-auto border-t bg-background/95 px-1 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden" aria-label="Painel móvel">
         {itens.map((item) => <LinkNavegacao key={item.href} item={item} caminho={caminho} compacto />)}
       </nav>
     </>

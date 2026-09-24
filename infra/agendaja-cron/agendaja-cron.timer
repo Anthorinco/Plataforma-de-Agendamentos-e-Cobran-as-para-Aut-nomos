@@ -1,0 +1,11 @@
+[Unit]
+Description=Processar notificacoes do agendaJa a cada 5 minutos
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=5min
+Persistent=true
+Unit=agendaja-cron.service
+
+[Install]
+WantedBy=timers.target

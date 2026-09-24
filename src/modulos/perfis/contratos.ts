@@ -20,6 +20,7 @@ export type SalvarPerfilProfissionalInput = Readonly<{
   nomePublico: string;
   categoria: CategoriaProfissional;
   biografia: string | null;
+  corDestaque?: string | null;
   telefoneWhatsapp: string;
   instagram: string | null;
   enderecoCompleto: string | null;
@@ -49,6 +50,7 @@ export type PerfilProfissionalDTO = Readonly<{
   categoria: CategoriaProfissional;
   biografia: string | null;
   fotoUrl: string | null;
+  corDestaque: string | null;
   telefoneWhatsapp: string;
   instagram: string | null;
   enderecoCompleto: string | null;
@@ -90,6 +92,7 @@ export type PerfilPublicoDTO = Readonly<{
   categoria: CategoriaProfissional;
   biografia: string | null;
   fotoUrl: string | null;
+  corDestaque: string | null;
   telefoneWhatsapp: string;
   instagram: string | null;
   enderecoCompleto: string | null;

@@ -144,6 +144,7 @@ export function FormularioPerfil({
   // Estados dos campos
   const [nomePublico, setNomePublico] = useState(perfil?.nomePublico ?? "");
   const [slug, setSlug] = useState(perfil?.slug ?? "");
+  const [corDestaque, setCorDestaque] = useState(perfil?.corDestaque ?? "");
   const [slugCustomizado, setSlugCustomizado] = useState(Boolean(perfil?.slug));
 
   const categoriaInicial = perfil?.categoria ?? "TATUAGEM";
@@ -334,6 +335,7 @@ export function FormularioPerfil({
       nomePublico: nomePublico.trim(),
       categoria: categoriaFinal,
       biografia: String(form.get("biografia") ?? "").trim() || null,
+      corDestaque: String(form.get("corDestaque") ?? "") || null,
       telefoneWhatsapp: telefoneE164,
       instagram: String(form.get("instagram") ?? "").trim() || null,
       enderecoCompleto:
@@ -555,6 +557,20 @@ export function FormularioPerfil({
                 />
               </Campo>
             </div>
+            <Campo
+              id="corDestaque"
+              rotulo="Cor de destaque do perfil público"
+              ajuda="Aparece apenas na sua página de agendamento."
+            >
+              <select id="corDestaque" name="corDestaque" value={corDestaque} onChange={(evento) => setCorDestaque(evento.target.value)} className="h-10 w-full rounded-md border bg-background px-3 text-sm">
+                <option value="">Padrão do agendaJá</option>
+                <option value="#D97706">Dourado</option>
+                <option value="#059669">Esmeralda</option>
+                <option value="#DC2626">Vermelho</option>
+                <option value="#2563EB">Azul</option>
+              </select>
+              {corDestaque ? <span className="mt-2 flex items-center gap-2 text-xs text-muted-foreground"><span className="size-4 rounded-full border" style={{ backgroundColor: corDestaque }} /> Prévia da cor escolhida</span> : null}
+            </Campo>
           </CardContent>
         </details>
 

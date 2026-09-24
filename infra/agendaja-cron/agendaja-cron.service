@@ -1,0 +1,10 @@
+[Unit]
+Description=Processar notificacoes agendadas do agendaJa
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=ubuntu
+EnvironmentFile=/home/ubuntu/.config/agendaja-cron.env
+ExecStart=/home/ubuntu/agendaja-cron.sh

@@ -1,6 +1,8 @@
 import "server-only";
 
 import { randomUUID } from "node:crypto";
+import { after } from "next/server";
+import { registrarErroOperacional } from "@/compartilhado/log-operacional";
 
 import type { Prisma } from "@/gerado/prisma/client";
 import type {
@@ -26,6 +28,8 @@ import type {
 import { obterPerfilPublicavelPorSlug } from "@/modulos/perfis/consultas";
 import { assinaturaPermiteReservas } from "@/modulos/perfis/regras";
 import { calcularCombinacaoServicos } from "@/modulos/servicos";
+import { processarNotificacaoImediata } from "@/modulos/notificacoes/processar-lembretes";
+import { calcularHorarioLembrete } from "@/modulos/notificacoes/horario-lembrete";
 
 export type OrigemCicloReserva = "CLIENTE" | "PROFISSIONAL" | "SISTEMA" | "WHATSAPP";
 export type AudienciaReserva = "CLIENTE" | "PROFISSIONAL";
@@ -163,7 +167,7 @@ async function cancelarLembretesPendentes(
   reservaId: string,
 ) {
   const notificacoes = await transacao.notificacaoReserva.findMany({
-    where: { reservaId, estado: "AGENDADA" },
+    where: { reservaId, estado: "AGENDADA", tipo: { in: ["LEMBRETE_24_HORAS", "LEMBRETE_2_HORAS"] } },
     select: { id: true },
   });
   if (notificacoes.length === 0) return;
@@ -188,52 +192,87 @@ async function agendarLembretes(
   inicio: Date,
   agora: Date,
 ) {
-  const chaveIdempotencia = `lembrete-24h:${reservaId}:${inicio.toISOString()}`;
-  const desejada = new Date(inicio.getTime() - 24 * 60 * 60_000);
-  const agendadaPara = desejada > agora ? desejada : agora;
+  for (const { tipo, horas, chave } of [
+    { tipo: "LEMBRETE_24_HORAS" as const, horas: 24 as const, chave: "24h" },
+    { tipo: "LEMBRETE_2_HORAS" as const, horas: 2 as const, chave: "2h" },
+  ]) {
+    const agendadaPara = calcularHorarioLembrete(inicio, horas, agora);
+    if (!agendadaPara) continue;
+    const chaveIdempotencia = `lembrete-${chave}:${reservaId}:${inicio.toISOString()}`;
 
-  const antigas = await transacao.notificacaoReserva.findMany({
-    where: {
-      reservaId,
-      tipo: "LEMBRETE_24_HORAS",
-      estado: "AGENDADA",
-      chaveIdempotencia: { not: chaveIdempotencia },
-    },
-    select: { id: true },
-  });
-  const idsAntigos = antigas.map(({ id }) => id);
-  await transacao.notificacaoReserva.updateMany({
-    where: { id: { in: idsAntigos } },
-    data: { estado: "CANCELADA" },
-  });
-  await transacao.entregaNotificacao.updateMany({
-    where: {
-      notificacaoReservaId: { in: idsAntigos },
-      estado: { in: ["PENDENTE", "PROCESSANDO", "FALHOU"] },
-    },
-    data: { estado: "CANCELADA", bloqueadoAte: null },
-  });
+    const antigas = await transacao.notificacaoReserva.findMany({
+      where: { reservaId, tipo, estado: "AGENDADA", chaveIdempotencia: { not: chaveIdempotencia } },
+      select: { id: true },
+    });
+    const idsAntigos = antigas.map(({ id }) => id);
+    await transacao.notificacaoReserva.updateMany({
+      where: { id: { in: idsAntigos } }, data: { estado: "CANCELADA" },
+    });
+    await transacao.entregaNotificacao.updateMany({
+      where: { notificacaoReservaId: { in: idsAntigos }, estado: { in: ["PENDENTE", "PROCESSANDO", "FALHOU"] } },
+      data: { estado: "CANCELADA", bloqueadoAte: null },
+    });
 
+    const notificacao = await transacao.notificacaoReserva.upsert({
+      where: { chaveIdempotencia },
+      update: { agendadaPara },
+      create: { chaveIdempotencia, reservaId, tipo, estado: "AGENDADA", agendadaPara },
+    });
+
+    if (notificacao.estado === "CANCELADA") {
+      await transacao.notificacaoReserva.updateMany({
+        where: { id: notificacao.id, estado: "CANCELADA" },
+        data: { estado: "AGENDADA" },
+      });
+      await transacao.entregaNotificacao.updateMany({
+        where: { notificacaoReservaId: notificacao.id, estado: "CANCELADA" },
+        data: { estado: "PENDENTE", tentativas: 0, proximaTentativaEm: agendadaPara, bloqueadoAte: null, erroCodigo: null },
+      });
+    }
+
+    await transacao.entregaNotificacao.createMany({
+      data: ["EMAIL", "WHATSAPP"].map((canal) => ({
+        notificacaoReservaId: notificacao.id,
+        canal: canal as "EMAIL" | "WHATSAPP",
+        proximaTentativaEm: agendadaPara,
+      })),
+      skipDuplicates: true,
+    });
+  }
+}
+
+async function agendarNotificacaoImediata(
+  transacao: Transacao,
+  reservaId: string,
+  tipo: "NOVA_RESERVA_PROFISSIONAL" | "DECISAO_RESERVA_CLIENTE",
+  chave: string,
+  agora: Date,
+) {
   const notificacao = await transacao.notificacaoReserva.upsert({
-    where: { chaveIdempotencia },
-    update: { estado: "AGENDADA", agendadaPara },
-    create: {
-      chaveIdempotencia,
-      reservaId,
-      tipo: "LEMBRETE_24_HORAS",
-      estado: "AGENDADA",
-      agendadaPara,
-    },
+    where: { chaveIdempotencia: chave },
+    update: {},
+    create: { chaveIdempotencia: chave, reservaId, tipo, agendadaPara: agora },
   });
-
   await transacao.entregaNotificacao.createMany({
-    data: ["EMAIL", "WHATSAPP"].map((canal) => ({
-      notificacaoReservaId: notificacao.id,
-      canal: canal as "EMAIL" | "WHATSAPP",
-      proximaTentativaEm: agendadaPara,
-    })),
+    data: [{ notificacaoReservaId: notificacao.id, canal: "WHATSAPP", proximaTentativaEm: agora }],
     skipDuplicates: true,
   });
+  return notificacao.id;
+}
+
+function entregarSemInterromperReserva(notificacaoId: string) {
+  const tarefa = async () => {
+    try {
+      await processarNotificacaoImediata(notificacaoId);
+    } catch (erro) {
+      registrarErroOperacional("notificacao_reserva_imediata_falhou", erro);
+    }
+  };
+  try {
+    after(tarefa);
+  } catch {
+    // Fora de uma requisição, o cron assume a entrega persistida.
+  }
 }
 
 async function expirarReservaPorToken(
@@ -302,14 +341,14 @@ async function criar({
   const agora = new Date();
   const idCorrelacao = correlacao(correlacaoId);
 
-  const reserva = await executarTransacaoCiclo(
+  const resultado = await executarTransacaoCiclo(
     async (transacao) => {
       if (chaveIdempotenciaOrigem) {
         const existente = await transacao.reserva.findUnique({
           where: { chaveIdempotenciaOrigem },
           include: inclusaoReservaDTO,
         });
-        if (existente) return existente;
+        if (existente) return { reserva: existente, notificacaoId: null };
       }
 
       const perfil = await transacao.perfilProfissional.findUnique({
@@ -395,14 +434,19 @@ async function criar({
         },
       });
 
-      return transacao.reserva.findUniqueOrThrow({
+      const notificacaoId = await agendarNotificacaoImediata(
+        transacao, criada.id, "NOVA_RESERVA_PROFISSIONAL", `nova-reserva:${criada.id}`, agora,
+      );
+      const reserva = await transacao.reserva.findUniqueOrThrow({
         where: { id: criada.id },
         include: inclusaoReservaDTO,
       });
+      return { reserva, notificacaoId };
     },
   );
 
-  return paraReservaDTO(reserva, "CLIENTE");
+  if (resultado.notificacaoId) entregarSemInterromperReserva(resultado.notificacaoId);
+  return paraReservaDTO(resultado.reserva, "CLIENTE");
 }
 
 async function informarPagamento({
@@ -493,7 +537,7 @@ async function decidir({
   const agora = new Date();
   const idCorrelacao = correlacao(correlacaoId);
 
-  const reserva = await executarTransacaoCiclo(
+  const resultado = await executarTransacaoCiclo(
     async (transacao) => {
       const atual = await transacao.reserva.findFirst({
         where: { id: dados.reservaId, perfilProfissionalId },
@@ -538,14 +582,19 @@ async function decidir({
         await cancelarLembretesPendentes(transacao, atual.id);
       }
 
-      return transacao.reserva.findUniqueOrThrow({
+      const notificacaoId = await agendarNotificacaoImediata(
+        transacao, atual.id, "DECISAO_RESERVA_CLIENTE", `decisao-reserva:${atual.id}`, agora,
+      );
+      const reserva = await transacao.reserva.findUniqueOrThrow({
         where: { id: atual.id },
         include: inclusaoReservaDTO,
       });
+      return { reserva, notificacaoId };
     },
   );
 
-  return paraReservaDTO(reserva, "PROFISSIONAL");
+  entregarSemInterromperReserva(resultado.notificacaoId);
+  return paraReservaDTO(resultado.reserva, "PROFISSIONAL");
 }
 
 async function solicitarAlteracao({

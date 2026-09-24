@@ -1,0 +1,11 @@
+[Unit]
+Description=Verificar Evolution API a cada 5 minutos
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=5min
+Persistent=true
+Unit=evolution-watchdog.service
+
+[Install]
+WantedBy=timers.target

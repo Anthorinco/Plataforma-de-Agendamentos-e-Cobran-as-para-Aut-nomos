@@ -1,16 +1,18 @@
-import { AlertTriangleIcon } from "lucide-react";
+import { AlertTriangleIcon, DownloadIcon } from "lucide-react";
 import Link from "next/link";
 
 import { CabecalhoPagina } from "@/componentes/painel/cabecalho-pagina";
 import { ErroConteudo } from "@/componentes/estado-conteudo";
 import { resolverContextoPainel } from "@/componentes/painel/contexto-painel";
 import { Alert, AlertDescription, AlertTitle } from "@/componentes/ui/alert";
+import { Button } from "@/componentes/ui/button";
 import {
   listarMeusBloqueiosAgendaAction,
   listarMinhaAgendaAction,
   obterMinhaGradeSemanalAction,
 } from "@/modulos/agenda/acoes";
 import { obterIntervaloSemanaNoFuso } from "@/modulos/agenda/calendario";
+import { obterHojeNoFuso } from "@/modulos/agenda/calendario";
 import {
   AgendaProfissional,
 } from "@/modulos/agenda/componentes/agenda-profissional";
@@ -126,6 +128,7 @@ export default async function PaginaAgenda({ searchParams }: PaginaAgendaProps) 
       <CabecalhoPagina
         titulo="Agenda"
         descricao="Veja reservas por semana, responda clientes e controle sua disponibilidade."
+        acao={<Button asChild size="sm" variant="outline"><a href={`/api/painel/agenda.csv?mes=${obterHojeNoFuso(contexto.perfil.fusoHorario, new Date()).slice(0, 7)}`}><DownloadIcon aria-hidden="true" /> Exportar CSV do mês</a></Button>}
       />
       {contexto.somenteLeitura ? (
         <Alert className="mb-5" variant="warning">

@@ -98,6 +98,18 @@ export function obterHojeNoFuso(fusoHorario: string, agora: Date): string {
   return dataLocalDaData(agora, fusoHorario);
 }
 
+export function obterIntervaloMesNoFuso(mes: string, fusoHorario: string) {
+  if (!/^(20\d{2}|21\d{2})-(0[1-9]|1[0-2])$/.test(mes)) {
+    throw new RangeError("O mês deve usar o formato AAAA-MM.");
+  }
+  const [ano, numeroMes] = mes.split("-").map(Number);
+  const mesSeguinte = new Date(Date.UTC(ano, numeroMes, 1)).toISOString().slice(0, 7);
+  return {
+    inicio: dataLocalParaUtc(`${mes}-01`, 0, fusoHorario),
+    fim: dataLocalParaUtc(`${mesSeguinte}-01`, 0, fusoHorario),
+  };
+}
+
 export function obterIntervaloSemanaNoFuso(
   fusoHorario: string,
   agora: Date,

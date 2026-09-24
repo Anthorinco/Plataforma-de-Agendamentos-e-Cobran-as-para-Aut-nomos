@@ -28,6 +28,7 @@ export const salvarPerfilProfissionalSchema = z
       .max(100, "O nome deve ter no máximo 100 caracteres."),
     categoria: categoriaProfissionalSchema,
     biografia: textoOpcional(1_000),
+    corDestaque: z.enum(["#D97706", "#059669", "#DC2626", "#2563EB"]).nullable().default(null),
     telefoneWhatsapp: z
       .string()
       .trim()

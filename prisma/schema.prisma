@@ -58,7 +58,10 @@ enum EstadoAssinatura {
 }
 
 enum TipoNotificacao {
+  NOVA_RESERVA_PROFISSIONAL
+  DECISAO_RESERVA_CLIENTE
   LEMBRETE_24_HORAS
+  LEMBRETE_2_HORAS
 }
 
 enum EstadoNotificacao {
@@ -126,6 +129,8 @@ model PerfilProfissional {
   categoria                 String
   biografia                 String?
   fotoUrl                   String?
+  corDestaque               String              @default("#D97706")
+  corDestaquePersonalizada  Boolean             @default(false)
   telefoneWhatsapp          String
   instagram                 String?
   enderecoCompleto          String?
@@ -144,6 +149,7 @@ model PerfilProfissional {
   avaliacoes                Avaliacao[]
   assinatura                Assinatura?
   integracaoWhatsApp        IntegracaoWhatsApp?
+  clientes                  ClienteProfissional[]
 
   @@index([categoria])
   @@index([cidade, estado])
@@ -167,6 +173,17 @@ model Servico {
   itensReserva         ItemServicoReserva[]
 
   @@index([perfilProfissionalId, ativo])
+}
+
+model ClienteProfissional {
+  id                   String             @id @default(cuid())
+  perfilProfissionalId String
+  telefoneWhatsapp     String
+  observacoes          String             @default("")
+  atualizadoEm         DateTime           @updatedAt @db.Timestamptz(3)
+  perfilProfissional   PerfilProfissional @relation(fields: [perfilProfissionalId], references: [id], onDelete: Cascade)
+
+  @@unique([perfilProfissionalId, telefoneWhatsapp])
 }
 
 model JanelaAtendimento {

@@ -43,6 +43,8 @@ type PerfilComSituacao = {
   categoria: string;
   biografia: string | null;
   fotoUrl: string | null;
+  corDestaque: string;
+  corDestaquePersonalizada: boolean;
   telefoneWhatsapp: string;
   instagram: string | null;
   enderecoCompleto: string | null;
@@ -78,6 +80,7 @@ function paraPerfilProfissionalDTO(
     categoria: perfil.categoria,
     biografia: perfil.biografia,
     fotoUrl: perfil.fotoUrl,
+    corDestaque: perfil.corDestaquePersonalizada ? perfil.corDestaque : null,
     telefoneWhatsapp: perfil.telefoneWhatsapp,
     instagram: perfil.instagram,
     enderecoCompleto: perfil.enderecoCompleto,
@@ -123,10 +126,12 @@ export async function salvarPerfilProfissionalAction(
           where: { clerkUsuarioId: usuario.clerkUsuarioId },
           create: {
             ...dados,
+            corDestaque: dados.corDestaque ?? "#D97706",
+            corDestaquePersonalizada: dados.corDestaque !== null,
             clerkUsuarioId: usuario.clerkUsuarioId,
             fotoUrl: usuario.fotoUrl,
           },
-          update: { ...dados, fotoUrl: usuario.fotoUrl },
+          update: { ...dados, corDestaque: dados.corDestaque ?? "#D97706", corDestaquePersonalizada: dados.corDestaque !== null, fotoUrl: usuario.fotoUrl },
         });
 
         await transacao.assinatura.upsert({
@@ -335,6 +340,7 @@ export async function obterPerfilPublicoAction(
         categoria: perfil.categoria,
         biografia: perfil.biografia,
         fotoUrl: perfil.fotoUrl,
+        corDestaque: perfil.corDestaquePersonalizada ? perfil.corDestaque : null,
         telefoneWhatsapp: perfil.telefoneWhatsapp,
         instagram: perfil.instagram,
         enderecoCompleto: perfil.enderecoCompleto,

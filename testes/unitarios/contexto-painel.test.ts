@@ -18,6 +18,7 @@ const perfil: PerfilProfissionalDTO = {
   categoria: "BARBEARIA",
   biografia: null,
   fotoUrl: null,
+  corDestaque: null,
   telefoneWhatsapp: "82999999999",
   instagram: null,
   enderecoCompleto: null,
