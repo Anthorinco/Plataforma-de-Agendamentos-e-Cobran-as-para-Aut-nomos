@@ -95,7 +95,7 @@ enum EstadoEventoWhatsApp {
   FALHOU
 }
 
-enum EstadoEventoStripe {
+enum EstadoEventoMercadoPago {
   RECEBIDO
   PROCESSANDO
   PROCESSADO
@@ -279,35 +279,42 @@ model SolicitacaoAlteracaoReserva {
 }
 
 model Assinatura {
-  id                         String             @id @default(cuid())
-  perfilProfissionalId       String             @unique
-  stripeCustomerId           String?            @unique
-  stripeSubscriptionId       String?            @unique
-  estado                     EstadoAssinatura   @default(TESTE_ATIVO)
-  inicioTeste                DateTime           @default(now()) @db.Timestamptz(3)
-  fimTeste                   DateTime           @db.Timestamptz(3)
-  fimPeriodoAtual            DateTime?          @db.Timestamptz(3)
-  ultimoEventoStripeId       String?
-  ultimoEventoStripeCriadoEm DateTime?          @db.Timestamptz(3)
-  criadoEm                   DateTime           @default(now()) @db.Timestamptz(3)
-  atualizadoEm               DateTime           @updatedAt @db.Timestamptz(3)
-  perfilProfissional         PerfilProfissional @relation(fields: [perfilProfissionalId], references: [id], onDelete: Cascade)
+  id                              String                  @id @default(cuid())
+  perfilProfissionalId            String                  @unique
+  mercadoPagoPayerId              String?
+  mercadoPagoPreapprovalId        String?                 @unique
+  estado                          EstadoAssinatura        @default(TESTE_ATIVO)
+  inicioTeste                     DateTime                @default(now()) @db.Timestamptz(3)
+  fimTeste                        DateTime                @db.Timestamptz(3)
+  fimPeriodoAtual                 DateTime?               @db.Timestamptz(3)
+  ultimoEventoMercadoPagoId       String?
+  ultimoEventoMercadoPagoCriadoEm DateTime?               @db.Timestamptz(3)
+  criadoEm                        DateTime                @default(now()) @db.Timestamptz(3)
+  atualizadoEm                    DateTime                @updatedAt @db.Timestamptz(3)
+  perfilProfissional              PerfilProfissional      @relation(fields: [perfilProfissionalId], references: [id], onDelete: Cascade)
 }
 
-model EventoStripeRecebido {
-  id             String             @id
-  tipo           String
-  objetoId       String?
-  criadoStripeEm DateTime           @db.Timestamptz(3)
-  estado         EstadoEventoStripe @default(RECEBIDO)
-  tentativas     Int                @default(0)
-  bloqueadoAte   DateTime?          @db.Timestamptz(3)
-  erroCodigo     String?
-  recebidoEm     DateTime           @default(now()) @db.Timestamptz(3)
-  processadoEm   DateTime?          @db.Timestamptz(3)
+model EventoMercadoPagoRecebido {
+  id                  String                  @id
+  tipo                String
+  objetoId            String?
+  criadoMercadoPagoEm DateTime?               @db.Timestamptz(3)
+  estado              EstadoEventoMercadoPago @default(RECEBIDO)
+  tentativas          Int                     @default(0)
+  bloqueadoAte        DateTime?               @db.Timestamptz(3)
+  erroCodigo          String?
+  recebidoEm          DateTime                @default(now()) @db.Timestamptz(3)
+  processadoEm        DateTime?               @db.Timestamptz(3)
 
   @@index([estado, recebidoEm])
-  @@index([objetoId, criadoStripeEm])
+  @@index([objetoId, criadoMercadoPagoEm])
+}
+
+model ArquivoMigracaoStripe {
+  id          String   @id
+  origem      String
+  dados       Json
+  arquivadoEm DateTime @default(now()) @db.Timestamptz(3)
 }
 
 model Avaliacao {
