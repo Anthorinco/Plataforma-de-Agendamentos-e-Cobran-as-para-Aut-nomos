@@ -1,25 +1,28 @@
 "use server";
 
+import { currentUser } from "@clerk/nextjs/server";
 import { z } from "zod";
 
 import { exigirPerfilProfissional } from "@/compartilhado/acesso-profissional";
 import type { ResultadoAction } from "@/compartilhado/contratos-action";
 import { ErroAplicacao } from "@/compartilhado/erro-aplicacao";
-import { obterPrisma } from "@/compartilhado/prisma";
 import {
-  criarCheckoutStripe,
-  criarClienteStripe,
-  criarPortalStripe,
-} from "@/compartilhado/stripe";
+  cancelarAssinaturaMercadoPago,
+  criarCheckoutAssinaturaMercadoPago,
+  obterAssinaturaMercadoPago,
+} from "@/compartilhado/mercadopago";
+import { obterPrisma } from "@/compartilhado/prisma";
 import { executarComValidacao } from "@/compartilhado/validacao-action";
+import { integracaoMercadoPagoConfigurada } from "@/modulos/assinaturas/configuracao-precos";
+import { PLANO_ANUAL, PLANO_MENSAL } from "@/modulos/assinaturas/plano";
 import type {
   AssinaturaDTO,
   IniciarCheckoutAssinaturaInput,
-  RedirecionamentoStripeDTO,
+  RedirecionamentoCheckoutDTO,
+  ResultadoCancelamentoDTO,
 } from "@/modulos/assinaturas/contratos";
-import { novosPrecosConfigurados } from "@/modulos/assinaturas/configuracao-precos";
 import {
-  abrirPortalAssinaturaSchema,
+  cancelarAssinaturaSchema,
   iniciarCheckoutAssinaturaSchema,
 } from "@/modulos/assinaturas/esquemas";
 import { assinaturaPermiteReservas } from "@/modulos/perfis/regras";
@@ -72,15 +75,15 @@ function obterOrigemAplicacao(): URL {
   return url;
 }
 
-function obterPriceIdStripe(ciclo: IniciarCheckoutAssinaturaInput["ciclo"]): string {
-  if (novosPrecosConfigurados()) {
-    return ciclo === "ANUAL"
-      ? process.env.STRIPE_PLANO_ANUAL_PRICE_ID!.trim()
-      : process.env.STRIPE_PLANO_MENSAL_PRICE_ID!.trim();
+async function obterEmailPagador(): Promise<string> {
+  const usuario = await currentUser();
+  const email = usuario?.emailAddresses?.find(
+    (item: { id: string; emailAddress: string }) => item.id === usuario.primaryEmailAddressId,
+  )?.emailAddress ?? usuario?.emailAddresses?.[0]?.emailAddress;
+  if (!email) {
+    throw new ErroAplicacao("DADOS_INVALIDOS", "Adicione um e-mail à sua conta antes de assinar.");
   }
-  return ciclo === "MENSAL"
-    ? process.env.STRIPE_PLANO_MENSAL_PRICE_ID?.trim() ?? ""
-    : "";
+  return email;
 }
 
 function paraAssinaturaDTO(assinatura: {
@@ -88,6 +91,7 @@ function paraAssinaturaDTO(assinatura: {
   inicioTeste: Date;
   fimTeste: Date;
   fimPeriodoAtual: Date | null;
+  mercadoPagoPreapprovalId?: string | null;
   fusoHorario: string;
 }): AssinaturaDTO {
   const receberNovasReservas = assinaturaPermiteReservas(
@@ -99,6 +103,7 @@ function paraAssinaturaDTO(assinatura: {
     inicioTeste: assinatura.inicioTeste.toISOString(),
     fimTeste: assinatura.fimTeste.toISOString(),
     fimPeriodoAtual: assinatura.fimPeriodoAtual?.toISOString() ?? null,
+    cobrancaMercadoPago: Boolean(assinatura.mercadoPagoPreapprovalId),
     fusoHorario: assinatura.fusoHorario,
     receberNovasReservas,
     somenteLeitura: !receberNovasReservas,
@@ -114,11 +119,37 @@ export async function obterMinhaAssinaturaAction(): Promise<
     if (!assinatura) {
       throw new ErroAplicacao("NAO_ENCONTRADO", "A assinatura não foi encontrada.");
     }
-    if (assinatura.estado === "TESTE_ATIVO" && assinatura.fimTeste <= new Date()) {
-      assinatura = await obterPrisma().assinatura.update({
-        where: { id: assinatura.id },
-        data: { estado: "INATIVA" },
+    const agora = new Date();
+    const testeVencido = assinatura.estado === "TESTE_ATIVO" && assinatura.fimTeste <= agora;
+    const cancelamentoVencido = assinatura.estado === "CANCELAMENTO_AGENDADO" &&
+      (!assinatura.fimPeriodoAtual || assinatura.fimPeriodoAtual <= agora);
+    const periodoMercadoPagoVencido = assinatura.estado === "ATIVA" &&
+      Boolean(assinatura.mercadoPagoPreapprovalId) &&
+      (!assinatura.fimPeriodoAtual || assinatura.fimPeriodoAtual <= agora);
+    if (testeVencido || cancelamentoVencido || periodoMercadoPagoVencido) {
+      const prisma = obterPrisma();
+      await prisma.assinatura.updateMany({
+        where: {
+          id: assinatura.id,
+          estado: assinatura.estado,
+          ...(testeVencido
+            ? { fimTeste: { lte: agora } }
+            : {
+                OR: [
+                  { fimPeriodoAtual: null },
+                  { fimPeriodoAtual: { lte: agora } },
+                ],
+              }),
+          ...(periodoMercadoPagoVencido
+            ? { mercadoPagoPreapprovalId: { not: null } }
+            : {}),
+        },
+        data: { estado: periodoMercadoPagoVencido ? "PAGAMENTO_ATRASADO" : "INATIVA" },
       });
+      assinatura = await prisma.assinatura.findUnique({ where: { id: assinatura.id } });
+      if (!assinatura) {
+        throw new ErroAplicacao("NAO_ENCONTRADO", "A assinatura não foi encontrada.");
+      }
     }
     return paraAssinaturaDTO({
       ...assinatura,
@@ -127,78 +158,116 @@ export async function obterMinhaAssinaturaAction(): Promise<
   });
 }
 
-export async function iniciarCheckoutAssinaturaAction(input: IniciarCheckoutAssinaturaInput): Promise<
-  ResultadoAction<RedirecionamentoStripeDTO>
-> {
+export async function iniciarCheckoutAssinaturaAction(
+  input: IniciarCheckoutAssinaturaInput,
+): Promise<ResultadoAction<RedirecionamentoCheckoutDTO>> {
   return executarComValidacao(
     iniciarCheckoutAssinaturaSchema,
     input,
     async ({ ciclo }) => {
       const origem = obterOrigemAplicacao();
       const urlSucesso = `${origem.origin}/painel/assinatura?resultado=sucesso`;
-      const urlCancelamento = `${origem.origin}/painel/assinatura?resultado=cancelado`;
 
       const perfil = await exigirPerfilProfissional(false);
+      if (!perfil.assinatura) {
+        throw new ErroAplicacao("NAO_ENCONTRADO", "A assinatura do perfil não foi encontrada.");
+      }
       if (
-        perfil.assinatura &&
-        ["ATIVA", "PAGAMENTO_ATRASADO", "CANCELAMENTO_AGENDADO"].includes(
-          perfil.assinatura.estado,
-        )
+        (["ATIVA", "PAGAMENTO_ATRASADO"].includes(perfil.assinatura.estado) ||
+          (perfil.assinatura.estado === "CANCELAMENTO_AGENDADO" &&
+            Boolean(perfil.assinatura.fimPeriodoAtual && perfil.assinatura.fimPeriodoAtual > new Date())))
       ) {
         throw new ErroAplicacao(
           "ESTADO_INVALIDO",
-          "Sua assinatura já existe. Use Gerenciar assinatura para alterar a cobrança.",
+          "Sua assinatura já existe. Use o painel para gerenciar ou cancelar a cobrança.",
         );
       }
-      const priceId = obterPriceIdStripe(ciclo);
-      if (!priceId) {
+
+      if (!integracaoMercadoPagoConfigurada()) {
         throw new ErroAplicacao(
           "INTEGRACAO_INDISPONIVEL",
           "O serviço de pagamento está temporariamente indisponível. Tente novamente em alguns minutos.",
         );
       }
-      let customerId = perfil.assinatura?.stripeCustomerId ?? null;
-      if (!customerId) {
-        const cliente = await criarClienteStripe({
-          nome: perfil.nomePublico,
-          perfilProfissionalId: perfil.id,
-        });
-        customerId = cliente.id;
-        await obterPrisma().assinatura.update({
-          where: { perfilProfissionalId: perfil.id },
-          data: { stripeCustomerId: customerId },
-        });
+
+      const precoCentavos = ciclo === "ANUAL" ? PLANO_ANUAL.precoCentavos : PLANO_MENSAL.precoCentavos;
+      const frequenciaMeses = ciclo === "ANUAL" ? 12 : 1;
+      if (perfil.assinatura.mercadoPagoPreapprovalId) {
+        const existente = await obterAssinaturaMercadoPago(perfil.assinatura.mercadoPagoPreapprovalId);
+        if (existente.status !== "canceled" && existente.status !== "cancelled") {
+          if (existente.status === "pending" && existente.init_point &&
+              Number(existente.auto_recurring?.transaction_amount) === precoCentavos / 100 &&
+              existente.auto_recurring?.currency_id === "BRL" &&
+              existente.auto_recurring?.frequency === frequenciaMeses &&
+              existente.auto_recurring?.frequency_type === "months") {
+            return { url: existente.init_point };
+          }
+          throw new ErroAplicacao("ESTADO_INVALIDO", "Já existe uma assinatura no Mercado Pago para esta conta. Conclua o checkout anterior ou entre em contato para trocar de plano.");
+        }
       }
-      return criarCheckoutStripe({
-        stripeCustomerId: customerId,
+
+      const email = await obterEmailPagador();
+      const checkout = await criarCheckoutAssinaturaMercadoPago({
         perfilProfissionalId: perfil.id,
-        stripePriceId: priceId,
+        payerEmail: email,
+        motivo: ciclo === "ANUAL" ? "AgendaJá - assinatura anual" : "AgendaJá - assinatura mensal",
+        precoCentavos,
+        frequenciaMeses,
         urlSucesso,
-        urlCancelamento,
       });
+
+      const vinculadas = await obterPrisma().assinatura.updateMany({
+        where: {
+          perfilProfissionalId: perfil.id,
+          mercadoPagoPreapprovalId: perfil.assinatura.mercadoPagoPreapprovalId,
+        },
+        data: { mercadoPagoPreapprovalId: checkout.preapprovalId },
+      });
+      if (vinculadas.count !== 1) {
+        await cancelarAssinaturaMercadoPago(checkout.preapprovalId);
+        throw new ErroAplicacao("ESTADO_INVALIDO", "Outra contratação já foi iniciada para esta conta. Atualize a página e tente novamente.");
+      }
+
+      return { url: checkout.url };
     },
   );
 }
 
-export async function abrirPortalAssinaturaAction(): Promise<
-  ResultadoAction<RedirecionamentoStripeDTO>
+export async function cancelarAssinaturaAction(): Promise<
+  ResultadoAction<ResultadoCancelamentoDTO>
 > {
   return executarComValidacao(
-    abrirPortalAssinaturaSchema,
+    cancelarAssinaturaSchema,
     undefined,
     async () => {
-      const origem = obterOrigemAplicacao();
-      const urlRetorno = `${origem.origin}/painel/assinatura`;
-
       const perfil = await exigirPerfilProfissional(false);
-      const customerId = perfil.assinatura?.stripeCustomerId;
-      if (!customerId) {
+      const preapprovalId = perfil.assinatura?.mercadoPagoPreapprovalId;
+      if (!preapprovalId || !perfil.assinatura || !["ATIVA", "PAGAMENTO_ATRASADO"].includes(perfil.assinatura.estado)) {
         throw new ErroAplicacao(
           "NAO_ENCONTRADO",
-          "Ainda não encontramos uma assinatura ativa para gerenciar.",
+          "Ainda não encontramos uma assinatura ativa para cancelar.",
         );
       }
-      return criarPortalStripe(customerId, urlRetorno);
+
+      const sucesso = await cancelarAssinaturaMercadoPago(preapprovalId);
+      if (!sucesso) {
+        throw new ErroAplicacao(
+          "INTEGRACAO_INDISPONIVEL",
+          "Não foi possível cancelar a assinatura no Mercado Pago no momento. Tente novamente mais tarde.",
+        );
+      }
+
+      const fimPeriodoAtual = perfil.assinatura?.fimPeriodoAtual;
+      await obterPrisma().assinatura.update({
+        where: { perfilProfissionalId: perfil.id },
+        data: {
+          estado: fimPeriodoAtual && fimPeriodoAtual > new Date()
+            ? "CANCELAMENTO_AGENDADO"
+            : "INATIVA",
+        },
+      });
+
+      return { cancelado: true };
     },
   );
 }
