@@ -37,6 +37,7 @@ import { Input } from "@/componentes/ui/input";
 import { Label } from "@/componentes/ui/label";
 import { Textarea } from "@/componentes/ui/textarea";
 import { salvarPerfilProfissionalAction } from "@/modulos/perfis/acoes";
+import { obterCoresPerfil } from "@/modulos/perfis/cores-perfil";
 import {
   OPCOES_CATEGORIA_PROFISSIONAL,
   CATEGORIAS_ANTIGAS_SALAO,
@@ -145,6 +146,7 @@ export function FormularioPerfil({
   const [nomePublico, setNomePublico] = useState(perfil?.nomePublico ?? "");
   const [slug, setSlug] = useState(perfil?.slug ?? "");
   const [corDestaque, setCorDestaque] = useState(perfil?.corDestaque ?? "");
+  const coresPrevias = obterCoresPerfil(corDestaque);
   const [slugCustomizado, setSlugCustomizado] = useState(Boolean(perfil?.slug));
 
   const [categoriaSelecionada, setCategoriaSelecionada] = useState<string>(
@@ -519,7 +521,18 @@ export function FormularioPerfil({
                 <option value="#DC2626">Vermelho</option>
                 <option value="#2563EB">Azul</option>
               </select>
-              {corDestaque ? <span className="mt-2 flex items-center gap-2 text-xs text-muted-foreground"><span className="size-4 rounded-full border" style={{ backgroundColor: corDestaque }} /> Prévia da cor escolhida</span> : null}
+              {coresPrevias ? (
+                <div className="mt-2 flex flex-wrap gap-3 text-xs text-muted-foreground" aria-label="Prévia da cor no perfil público">
+                  <span className="flex items-center gap-1.5">
+                    <span className="size-4 rounded-full border" style={{ backgroundColor: coresPrevias.claro }} />
+                    Tema claro
+                  </span>
+                  <span className="flex items-center gap-1.5">
+                    <span className="size-4 rounded-full border" style={{ backgroundColor: coresPrevias.escuro }} />
+                    Tema escuro
+                  </span>
+                </div>
+              ) : null}
             </Campo>
           </CardContent>
         </details>
