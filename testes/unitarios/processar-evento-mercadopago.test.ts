@@ -1,4 +1,3 @@
-import type Stripe from "stripe";
 import { Prisma } from "@/gerado/prisma/client";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -13,7 +12,7 @@ const dependencias = vi.hoisted(() => ({
 
 vi.mock("@/compartilhado/prisma", () => ({
   obterPrisma: () => ({
-    eventoStripeRecebido: {
+    eventoMercadoPagoRecebido: {
       create: dependencias.criarEvento,
       findUnique: dependencias.buscarEvento,
       updateMany: dependencias.reivindicarEvento,
@@ -21,21 +20,25 @@ vi.mock("@/compartilhado/prisma", () => ({
     },
   }),
 }));
-vi.mock("@/compartilhado/stripe", () => ({
-  normalizarEventoAssinaturaStripe: dependencias.normalizarEvento,
+vi.mock("@/compartilhado/mercadopago", () => ({
+  normalizarEventoAssinaturaMercadoPago: dependencias.normalizarEvento,
 }));
-vi.mock("@/modulos/assinaturas/processar-atualizacao-stripe", () => ({
-  processarAtualizacaoAssinaturaStripe: dependencias.atualizarAssinatura,
+vi.mock("@/modulos/assinaturas/processar-atualizacao-mercadopago", () => ({
+  processarAtualizacaoAssinaturaMercadoPago: dependencias.atualizarAssinatura,
 }));
 
-import { processarEventoStripe } from "@/modulos/assinaturas/processar-evento-stripe";
+import {
+  processarEventoMercadoPago,
+  type EventoMercadoPagoPayload,
+} from "@/modulos/assinaturas/processar-evento-mercadopago";
 
-const evento = {
-  id: "evt_123",
-  type: "customer.subscription.updated",
-  created: 1_787_318_400,
-  data: { object: { id: "sub_123" } },
-} as Stripe.Event;
+const evento: EventoMercadoPagoPayload = {
+  id: "evt_mp_123",
+  type: "subscription_preapproval",
+  action: "updated",
+  date_created: "2026-09-23T19:00:00.000Z",
+  data: { id: "preapproval_123" },
+};
 
 function erroDuplicado() {
   return new Prisma.PrismaClientKnownRequestError("duplicado", {
@@ -44,7 +47,7 @@ function erroDuplicado() {
   });
 }
 
-describe("caixa de entrada de eventos Stripe", () => {
+describe("caixa de entrada de eventos do Mercado Pago", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     dependencias.atualizarEvento.mockResolvedValue({});
@@ -59,12 +62,12 @@ describe("caixa de entrada de eventos Stripe", () => {
       bloqueadoAte: null,
     });
 
-    await expect(processarEventoStripe(evento)).resolves.toBe("REPETIDO");
+    await expect(processarEventoMercadoPago(evento)).resolves.toBe("REPETIDO");
     expect(dependencias.normalizarEvento).not.toHaveBeenCalled();
     expect(dependencias.atualizarAssinatura).not.toHaveBeenCalled();
   });
 
-  it("retoma um evento que falhou sem guardar o payload completo", async () => {
+  it("retoma um evento que falhou", async () => {
     dependencias.criarEvento.mockRejectedValue(erroDuplicado());
     dependencias.buscarEvento.mockResolvedValue({
       estado: "FALHOU",
@@ -72,7 +75,7 @@ describe("caixa de entrada de eventos Stripe", () => {
     });
     dependencias.normalizarEvento.mockResolvedValue(null);
 
-    await expect(processarEventoStripe(evento)).resolves.toBe("IGNORADO");
+    await expect(processarEventoMercadoPago(evento)).resolves.toBe("IGNORADO");
     expect(dependencias.reivindicarEvento).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({ estado: "PROCESSANDO" }),
@@ -80,7 +83,7 @@ describe("caixa de entrada de eventos Stripe", () => {
     );
     expect(dependencias.atualizarEvento).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { id: "evt_123" },
+        where: { id: "evt_mp_123" },
         data: expect.objectContaining({ estado: "IGNORADO" }),
       }),
     );
@@ -93,7 +96,7 @@ describe("caixa de entrada de eventos Stripe", () => {
       bloqueadoAte: new Date(Date.now() + 60_000),
     });
 
-    await expect(processarEventoStripe(evento)).resolves.toBe(
+    await expect(processarEventoMercadoPago(evento)).resolves.toBe(
       "EM_PROCESSAMENTO",
     );
     expect(dependencias.normalizarEvento).not.toHaveBeenCalled();

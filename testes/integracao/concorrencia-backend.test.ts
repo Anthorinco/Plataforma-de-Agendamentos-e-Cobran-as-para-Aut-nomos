@@ -18,7 +18,7 @@ async function limparBanco() {
       "IntegracaoWhatsApp",
       "EntregaNotificacao",
       "NotificacaoReserva",
-      "EventoStripeRecebido",
+      "EventoMercadoPagoRecebido",
       "HistoricoReserva",
       "SolicitacaoAlteracaoReserva",
       "ItemServicoReserva",

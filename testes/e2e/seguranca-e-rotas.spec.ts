@@ -65,7 +65,7 @@ test.describe("Segurança HTTP, Tratamento de 404 e Webhooks", () => {
     expect(csp).toBeDefined();
     expect(csp).toContain("'nonce-");
     expect(csp).toContain("clerk");
-    expect(csp).toContain("https://api.stripe.com");
+    expect(csp).toContain("https://api.mercadopago.com");
 
     // Verifica que não há cabeçalhos duplicados conflitantes
     const rawHeaders = resposta.headersArray();

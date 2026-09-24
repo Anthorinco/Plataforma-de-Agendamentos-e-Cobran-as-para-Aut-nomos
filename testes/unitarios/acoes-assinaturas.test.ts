@@ -2,42 +2,57 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const dependencias = vi.hoisted(() => ({
   exigirPerfil: vi.fn(),
-  criarCliente: vi.fn(),
   criarCheckout: vi.fn(),
-  criarPortal: vi.fn(),
+  cancelarAssinatura: vi.fn(),
+  obterAssinatura: vi.fn(),
+  currentUser: vi.fn(),
 }));
+
+vi.mock("@clerk/nextjs/server", () => ({ currentUser: dependencias.currentUser }));
 
 vi.mock("@/compartilhado/acesso-profissional", () => ({
   exigirPerfilProfissional: dependencias.exigirPerfil,
 }));
-vi.mock("@/compartilhado/stripe", () => ({
-  criarClienteStripe: dependencias.criarCliente,
-  criarCheckoutStripe: dependencias.criarCheckout,
-  criarPortalStripe: dependencias.criarPortal,
+vi.mock("@/compartilhado/mercadopago", () => ({
+  criarCheckoutAssinaturaMercadoPago: dependencias.criarCheckout,
+  cancelarAssinaturaMercadoPago: dependencias.cancelarAssinatura,
+  obterAssinaturaMercadoPago: dependencias.obterAssinatura,
+}));
+vi.mock("@/compartilhado/prisma", () => ({
+  obterPrisma: () => ({
+    assinatura: {
+      update: vi.fn().mockResolvedValue({}),
+      updateMany: vi.fn().mockResolvedValue({ count: 1 }),
+    },
+  }),
 }));
 
 import {
-  abrirPortalAssinaturaAction,
+  cancelarAssinaturaAction,
   iniciarCheckoutAssinaturaAction,
 } from "@/modulos/assinaturas/acoes";
 
-describe("ciclos de assinatura e URLs seguras", () => {
+describe("ciclos de assinatura e URLs seguras com Mercado Pago", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://app.agendaja.test");
-    vi.stubEnv("STRIPE_PLANO_MENSAL_PRICE_ID", "");
-    vi.stubEnv("STRIPE_PLANO_ANUAL_PRICE_ID", "");
+    vi.stubEnv("MERCADOPAGO_ACCESS_TOKEN", "");
+    vi.stubEnv("MERCADOPAGO_WEBHOOK_SECRET", "");
+    dependencias.currentUser.mockResolvedValue({
+      primaryEmailAddressId: "email-1",
+      emailAddresses: [{ id: "email-1", emailAddress: "joao@example.com" }],
+    });
     dependencias.exigirPerfil.mockResolvedValue({
       id: "perfil-1",
+      slug: "joao-barbeiro",
       nomePublico: "Profissional",
-      assinatura: { stripeCustomerId: "cus_123" },
+      assinatura: { mercadoPagoPreapprovalId: null },
     });
   });
 
   afterEach(() => vi.unstubAllEnvs());
 
-  it("falha com segurança quando o preço mensal não está configurado", async () => {
-    vi.stubEnv("STRIPE_PLANO_MENSAL_PRICE_ID", "");
+  it("falha com segurança quando a integração não está configurada", async () => {
 
     const resultado = await iniciarCheckoutAssinaturaAction({ ciclo: "MENSAL" });
 
@@ -46,46 +61,53 @@ describe("ciclos de assinatura e URLs seguras", () => {
       erro: { codigo: "INTEGRACAO_INDISPONIVEL" },
     });
     expect(dependencias.criarCheckout).not.toHaveBeenCalled();
-    expect(dependencias.criarCliente).not.toHaveBeenCalled();
   });
 
-  it("monta URLs de retorno no servidor e cria checkout", async () => {
-    vi.stubEnv("STRIPE_PLANO_MENSAL_PRICE_ID", "price_123");
+  it("monta URLs de retorno no servidor e cria checkout no Mercado Pago", async () => {
+    vi.stubEnv("MERCADOPAGO_ACCESS_TOKEN", "token_teste");
+    vi.stubEnv("MERCADOPAGO_WEBHOOK_SECRET", "segredo_teste");
     dependencias.criarCheckout.mockResolvedValue({
-      url: "https://checkout.stripe.com/c/pay/cs_test_123",
+      url: "https://www.mercadopago.com.br/subscriptions/checkout?preapproval_id=preapp_123",
+      preapprovalId: "preapp_123",
     });
 
     const resultado = await iniciarCheckoutAssinaturaAction({ ciclo: "MENSAL" });
 
     expect(resultado).toMatchObject({
       sucesso: true,
-      dados: { url: "https://checkout.stripe.com/c/pay/cs_test_123" },
+      dados: {
+        url: "https://www.mercadopago.com.br/subscriptions/checkout?preapproval_id=preapp_123",
+      },
     });
     expect(dependencias.criarCheckout).toHaveBeenCalledWith({
-      stripeCustomerId: "cus_123",
       perfilProfissionalId: "perfil-1",
-      stripePriceId: "price_123",
+      payerEmail: "joao@example.com",
+      motivo: "AgendaJá - assinatura mensal",
+      precoCentavos: 3990,
+      frequenciaMeses: 1,
       urlSucesso: "https://app.agendaja.test/painel/assinatura?resultado=sucesso",
-      urlCancelamento: "https://app.agendaja.test/painel/assinatura?resultado=cancelado",
     });
   });
 
-  it("usa o preço anual configurado na nova oferta", async () => {
-    vi.stubEnv("STRIPE_PLANO_MENSAL_PRICE_ID", "price_mensal_novo");
-    vi.stubEnv("STRIPE_PLANO_ANUAL_PRICE_ID", "price_anual");
-    dependencias.criarCheckout.mockResolvedValue({ url: "https://checkout.stripe.com/test" });
+  it("usa o valor e a frequência anual da oferta", async () => {
+    vi.stubEnv("MERCADOPAGO_ACCESS_TOKEN", "token_teste");
+    vi.stubEnv("MERCADOPAGO_WEBHOOK_SECRET", "segredo_teste");
+    dependencias.criarCheckout.mockResolvedValue({
+      url: "https://www.mercadopago.com.br/subscriptions/checkout?plan=anual",
+      preapprovalId: "preapp_anual",
+    });
 
     const resultado = await iniciarCheckoutAssinaturaAction({ ciclo: "ANUAL" });
 
     expect(resultado.sucesso).toBe(true);
     expect(dependencias.criarCheckout).toHaveBeenCalledWith(
-      expect.objectContaining({ stripePriceId: "price_anual" }),
+      expect.objectContaining({ precoCentavos: 35880, frequenciaMeses: 12 }),
     );
   });
 
-  it("não oferece anual sem os dois novos preços", async () => {
-    vi.stubEnv("STRIPE_PLANO_MENSAL_PRICE_ID", "");
-    vi.stubEnv("STRIPE_PLANO_ANUAL_PRICE_ID", "price_anual");
+  it("não oferece assinatura sem segredo do webhook", async () => {
+    vi.stubEnv("MERCADOPAGO_ACCESS_TOKEN", "token_teste");
+    vi.stubEnv("MERCADOPAGO_WEBHOOK_SECRET", "");
 
     const resultado = await iniciarCheckoutAssinaturaAction({ ciclo: "ANUAL" });
 
@@ -94,12 +116,13 @@ describe("ciclos de assinatura e URLs seguras", () => {
   });
 
   it("não abre segunda assinatura para cliente já ativo", async () => {
-    vi.stubEnv("STRIPE_PLANO_MENSAL_PRICE_ID", "price_mensal_novo");
-    vi.stubEnv("STRIPE_PLANO_ANUAL_PRICE_ID", "price_anual");
+    vi.stubEnv("MERCADOPAGO_ACCESS_TOKEN", "token_teste");
+    vi.stubEnv("MERCADOPAGO_WEBHOOK_SECRET", "segredo_teste");
     dependencias.exigirPerfil.mockResolvedValue({
       id: "perfil-1",
+      slug: "joao-barbeiro",
       nomePublico: "Profissional",
-      assinatura: { estado: "ATIVA", stripeCustomerId: "cus_123" },
+      assinatura: { estado: "ATIVA", mercadoPagoPreapprovalId: "preapproval_123" },
     });
 
     const resultado = await iniciarCheckoutAssinaturaAction({ ciclo: "ANUAL" });
@@ -108,21 +131,20 @@ describe("ciclos de assinatura e URLs seguras", () => {
     expect(dependencias.criarCheckout).not.toHaveBeenCalled();
   });
 
-  it("monta URL de retorno do portal no servidor", async () => {
-    dependencias.criarPortal.mockResolvedValue({
-      url: "https://billing.stripe.com/p/session_test_123",
+  it("cancela assinatura ativa via Mercado Pago", async () => {
+    dependencias.cancelarAssinatura.mockResolvedValue(true);
+    dependencias.exigirPerfil.mockResolvedValue({
+      id: "perfil-1",
+      assinatura: { estado: "ATIVA", mercadoPagoPreapprovalId: "preapproval_123", fimPeriodoAtual: new Date("2099-01-01") },
     });
 
-    const resultado = await abrirPortalAssinaturaAction();
+    const resultado = await cancelarAssinaturaAction();
 
     expect(resultado).toMatchObject({
       sucesso: true,
-      dados: { url: "https://billing.stripe.com/p/session_test_123" },
+      dados: { cancelado: true },
     });
-    expect(dependencias.criarPortal).toHaveBeenCalledWith(
-      "cus_123",
-      "https://app.agendaja.test/painel/assinatura",
-    );
+    expect(dependencias.cancelarAssinatura).toHaveBeenCalledWith("preapproval_123");
   });
 
   it("rejeita quando NEXT_PUBLIC_APP_URL não está configurada", async () => {
