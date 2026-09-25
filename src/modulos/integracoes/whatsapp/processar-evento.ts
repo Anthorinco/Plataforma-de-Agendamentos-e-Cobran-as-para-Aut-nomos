@@ -898,7 +898,7 @@ export async function processarEventoWhatsApp(
 
   try {
     let resposta: RespostaBot;
-    if (!ativa) {
+    if (!ativa || ativacaoValida) {
       sessao = await prisma.sessaoWhatsApp.upsert({
         where: {
           integracaoWhatsAppId_numeroTelefone: {

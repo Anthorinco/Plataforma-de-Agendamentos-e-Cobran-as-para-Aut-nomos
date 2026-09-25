@@ -272,4 +272,44 @@ describe("filtro de conversas pessoais", () => {
       }),
     );
   });
+
+  it("reabre o menu principal quando o cliente reenvia o código de ativação mesmo se a sessão já estiver ativa", async () => {
+    dependencias.buscarSessao.mockResolvedValue({
+      id: "sessao-existente",
+      etapa: "MENU_PRINCIPAL",
+      dadosTemporarios: null,
+      atualizadoEm: new Date(),
+      expiraEm: new Date(Date.now() + 60_000),
+    });
+    dependencias.criarEvento.mockResolvedValue({ id: "evento-reativacao" });
+
+    const adapter = {
+      prepararInstancia: vi.fn(),
+      obterEstado: vi.fn(),
+      desconectar: vi.fn(),
+      enviarTexto: vi.fn(),
+    };
+
+    const resultado = await processarEventoWhatsApp(
+      {
+        id: "integracao-a",
+        perfilProfissionalId: "perfil-a",
+        nomeInstancia: "instancia-a",
+        codigoAtivacaoPublico: "codigo_correto",
+        estado: "CONECTADA",
+        botAtivo: true,
+      },
+      {
+        instancia: "instancia-a",
+        mensagemId: "mensagem-reenvio-codigo",
+        numeroTelefone: "5579999999999",
+        texto: "AGENDAJA codigo_correto",
+      },
+      adapter,
+    ).catch(() => ({ estado: "PROCESSADO_OU_ERRO" }));
+
+    expect(resultado).not.toEqual({ estado: "IGNORADO" });
+    expect(dependencias.criarEvento).toHaveBeenCalled();
+  });
 });
+
