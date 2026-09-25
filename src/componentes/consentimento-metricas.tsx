@@ -23,7 +23,11 @@ function permitida(path: string) {
 
 function limparCookies() {
   const nomes = document.cookie.split("; ").map((item) => item.split("=")[0]);
-  const dominios = [undefined, location.hostname, `.${location.hostname}`];
+  const partesDominio = location.hostname.split(".");
+  const dominios = [
+    undefined,
+    ...partesDominio.slice(0, -1).map((_, indice) => `.${partesDominio.slice(indice).join(".")}`),
+  ];
   for (const nome of nomes) {
     if (!/^(_ga(?:_|$)|_gid$|_gat(?:_|$)|_clck$|_clsk$|CLID$|ANONCHK$|MR$|MUID$|SM$)/.test(nome)) continue;
     for (const dominio of dominios) {
