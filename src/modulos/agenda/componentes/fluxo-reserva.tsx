@@ -610,6 +610,8 @@ export function FluxoReserva({
                       {new Intl.DateTimeFormat("pt-BR", {
                         dateStyle: "full",
                         timeStyle: "short",
+                        hour12: false,
+                        hourCycle: "h23",
                         timeZone: fusoHorario,
                       }).format(new Date(horario.inicio))}
                     </span>

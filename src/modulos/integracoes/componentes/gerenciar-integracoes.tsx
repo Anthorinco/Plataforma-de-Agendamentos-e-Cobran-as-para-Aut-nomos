@@ -345,7 +345,12 @@ export function GerenciarIntegracoes({
               <p className="text-xs text-muted-foreground">
                 Este código expira em{" "}
                 {qrExpiraEm
-                  ? new Date(qrExpiraEm).toLocaleTimeString("pt-BR")
+                  ? new Date(qrExpiraEm).toLocaleTimeString("pt-BR", {
+                      hour: "2-digit",
+                      minute: "2-digit",
+                      hour12: false,
+                      hourCycle: "h23",
+                    })
                   : "breve"}
                 .
               </p>
@@ -392,7 +397,10 @@ export function GerenciarIntegracoes({
               <dt className="text-muted-foreground">Última verificação</dt>
               <dd className="font-medium">
                 {status.ultimaVerificacaoEm
-                  ? new Date(status.ultimaVerificacaoEm).toLocaleString("pt-BR")
+                  ? new Date(status.ultimaVerificacaoEm).toLocaleString(
+                      "pt-BR",
+                      { hour12: false, hourCycle: "h23" },
+                    )
                   : "Ainda não verificado"}
               </dd>
             </div>

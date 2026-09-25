@@ -23,9 +23,17 @@ function textoLembrete(entrega: EntregaDoLote): string {
   const perfil = reserva.perfilProfissional;
   const horario = reserva.inicio.toLocaleString("pt-BR", {
     timeZone: perfil.fusoHorario,
+    hour12: false,
+    hourCycle: "h23",
   });
   if (entrega.notificacaoReserva.tipo === "LEMBRETE_2_HORAS") {
-    const hora = reserva.inicio.toLocaleTimeString("pt-BR", { timeZone: perfil.fusoHorario, hour: "2-digit", minute: "2-digit" });
+    const hora = reserva.inicio.toLocaleTimeString("pt-BR", {
+      timeZone: perfil.fusoHorario,
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+      hourCycle: "h23",
+    });
     return `⏰ Seu atendimento com ${perfil.nomePublico} é daqui a 2 horas (às ${hora}). Estamos te esperando!`;
   }
   return `Lembrete: seu atendimento com ${perfil.nomePublico} está marcado para ${horario}.`;

@@ -22,7 +22,7 @@ export async function exportarAtendimentosCsv(perfil: { id: string; fusoHorario:
     select: { inicio: true, clienteNome: true, clienteTelefoneWhatsapp: true, precoTotalCentavos: true, estado: true, servicos: { orderBy: { ordem: "asc" }, select: { nome: true, regraCobranca: true } } },
   });
   const data = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: perfil.fusoHorario });
-  const hora = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: perfil.fusoHorario });
+  const hora = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit", hour12: false, hourCycle: "h23", timeZone: perfil.fusoHorario });
   const linhas = [["Data", "Horário", "Cliente", "Telefone", "Serviço", "Preço (R$)", "Forma de Pagamento Prevista", "Estado"]];
   for (const reserva of reservas) {
     linhas.push([

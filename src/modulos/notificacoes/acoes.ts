@@ -46,7 +46,7 @@ export async function obterAtalhoWhatsappAction(
           ? integracao.numeroConectado!
           : reserva.perfilProfissional.telefoneWhatsapp;
 
-        const saudacao = `Olá, ${reserva.perfilProfissional.nomePublico}. Quero falar sobre minha reserva de ${reserva.inicio.toLocaleString("pt-BR", { timeZone: reserva.perfilProfissional.fusoHorario })}.`;
+        const saudacao = `Olá, ${reserva.perfilProfissional.nomePublico}. Quero falar sobre minha reserva de ${reserva.inicio.toLocaleString("pt-BR", { timeZone: reserva.perfilProfissional.fusoHorario, hour12: false, hourCycle: "h23" })}.`;
 
         mensagem =
           botConectado && integracao.codigoAtivacaoPublico
@@ -61,7 +61,7 @@ export async function obterAtalhoWhatsappAction(
           throw new ErroAplicacao("NAO_ENCONTRADO", "A reserva não foi encontrada.");
         }
         telefone = reserva.clienteTelefoneWhatsapp;
-        mensagem = `Olá, ${reserva.clienteNome}. Quero falar sobre sua reserva de ${reserva.inicio.toLocaleString("pt-BR", { timeZone: perfil.fusoHorario })}.`;
+        mensagem = `Olá, ${reserva.clienteNome}. Quero falar sobre sua reserva de ${reserva.inicio.toLocaleString("pt-BR", { timeZone: perfil.fusoHorario, hour12: false, hourCycle: "h23" })}.`;
       }
       const numero = normalizarTelefoneParaE164(telefone);
       return {

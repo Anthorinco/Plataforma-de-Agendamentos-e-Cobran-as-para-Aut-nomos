@@ -115,6 +115,7 @@ function obterMinutosDoDia(
     hour: "2-digit",
     minute: "2-digit",
     hour12: false,
+    hourCycle: "h23",
     timeZone: fusoHorario,
   }).formatToParts(d);
   const h = Number(partes.find((p) => p.type === "hour")?.value ?? 0);
@@ -263,6 +264,8 @@ function dataHoraLocal(data: Date, fusoHorario: string): string {
   return new Intl.DateTimeFormat("pt-BR", {
     dateStyle: "short",
     timeStyle: "short",
+    hour12: false,
+    hourCycle: "h23",
     timeZone: fusoHorario,
   }).format(data);
 }

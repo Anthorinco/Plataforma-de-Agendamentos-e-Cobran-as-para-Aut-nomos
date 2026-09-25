@@ -18,7 +18,11 @@ import type {
   ErroActionDTO,
   ResultadoAction,
 } from "@/compartilhado/contratos-action";
-import { formatarDataHora, formatarDinheiro } from "@/compartilhado/formatacao";
+import {
+  formatarDataHora,
+  formatarDinheiro,
+  formatarHora,
+} from "@/compartilhado/formatacao";
 import { criarControleUltimaResposta } from "@/compartilhado/ultima-resposta";
 import { combinarClasses } from "@/compartilhado/utils";
 import { Alert, AlertDescription, AlertTitle } from "@/componentes/ui/alert";
@@ -295,11 +299,7 @@ function DialogoAlteracao({
                         onClick={() => setNovoInicio(h.inicio)}
                         className={novoInicio === h.inicio ? "font-bold" : ""}
                       >
-                        {new Intl.DateTimeFormat("pt-BR", {
-                          hour: "2-digit",
-                          minute: "2-digit",
-                          timeZone: reserva.profissional.fusoHorario,
-                        }).format(new Date(h.inicio))}
+                        {formatarHora(h.inicio, reserva.profissional.fusoHorario)}
                       </Button>
                     ))}
                   </div>
