@@ -8,7 +8,7 @@ import { execSync } from "node:child_process";
 
 const VPS_IP = "134.65.28.50";
 const SSH_KEY = ".keys/ssh-key-2026-08-16.key";
-const TUNNEL_URL = "https://groups-piano-milwaukee-rocky.trycloudflare.com";
+const TUNNEL_URL = "https://anna-donna-contest-meeting.trycloudflare.com";
 const API_KEY = "***EVOLUTION_API_KEY_REMOVIDA***";
 const INSTANCIA_ATIVA = "agendaja-6d9e99f4-0682-488a-858f-9f6abbe42eb6";
 const NUMERO_TESTE = "557996630993";
