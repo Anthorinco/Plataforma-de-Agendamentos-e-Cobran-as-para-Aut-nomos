@@ -8,7 +8,7 @@ import { execSync } from "node:child_process";
 
 const VPS_IP = "134.65.28.50";
 const SSH_KEY = ".keys/ssh-key-2026-08-16.key";
-const TUNNEL_URL = "https://orange-better-spirits-fashion.trycloudflare.com";
+const TUNNEL_URL = "https://groups-piano-milwaukee-rocky.trycloudflare.com";
 const API_KEY = "***EVOLUTION_API_KEY_REMOVIDA***";
 
 console.log("================================================================================");
@@ -189,7 +189,7 @@ try {
 }
 
 console.log(`\n   - Memória RAM Final: ${ramUsadaF} MB usados | ${ramLivreF} MB disponíveis`);
-console.log(`   - Swap Utilizado: ${swapUsadoF} MB (de 4.096 MB disponíveis)`);
+console.log(`   - Swap Utilizado: ${swapUsadoF} MB (de 8.192 MB disponíveis)`);
 console.log(`   - Load Average da CPU: ${loadFinal}`);
 console.log(`   - Registro do Kernel OOM Killer: ${oomCheck}`);
 console.log(`   - Status da Conexão WhatsApp: ${statusInstancia}`);
