@@ -205,34 +205,56 @@ export function ResumoPerfilPublico({
         ) : null}
       </div>
 
-      <div className="mt-5 lg:hidden">
+      {perfil.urlAtendimentoWhatsapp ? (
+        <div className="mt-5 hidden lg:block">
+          <Button
+            asChild
+            size="lg"
+            className="min-h-11 w-full font-semibold bg-[#25D366] text-white hover:bg-[#1EBE5D] shadow-sm transition-colors border-0"
+          >
+            <a
+              href={perfil.urlAtendimentoWhatsapp}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center justify-center gap-2"
+            >
+              <MessageCircleIcon className="size-5" aria-hidden="true" />
+              Agendar pelo WhatsApp
+            </a>
+          </Button>
+        </div>
+      ) : null}
+
+      <div className="mt-5 grid gap-2.5 lg:hidden">
         <Button asChild size="lg" className="min-h-11 w-full font-semibold">
           <a href="#titulo-reserva">
             Agendar online
             <ArrowRightIcon aria-hidden="true" />
           </a>
         </Button>
+        {perfil.urlAtendimentoWhatsapp ? (
+          <Button
+            asChild
+            size="lg"
+            className="min-h-11 w-full font-semibold bg-[#25D366] text-white hover:bg-[#1EBE5D] shadow-sm transition-colors border-0"
+          >
+            <a
+              href={perfil.urlAtendimentoWhatsapp}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center justify-center gap-2"
+            >
+              <MessageCircleIcon className="size-5" aria-hidden="true" />
+              Agendar pelo WhatsApp
+            </a>
+          </Button>
+        ) : null}
       </div>
 
       {perfil.biografia ? (
         <p className="mt-6 whitespace-pre-line text-sm leading-6 text-muted-foreground">
           {perfil.biografia}
         </p>
-      ) : null}
-
-      {perfil.urlAtendimentoWhatsapp ? (
-        <div className="mt-3 border-t pt-3 lg:mt-6 lg:pt-5">
-          <Button asChild variant="ghost" className="min-h-11 w-full justify-start gap-2 px-0 text-primary hover:text-primary">
-            <a
-              href={perfil.urlAtendimentoWhatsapp}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <MessageCircleIcon className="size-4" aria-hidden="true" />
-              Reservar pelo WhatsApp
-            </a>
-          </Button>
-        </div>
       ) : null}
 
       {/* Avaliações completas exibidas na coluna lateral no desktop */}

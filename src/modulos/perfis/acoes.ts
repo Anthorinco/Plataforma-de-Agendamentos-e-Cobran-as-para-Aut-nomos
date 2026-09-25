@@ -331,12 +331,19 @@ export async function obterPerfilPublicoAction(
       ]);
       const numeroAtendimento =
         integracao?.numeroConectado?.replace(/\D/g, "") ?? "";
-      const urlAtendimentoWhatsapp =
+      const botHabilitado =
         botWhatsAppEstaHabilitado() &&
         integracao?.estado === "CONECTADA" &&
         integracao.botAtivo &&
-        numeroAtendimento
-          ? `https://wa.me/${numeroAtendimento}?text=${encodeURIComponent(`AGENDAJA ${integracao.codigoAtivacaoPublico}`)}`
+        numeroAtendimento.length >= 10;
+
+      const numeroWhatsappDireto =
+        perfil.telefoneWhatsapp?.replace(/\D/g, "") ?? "";
+
+      const urlAtendimentoWhatsapp = botHabilitado
+        ? `https://wa.me/${numeroAtendimento}?text=${encodeURIComponent(`AGENDAJA ${integracao.codigoAtivacaoPublico}`)}`
+        : numeroWhatsappDireto.length >= 10
+          ? `https://wa.me/${numeroWhatsappDireto}?text=${encodeURIComponent(`Olá, ${perfil.nomePublico}! Gostaria de agendar um horário.`)}`
           : null;
 
       return {

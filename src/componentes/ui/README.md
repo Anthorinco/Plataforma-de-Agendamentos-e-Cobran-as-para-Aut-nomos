@@ -1,6 +1,6 @@
 # Interface compartilhada
 
-Componentes visuais base do shadcn/ui disponíveis para o desenvolvimento das telas públicas e do painel administrativo do SaaS.
+Componentes visuais base do shadcn/ui disponíveis para o desenvolvimento das telas públicas e do painel administrativo do agendaJá.
 
 ## Componentes instalados
 
