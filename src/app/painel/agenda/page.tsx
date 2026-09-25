@@ -128,7 +128,7 @@ export default async function PaginaAgenda({ searchParams }: PaginaAgendaProps) 
       <CabecalhoPagina
         titulo="Agenda"
         descricao="Veja reservas por semana, responda clientes e controle sua disponibilidade."
-        acao={<Button asChild size="sm" variant="outline"><a href={`/api/painel/agenda.csv?mes=${obterHojeNoFuso(contexto.perfil.fusoHorario, new Date()).slice(0, 7)}`}><DownloadIcon aria-hidden="true" /> Exportar CSV do mês</a></Button>}
+        acao={<Button asChild size="sm" variant="outline"><a href={`/api/painel/agenda.csv?mes=${obterHojeNoFuso(contexto.perfil.fusoHorario, new Date()).slice(0, 7)}`}><DownloadIcon aria-hidden="true" /> Exportar CSV do mês (planilha do Excel)</a></Button>}
       />
       {contexto.somenteLeitura ? (
         <Alert className="mb-5" variant="warning">
