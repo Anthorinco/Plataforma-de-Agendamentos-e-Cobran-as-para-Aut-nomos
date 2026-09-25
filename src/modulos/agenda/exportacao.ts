@@ -4,7 +4,7 @@ import { obterPrisma } from "@/compartilhado/prisma";
 import { obterIntervaloMesNoFuso } from "@/modulos/agenda/calendario";
 
 function celulaCsv(valor: string): string {
-  const seguro = /^\s*[=+\-@]/.test(valor) ? `'${valor}` : valor;
+  const seguro = /^\s*[=+\-@|]/.test(valor) ? `'${valor}` : valor;
   return `"${seguro.replaceAll('"', '""')}"`;
 }
 

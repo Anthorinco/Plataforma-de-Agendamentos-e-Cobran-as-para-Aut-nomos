@@ -8,6 +8,12 @@ import { PainelReservaCliente } from "@/modulos/agenda/componentes/painel-reserv
 
 export const metadata: Metadata = {
   title: "Sua reserva",
+  robots: {
+    index: false,
+    follow: false,
+    nocache: true,
+    noarchive: true,
+  },
 };
 
 export const dynamic = "force-dynamic";
