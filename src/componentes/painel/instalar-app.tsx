@@ -2,7 +2,7 @@
 
 import { DownloadIcon, SmartphoneIcon } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 import { Button } from "@/componentes/ui/button";
 
@@ -11,27 +11,42 @@ type EventoInstalacao = Event & {
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
 };
 
+function subscreverStandalone(callback: () => void) {
+  if (typeof window === "undefined") return () => {};
+  const media = window.matchMedia("(display-mode: standalone)");
+  media.addEventListener("change", callback);
+  window.addEventListener("appinstalled", callback);
+  return () => {
+    media.removeEventListener("change", callback);
+    window.removeEventListener("appinstalled", callback);
+  };
+}
+
+function verificarStandalone(): boolean {
+  if (typeof window === "undefined") return false;
+  return (
+    window.matchMedia("(display-mode: standalone)").matches ||
+    (navigator as { standalone?: boolean }).standalone === true
+  );
+}
+
 export function InstalarApp() {
   const [evento, setEvento] = useState<EventoInstalacao | null>(null);
-  const [jaInstalado, setJaInstalado] = useState(false);
+  const [instaladoManualmente, setInstaladoManualmente] = useState(false);
+  const jaInstalado = useSyncExternalStore(
+    subscreverStandalone,
+    verificarStandalone,
+    () => false,
+  );
 
   useEffect(() => {
-    if (
-      typeof window !== "undefined" &&
-      (window.matchMedia("(display-mode: standalone)").matches ||
-        (navigator as { standalone?: boolean }).standalone === true)
-    ) {
-      setJaInstalado(true);
-      return;
-    }
-
     const aoInstalar = (novoEvento: Event) => {
       novoEvento.preventDefault();
       setEvento(novoEvento as EventoInstalacao);
     };
     const aoConcluir = () => {
       setEvento(null);
-      setJaInstalado(true);
+      setInstaladoManualmente(true);
     };
     window.addEventListener("beforeinstallprompt", aoInstalar);
     window.addEventListener("appinstalled", aoConcluir);
@@ -41,7 +56,7 @@ export function InstalarApp() {
     };
   }, []);
 
-  if (jaInstalado) return null;
+  if (jaInstalado || instaladoManualmente) return null;
 
   return (
     <div className="instalar-app mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card px-4 py-3 text-sm">

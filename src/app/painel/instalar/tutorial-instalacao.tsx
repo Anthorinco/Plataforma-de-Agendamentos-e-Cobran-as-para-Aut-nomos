@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import {
   AppleIcon,
   CheckCircle2Icon,
@@ -24,31 +24,44 @@ type EventoInstalacao = Event & {
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
 };
 
+function subscreverStandalone(callback: () => void) {
+  if (typeof window === "undefined") return () => {};
+  const media = window.matchMedia("(display-mode: standalone)");
+  media.addEventListener("change", callback);
+  window.addEventListener("appinstalled", callback);
+  return () => {
+    media.removeEventListener("change", callback);
+    window.removeEventListener("appinstalled", callback);
+  };
+}
+
+function verificarStandalone(): boolean {
+  if (typeof window === "undefined") return false;
+  return (
+    window.matchMedia("(display-mode: standalone)").matches ||
+    (navigator as { standalone?: boolean }).standalone === true
+  );
+}
+
+function obterPlataformaInicial(): "ios" | "android" {
+  if (typeof navigator === "undefined") return "ios";
+  const ua = navigator.userAgent.toLowerCase();
+  if (/android/i.test(ua)) return "android";
+  return "ios";
+}
+
 export function TutorialInstalacao() {
-  const [plataformaPadrao, setPlataformaPadrao] = useState<"ios" | "android">("ios");
+  const [plataformaPadrao] = useState<"ios" | "android">(obterPlataformaInicial);
   const [eventoInstalacao, setEventoInstalacao] = useState<EventoInstalacao | null>(null);
-  const [jaInstalado, setJaInstalado] = useState(false);
+  const [instaladoManualmente, setInstaladoManualmente] = useState(false);
+  const standalone = useSyncExternalStore(
+    subscreverStandalone,
+    verificarStandalone,
+    () => false,
+  );
+  const jaInstalado = standalone || instaladoManualmente;
 
   useEffect(() => {
-    // Detecta plataforma móvel inicial do usuário
-    if (typeof navigator !== "undefined") {
-      const ua = navigator.userAgent.toLowerCase();
-      if (/android/i.test(ua)) {
-        setPlataformaPadrao("android");
-      } else if (/iphone|ipad|ipod/i.test(ua)) {
-        setPlataformaPadrao("ios");
-      }
-    }
-
-    // Detecta se já está rodando em modo app (standalone)
-    if (
-      typeof window !== "undefined" &&
-      (window.matchMedia("(display-mode: standalone)").matches ||
-        (navigator as { standalone?: boolean }).standalone === true)
-    ) {
-      setJaInstalado(true);
-    }
-
     // Captura evento de instalação direta no Android/Chrome
     const aoInstalar = (evento: Event) => {
       evento.preventDefault();
@@ -57,7 +70,7 @@ export function TutorialInstalacao() {
 
     const aoConcluir = () => {
       setEventoInstalacao(null);
-      setJaInstalado(true);
+      setInstaladoManualmente(true);
     };
 
     window.addEventListener("beforeinstallprompt", aoInstalar);
