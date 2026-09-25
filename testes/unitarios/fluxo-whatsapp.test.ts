@@ -94,5 +94,123 @@ describe("conversa de agendamento", () => {
     d.criarReserva.mockResolvedValue({ estado: "AGUARDANDO_CONFIRMACAO", inicio: "2026-09-15T12:00:00Z" });
     expect(await enviar("SOLICITANDO_NOME", "Maria Silva", { servicoIds: ["servico"], inicio: "2026-09-15T12:00:00Z" })).toContain("Aguarde a confirmação");
   });
+  it("informa intervalo de atendimento e aceita horário digitado", async () => {
+    d.horarios.mockResolvedValue([
+      { inicio: "2026-09-26T12:00:00.000Z" }, // 09:00 Maceio
+      { inicio: "2026-09-26T12:30:00.000Z" }, // 09:30 Maceio
+      { inicio: "2026-09-26T20:00:00.000Z" }, // 17:00 Maceio
+    ]);
+    const respostaData = await enviar("ESCOLHENDO_DATA", "26/09/2026", { servicoIds: ["servico"] });
+    expect(respostaData).toContain("💡 Nossos atendimentos iniciam de 30 em 30 minutos.");
+    expect(respostaData).toContain("digite diretamente o horário");
+    expect(d.atualizarSessao).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          etapa: "ESCOLHENDO_HORARIO",
+          dadosTemporarios: expect.objectContaining({
+            horariosDisponiveis: [
+              "2026-09-26T12:00:00.000Z",
+              "2026-09-26T12:30:00.000Z",
+              "2026-09-26T20:00:00.000Z",
+            ],
+            intervaloMinutos: 30,
+          }),
+        }),
+      }),
+    );
+  });
 
+  it("aceita horário da tarde digitado diretamente como 17h ou 5 horas", async () => {
+    const dados = {
+      servicoIds: ["servico"],
+      horariosDisponiveis: [
+        "2026-09-26T12:00:00.000Z", // 09:00
+        "2026-09-26T20:00:00.000Z", // 17:00
+      ],
+      intervaloMinutos: 30,
+    };
+    const resposta = await enviar("ESCOLHENDO_HORARIO", "5 horas", dados);
+    expect(resposta).toContain("Horário escolhido: 26/09/2026, 17:00");
+    expect(resposta).toContain("informe seu nome completo");
+    expect(d.atualizarSessao).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          etapa: "SOLICITANDO_NOME",
+          dadosTemporarios: expect.objectContaining({
+            inicio: "2026-09-26T20:00:00.000Z",
+          }),
+        }),
+      }),
+    );
+  });
+
+  it("arredonda 10:10 para 10:00 quando de 30 em 30 min e pede confirmação explícita", async () => {
+    const dados = {
+      servicoIds: ["servico"],
+      horariosDisponiveis: [
+        "2026-09-26T13:00:00.000Z", // 10:00 Maceio
+        "2026-09-26T13:30:00.000Z", // 10:30 Maceio
+      ],
+      intervaloMinutos: 30,
+    };
+    const resposta = await enviar("ESCOLHENDO_HORARIO", "10:10", dados);
+    expect(resposta).toContain("Arredondei para as 10:00 porque não temos horário disponível às 10:10");
+    expect(resposta).toContain("nossos atendimentos iniciam de 30 em 30 minutos");
+    expect(resposta).toContain("Esse horário às 10:00 fica bom para você?");
+    expect(resposta).toContain("Envie *SIM* para confirmar");
+    expect(d.atualizarSessao).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          etapa: "CONFIRMANDO_ARREDONDAMENTO",
+          dadosTemporarios: expect.objectContaining({
+            horarioSugerido: "2026-09-26T13:00:00.000Z",
+            horarioDigitado: "10:10",
+          }),
+        }),
+      }),
+    );
+  });
+
+  it("confirma arredondamento quando cliente responde SIM", async () => {
+    const dados = {
+      servicoIds: ["servico"],
+      horarioSugerido: "2026-09-26T13:00:00.000Z",
+      horarioDigitado: "10:10",
+      intervaloMinutos: 30,
+      horariosDisponiveis: [
+        "2026-09-26T13:00:00.000Z",
+        "2026-09-26T13:30:00.000Z",
+      ],
+    };
+    const resposta = await enviar("CONFIRMANDO_ARREDONDAMENTO", "SIM", dados);
+    expect(resposta).toContain("Horário confirmado: 26/09/2026, 10:00");
+    expect(resposta).toContain("informe seu nome completo");
+    expect(d.atualizarSessao).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          etapa: "SOLICITANDO_NOME",
+          dadosTemporarios: expect.objectContaining({
+            inicio: "2026-09-26T13:00:00.000Z",
+          }),
+        }),
+      }),
+    );
+  });
+
+  it("permite digitar outro horário durante CONFIRMANDO_ARREDONDAMENTO", async () => {
+    const dados = {
+      servicoIds: ["servico"],
+      horarioSugerido: "2026-09-26T13:00:00.000Z",
+      horarioDigitado: "10:10",
+      intervaloMinutos: 30,
+      horariosDisponiveis: [
+        "2026-09-26T13:00:00.000Z", // 10:00
+        "2026-09-26T13:30:00.000Z", // 10:30
+      ],
+    };
+    const resposta = await enviar("CONFIRMANDO_ARREDONDAMENTO", "10:30", dados);
+    expect(resposta).toContain("Horário escolhido: 26/09/2026, 10:30");
+    expect(resposta).toContain("informe seu nome completo");
+  });
 });
+

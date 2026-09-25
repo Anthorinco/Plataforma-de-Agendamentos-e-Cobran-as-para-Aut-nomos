@@ -24,7 +24,11 @@ const ROTULOS_ESTADO: Record<string, string> = {
 type DadosSessao = Readonly<{
   servicoIds?: readonly string[];
   horariosDisponiveis?: readonly string[];
+  horariosExibidos?: readonly string[];
   inicio?: string;
+  horarioSugerido?: string;
+  horarioDigitado?: string;
+  intervaloMinutos?: number;
 }>;
 
 type AtualizacaoSessao = Readonly<{
@@ -70,8 +74,89 @@ function dadosDaSessao(valor: Prisma.JsonValue | null): DadosSessao {
           (item): item is string => typeof item === "string",
         )
       : undefined,
+    horariosExibidos: Array.isArray(objeto.horariosExibidos)
+      ? objeto.horariosExibidos.filter(
+          (item): item is string => typeof item === "string",
+        )
+      : undefined,
     inicio: typeof objeto.inicio === "string" ? objeto.inicio : undefined,
+    horarioSugerido:
+      typeof objeto.horarioSugerido === "string" ? objeto.horarioSugerido : undefined,
+    horarioDigitado:
+      typeof objeto.horarioDigitado === "string" ? objeto.horarioDigitado : undefined,
+    intervaloMinutos:
+      typeof objeto.intervaloMinutos === "number" ? objeto.intervaloMinutos : undefined,
   };
+}
+
+function calcularIntervaloMinutos(horarios: readonly { inicio: string }[]): number {
+  if (horarios.length < 2) return 30;
+  let menorDelta = Infinity;
+  for (let i = 1; i < horarios.length; i++) {
+    const delta = Math.round(
+      (new Date(horarios[i].inicio).getTime() - new Date(horarios[i - 1].inicio).getTime()) / 60_000,
+    );
+    if (delta > 0 && delta < menorDelta) {
+      menorDelta = delta;
+    }
+  }
+  if (menorDelta === Infinity || menorDelta <= 0) return 30;
+  return menorDelta;
+}
+
+function obterMinutosDoDia(
+  dataIso: string,
+  fusoHorario: string,
+): { minutos: number; horaFormatada: string } {
+  const d = new Date(dataIso);
+  const partes = new Intl.DateTimeFormat("pt-BR", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+    timeZone: fusoHorario,
+  }).formatToParts(d);
+  const h = Number(partes.find((p) => p.type === "hour")?.value ?? 0);
+  const m = Number(partes.find((p) => p.type === "minute")?.value ?? 0);
+  const horaFormatada = `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+  return { minutos: h * 60 + m, horaFormatada };
+}
+
+function extrairHorarioDigitado(
+  texto: string,
+): { hora: number; minuto: number } | null {
+  const limpo = texto.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const ehTarde = /\b(?:tarde|noite|pm)\b/.test(limpo);
+
+  const matchDoisPontos = /^(?:as\s+|a\s+)?(\d{1,2}):(\d{2})/.exec(limpo);
+  if (matchDoisPontos) {
+    let hora = Number(matchDoisPontos[1]);
+    const minuto = Number(matchDoisPontos[2]);
+    if (hora < 12 && ehTarde) hora += 12;
+    if (hora >= 0 && hora <= 23 && minuto >= 0 && minuto <= 59) {
+      return { hora, minuto };
+    }
+  }
+
+  const matchH = /^(?:as\s+|a\s+)?(\d{1,2})\s*h(?:oras?)?(?:\s*(\d{2}))?/.exec(limpo);
+  if (matchH) {
+    let hora = Number(matchH[1]);
+    const minuto = matchH[2] ? Number(matchH[2]) : 0;
+    if (hora < 12 && ehTarde) hora += 12;
+    if (hora >= 0 && hora <= 23 && minuto >= 0 && minuto <= 59) {
+      return { hora, minuto };
+    }
+  }
+
+  const matchHoras = /^(?:as\s+|a\s+)?(\d{1,2})\s*(?:horas?|da tarde|da noite)?$/.exec(limpo);
+  if (matchHoras) {
+    let hora = Number(matchHoras[1]);
+    if (hora < 12 && ehTarde) hora += 12;
+    if (hora >= 0 && hora <= 23) {
+      return { hora, minuto: 0 };
+    }
+  }
+
+  return null;
 }
 
 function codigoRecebido(texto: string): string | null {
@@ -117,6 +202,107 @@ function respostaBot(
   dados: DadosSessao | null,
 ): RespostaBot {
   return { texto, atualizacaoSessao: { etapa, dados } };
+}
+
+function resolverHorarioEscolhido(
+  textoEntrada: string,
+  perfil: { fusoHorario: string },
+  dados: DadosSessao,
+  servicoIds: readonly string[],
+): RespostaBot {
+  const todosHorarios = dados.horariosDisponiveis ?? [];
+  const exibidos = dados.horariosExibidos?.length ? dados.horariosExibidos : todosHorarios;
+  const intervalo = dados.intervaloMinutos ?? 30;
+
+  if (/^\d+$/.test(textoEntrada)) {
+    const indice = Number(textoEntrada) - 1;
+    if (indice >= 0 && indice < exibidos.length) {
+      const inicio = exibidos[indice];
+      return respostaBot(
+        `Horário escolhido: ${dataHoraLocal(new Date(inicio), perfil.fusoHorario)}.\nPara solicitar o agendamento, informe seu nome completo.\nMENU — recomeçar | SAIR — encerrar`,
+        "SOLICITANDO_NOME",
+        { servicoIds, inicio },
+      );
+    }
+  }
+
+  const horarioDigitado = extrairHorarioDigitado(textoEntrada);
+  if (!horarioDigitado || todosHorarios.length === 0) {
+    return {
+      texto: "Envie um dos números de horário exibidos na lista (ex.: 1) ou digite o horário desejado (ex.: 14:00 ou 17h). Para recomeçar, envie MENU.",
+    };
+  }
+
+  const slotsComMinutos = todosHorarios.map((iso) => {
+    const { minutos, horaFormatada } = obterMinutosDoDia(iso, perfil.fusoHorario);
+    return { iso, minutos, horaFormatada };
+  });
+
+  let targetHora = horarioDigitado.hora;
+  const targetMinuto = horarioDigitado.minuto;
+
+  if (targetHora < 12) {
+    const minutosManha = targetHora * 60 + targetMinuto;
+    const minutosTarde = (targetHora + 12) * 60 + targetMinuto;
+    const temPertoManha = slotsComMinutos.some((s) => Math.abs(s.minutos - minutosManha) <= 60);
+    const temPertoTarde = slotsComMinutos.some((s) => Math.abs(s.minutos - minutosTarde) <= 60);
+    if (!temPertoManha && temPertoTarde) {
+      targetHora += 12;
+    }
+  }
+
+  const targetMinutos = targetHora * 60 + targetMinuto;
+  const horaFormatadaDigitada = `${String(targetHora).padStart(2, "0")}:${String(targetMinuto).padStart(2, "0")}`;
+
+  const slotExato = slotsComMinutos.find((s) => s.minutos === targetMinutos);
+  if (slotExato) {
+    return respostaBot(
+      `Horário escolhido: ${dataHoraLocal(new Date(slotExato.iso), perfil.fusoHorario)}.\nPara solicitar o agendamento, informe seu nome completo.\nMENU — recomeçar | SAIR — encerrar`,
+      "SOLICITANDO_NOME",
+      { servicoIds, inicio: slotExato.iso },
+    );
+  }
+
+  let maisProximo = slotsComMinutos[0];
+  let menorDiff = Math.abs(maisProximo.minutos - targetMinutos);
+  for (let i = 1; i < slotsComMinutos.length; i++) {
+    const diff = Math.abs(slotsComMinutos[i].minutos - targetMinutos);
+    if (diff < menorDiff) {
+      menorDiff = diff;
+      maisProximo = slotsComMinutos[i];
+    }
+  }
+
+  if (menorDiff > 120) {
+    return {
+      texto: [
+        `Não encontramos horários disponíveis próximos às ${horaFormatadaDigitada} nessa data.`,
+        `💡 Nossos atendimentos iniciam de ${intervalo} em ${intervalo} minutos.`,
+        "Por favor, envie um número da lista ou digite outro horário (ex.: 14:00 ou 17h). Para recomeçar, envie MENU.",
+      ].join("\n"),
+    };
+  }
+
+  const mensagemArredondamento = [
+    `Arredondei para as ${maisProximo.horaFormatada} porque não temos horário disponível às ${horaFormatadaDigitada} (nossos atendimentos iniciam de ${intervalo} em ${intervalo} minutos).`,
+    "",
+    `Esse horário às ${maisProximo.horaFormatada} fica bom para você?`,
+    "Envie *SIM* para confirmar ou digite outro horário desejado.",
+    "Para escolher outra data, envie MENU e recomece.",
+  ].join("\n");
+
+  return respostaBot(
+    mensagemArredondamento,
+    "CONFIRMANDO_ARREDONDAMENTO",
+    {
+      servicoIds,
+      horariosDisponiveis: dados.horariosDisponiveis,
+      horariosExibidos: dados.horariosExibidos,
+      intervaloMinutos: intervalo,
+      horarioSugerido: maisProximo.iso,
+      horarioDigitado: horaFormatadaDigitada,
+    },
+  );
 }
 
 async function responderMenuOuAcao(
@@ -310,10 +496,11 @@ async function responderMenuOuAcao(
       dados.servicoIds,
       data,
     );
-    const exibidos = horarios.slice(0, 8);
-    if (exibidos.length === 0) {
+    if (horarios.length === 0) {
       return { texto: "Não há horários livres nessa data. Envie outra data como 20/09/26 ou 20/09/2026, ou MENU para voltar ao início." };
     }
+    const intervalo = calcularIntervaloMinutos(horarios);
+    const exibidos = horarios.slice(0, 16);
     return respostaBot(
       [
         "Escolha um dos horários disponíveis:",
@@ -322,27 +509,107 @@ async function responderMenuOuAcao(
             `${indice + 1} — ${dataHoraLocal(new Date(inicio), perfil.fusoHorario)}`,
         ),
         "",
-        "Envie o número do horário desejado. Para escolher outra data, envie MENU e recomece.",
+        `💡 Nossos atendimentos iniciam de ${intervalo} em ${intervalo} minutos.`,
+        "Envie o número do horário desejado (ex.: 1) ou digite diretamente o horário (ex.: 14:00 ou 17h).",
+        "Para escolher outra data, envie MENU e recomece.",
       ].join("\n"),
       "ESCOLHENDO_HORARIO",
       {
         servicoIds: dados.servicoIds,
-        horariosDisponiveis: exibidos.map(({ inicio }) => inicio),
+        horariosDisponiveis: horarios.map(({ inicio }) => inicio),
+        horariosExibidos: exibidos.map(({ inicio }) => inicio),
+        intervaloMinutos: intervalo,
       },
     );
   }
 
   if (sessao.etapa === "ESCOLHENDO_HORARIO") {
-    const indice = /^\d+$/.test(mensagem.texto.trim()) ? Number(mensagem.texto.trim()) - 1 : NaN;
-    const inicio = dados.horariosDisponiveis?.[indice];
-    if (!inicio || !dados.servicoIds) {
-      return { texto: "Envie um dos números de horário exibidos na lista. Para recomeçar, envie MENU." };
+    if (!dados.servicoIds) {
+      return { texto: "Sessão expirada. Envie MENU para recomeçar." };
     }
-    return respostaBot(
-      `Horário escolhido: ${dataHoraLocal(new Date(inicio), perfil.fusoHorario)}.\nPara solicitar o agendamento, informe seu nome completo.\nMENU — recomeçar | SAIR — encerrar`,
-      "SOLICITANDO_NOME",
-      { servicoIds: dados.servicoIds, inicio },
+    return resolverHorarioEscolhido(
+      mensagem.texto.trim(),
+      perfil,
+      dados,
+      dados.servicoIds,
     );
+  }
+
+  if (sessao.etapa === "CONFIRMANDO_ARREDONDAMENTO") {
+    if (!dados.servicoIds || !dados.horarioSugerido) {
+      return { texto: "Sessão expirada. Envie MENU para recomeçar." };
+    }
+
+    const textoEntrada = mensagem.texto.trim();
+    const textoLimpo = textoEntrada
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "");
+
+    const ehConfirmacao =
+      /^(?:sim|s|ok|confirmar?|confirmo|pode ser|beleza|fechado|perfeito|quero|bom|ta bom|t[aá] bom|sim por favor|satisfeito)$/i.test(
+        textoLimpo,
+      );
+
+    if (ehConfirmacao) {
+      const inicio = dados.horarioSugerido;
+      return respostaBot(
+        `Horário confirmado: ${dataHoraLocal(new Date(inicio), perfil.fusoHorario)}.\nPara solicitar o agendamento, informe seu nome completo.\nMENU — recomeçar | SAIR — encerrar`,
+        "SOLICITANDO_NOME",
+        { servicoIds: dados.servicoIds, inicio },
+      );
+    }
+
+    const ehRejeicao = /^(?:nao|n|outro|trocar|nao quero|nao gostei)$/i.test(
+      textoLimpo,
+    );
+    const todosHorarios = dados.horariosDisponiveis ?? [];
+    const exibidos = dados.horariosExibidos?.length
+      ? dados.horariosExibidos
+      : todosHorarios;
+
+    if (ehRejeicao) {
+      return respostaBot(
+        [
+          "Sem problemas! Por favor, digite outro horário de sua preferência (ex.: 14:00 ou 17h) ou escolha um número da lista:",
+          "",
+          ...exibidos.slice(0, 8).map(
+            (inicio, idx) =>
+              `${idx + 1} — ${dataHoraLocal(new Date(inicio), perfil.fusoHorario)}`,
+          ),
+          "",
+          "Para recomeçar, envie MENU.",
+        ].join("\n"),
+        "ESCOLHENDO_HORARIO",
+        {
+          servicoIds: dados.servicoIds,
+          horariosDisponiveis: dados.horariosDisponiveis,
+          horariosExibidos: dados.horariosExibidos,
+          intervaloMinutos: dados.intervaloMinutos,
+        },
+      );
+    }
+
+    const horarioDigitado = extrairHorarioDigitado(textoEntrada);
+    const ehNumero = /^\d+$/.test(textoEntrada);
+
+    if (ehNumero || horarioDigitado) {
+      return resolverHorarioEscolhido(
+        textoEntrada,
+        perfil,
+        dados,
+        dados.servicoIds,
+      );
+    }
+
+    const horaSugeridaFormatada = obterMinutosDoDia(
+      dados.horarioSugerido,
+      perfil.fusoHorario,
+    ).horaFormatada;
+
+    return {
+      texto: `Envie *SIM* para confirmar às ${horaSugeridaFormatada} ou digite outro horário desejado (ex.: 14:00 ou 17h). Para recomeçar, envie MENU.`,
+    };
   }
 
   if (sessao.etapa === "SOLICITANDO_NOME") {
