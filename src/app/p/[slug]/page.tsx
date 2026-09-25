@@ -105,6 +105,7 @@ export default async function PaginaPerfil({ params }: PaginaPerfilProps) {
               cidade={perfil.dados.cidade}
               estado={perfil.dados.estado}
               servicos={servicos.dados}
+              turnstileSiteKey={turnstileSiteKey}
             />
           ) : (
             <ErroConteudo erro={servicos.erro} />

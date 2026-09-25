@@ -100,7 +100,29 @@ export async function enviarAvaliacaoAction(
     await registrarTentativaPublica("ENVIAR_AVALIACAO", 5, 60);
     await validarTokenTurnstile(dados.tokenTurnstile);
     const perfil = await obterPerfilPublicavelPorSlug(dados.perfilSlug);
-    const avaliacao = await obterPrisma().avaliacao.create({
+
+    if (!dados.tokenReserva) {
+      throw new ErroAplicacao(
+        "DADOS_INVALIDOS",
+        "Apenas clientes com atendimento concluído podem avaliar o profissional.",
+        [{ campo: "tokenReserva", mensagens: ["Comprovante de atendimento concluído é obrigatório."] }],
+      );
+    }
+
+    const prisma = obterPrisma();
+    const reserva = await prisma.reserva.findUnique({
+      where: { tokenPublico: dados.tokenReserva },
+      select: { perfilProfissionalId: true, estado: true },
+    });
+    if (!reserva || reserva.perfilProfissionalId !== perfil.id || reserva.estado !== "CONCLUIDA") {
+      throw new ErroAplicacao(
+        "DADOS_INVALIDOS",
+        "Apenas clientes com atendimento concluído podem avaliar o profissional.",
+        [{ campo: "tokenReserva", mensagens: ["O atendimento não foi concluído ou não pertence a este profissional."] }],
+      );
+    }
+
+    const avaliacao = await prisma.avaliacao.create({
       data: {
         perfilProfissionalId: perfil.id,
         nomeAutor: dados.nomeAutor,

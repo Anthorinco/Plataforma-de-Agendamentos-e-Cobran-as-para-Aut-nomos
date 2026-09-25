@@ -119,6 +119,7 @@ export const criarReservaSchema = z
     inicio: dataHoraSchema,
     cliente: clienteReservaSchema,
     observacoes: z.string().trim().max(1_000, "As observações devem ter no máximo 1.000 caracteres.").nullable(),
+    tokenTurnstile: z.string().min(10).max(2_048).nullable().optional(),
   })
   .strict()
   .refine(({ servicoIds }) => new Set(servicoIds).size === servicoIds.length, {

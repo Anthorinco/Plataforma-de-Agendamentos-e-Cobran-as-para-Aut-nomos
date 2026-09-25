@@ -28,6 +28,7 @@ export const enviarAvaliacaoSchema = z
     ]),
     comentario: z.string().trim().min(3).max(2_000),
     tokenTurnstile: tokenTurnstileSchema,
+    tokenReserva: z.string().uuid("O identificador do atendimento é inválido.").nullable().optional(),
   })
   .strict();
 

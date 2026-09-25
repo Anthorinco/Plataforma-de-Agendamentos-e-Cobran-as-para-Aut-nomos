@@ -9,6 +9,7 @@ import type { ResultadoAction } from "@/compartilhado/contratos-action";
 import { ErroAplicacao } from "@/compartilhado/erro-aplicacao";
 import { registrarTentativaPublica } from "@/compartilhado/limite-publico";
 import { obterPrisma } from "@/compartilhado/prisma";
+import { validarTokenTurnstile } from "@/compartilhado/turnstile";
 import { executarComValidacao } from "@/compartilhado/validacao-action";
 import type {
   BloqueioAgendaDTO,
@@ -271,6 +272,15 @@ export async function criarReservaAction(
 ): Promise<ResultadoAction<ReservaDTO>> {
   return executarComValidacao(criarReservaSchema, input, async (dados) => {
     await registrarTentativaPublica("CRIAR_RESERVA", 10, 15);
+    if (dados.tokenTurnstile) {
+      await validarTokenTurnstile(dados.tokenTurnstile);
+    } else if (process.env.TURNSTILE_SECRET_KEY) {
+      throw new ErroAplicacao(
+        "DADOS_INVALIDOS",
+        "A verificação contra robôs é obrigatória.",
+        [{ campo: "tokenTurnstile", mensagens: ["Confirme que você não é um robô."] }],
+      );
+    }
     const clienteClerkUsuarioId = await obterClerkUsuarioIdOpcional();
     const reserva = await cicloReserva.criar({
       dados,

@@ -81,6 +81,7 @@ export type CriarReservaInput = Readonly<{
   inicio: DataHoraISO;
   cliente: ClienteReservaInput;
   observacoes: string | null;
+  tokenTurnstile?: string | null;
 }>;
 
 export type ItemServicoReservaDTO = Readonly<{

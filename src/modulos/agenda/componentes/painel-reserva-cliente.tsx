@@ -381,6 +381,7 @@ function DialogoAvaliacao({
     iniciarTransicao(async () => {
       const resultado = await enviarAvaliacaoAction({
         perfilSlug: reserva.profissional.slug,
+        tokenReserva: reserva.tokenPublico,
         nomeAutor: String(formData.get("nomeAutor") ?? "").trim(),
         nota: nota as 1 | 2 | 3 | 4 | 5,
         comentario: String(formData.get("comentario") ?? "").trim(),

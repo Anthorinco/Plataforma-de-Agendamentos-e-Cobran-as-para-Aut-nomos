@@ -23,6 +23,7 @@ export type EnviarAvaliacaoInput = Readonly<{
   nota: 1 | 2 | 3 | 4 | 5;
   comentario: string;
   tokenTurnstile: string;
+  tokenReserva?: string | null;
 }>;
 
 export type DenunciarAvaliacaoInput = Readonly<{

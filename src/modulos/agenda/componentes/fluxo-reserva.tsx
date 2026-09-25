@@ -10,6 +10,7 @@ import {
   LoaderCircleIcon,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
+import Script from "next/script";
 import {
   useCallback,
   useEffect,
@@ -58,6 +59,7 @@ type FluxoReservaProps = Readonly<{
   cidade?: string | null;
   estado?: string | null;
   servicos: readonly ServicoDTO[];
+  turnstileSiteKey?: string | null;
 }>;
 
 const ROTULOS_TIPO_LOCAL: Readonly<Record<string, string>> = {
@@ -117,6 +119,7 @@ export function FluxoReserva({
   cidade,
   estado,
   servicos,
+  turnstileSiteKey,
 }: FluxoReservaProps) {
   const router = useRouter();
   const descricaoFuso = descreverFusoHorarioHumano(fusoHorario, cidade, estado);
@@ -206,6 +209,8 @@ export function FluxoReserva({
     setErroReserva(null);
     iniciarReserva(async () => {
       const observacoes = String(formData.get("observacoes") ?? "").trim();
+      const tokenTurnstile =
+        String(formData.get("cf-turnstile-response") ?? "").trim() || null;
       let resultado;
       try {
         resultado = await criarReservaAction({
@@ -218,6 +223,7 @@ export function FluxoReserva({
             telefoneWhatsapp: normalizarTelefoneParaE164(telefone),
           },
           observacoes: observacoes || null,
+          tokenTurnstile,
         });
       } catch {
         setErroReserva({
@@ -761,6 +767,25 @@ export function FluxoReserva({
                 </p>
               ) : null}
             </div>
+
+            {turnstileSiteKey ? (
+              <div className="mt-4">
+                <Script
+                  src="https://challenges.cloudflare.com/turnstile/v0/api.js"
+                  strategy="afterInteractive"
+                />
+                <div
+                  className="cf-turnstile"
+                  data-sitekey={turnstileSiteKey}
+                  data-theme="auto"
+                />
+              </div>
+            ) : null}
+            {errosPorCampo.tokenTurnstile?.[0] ? (
+              <p className="mt-2 text-xs text-destructive">
+                {errosPorCampo.tokenTurnstile[0]}
+              </p>
+            ) : null}
 
             {erroReserva ? (
               <div className="mt-5">
