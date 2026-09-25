@@ -1,7 +1,16 @@
 "use client";
 
 import { Show, UserButton } from "@clerk/nextjs";
-import { BlocksIcon, CalendarDaysIcon, CircleUserRoundIcon, CreditCardIcon, HouseIcon, ScissorsIcon, UsersIcon } from "lucide-react";
+import {
+  BlocksIcon,
+  CalendarDaysIcon,
+  CircleUserRoundIcon,
+  CreditCardIcon,
+  HouseIcon,
+  ScissorsIcon,
+  SmartphoneIcon,
+  UsersIcon,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -39,6 +48,7 @@ function LinkNavegacao({ item, caminho, compacto = false }: Readonly<{
 export function NavegacaoPainel() {
   const caminho = usePathname();
   const integracoesAtiva = caminho.startsWith("/painel/integracoes");
+  const instalarAtiva = caminho.startsWith("/painel/instalar");
 
   return (
     <>
@@ -47,17 +57,34 @@ export function NavegacaoPainel() {
         <nav className="mt-8 grid gap-1" aria-label="Painel">
           {itens.map((item) => <LinkNavegacao key={item.href} item={item} caminho={caminho} />)}
         </nav>
-        <Link
-          href="/painel/integracoes"
-          aria-current={integracoesAtiva ? "page" : undefined}
-          className={combinarClasses(
-            "mt-4 flex items-center gap-3 border-t px-3 pt-4 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
-            integracoesAtiva && "text-foreground",
-          )}
-        >
-          <BlocksIcon className="size-4" aria-hidden="true" />
-          Integrações opcionais
-        </Link>
+        <div className="mt-4 border-t pt-4 grid gap-1">
+          <Link
+            href="/painel/instalar"
+            aria-current={instalarAtiva ? "page" : undefined}
+            className={combinarClasses(
+              "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+              instalarAtiva
+                ? "bg-primary text-primary-foreground"
+                : "text-muted-foreground hover:bg-accent hover:text-foreground",
+            )}
+          >
+            <SmartphoneIcon className="size-4" aria-hidden="true" />
+            Instalar no celular
+          </Link>
+          <Link
+            href="/painel/integracoes"
+            aria-current={integracoesAtiva ? "page" : undefined}
+            className={combinarClasses(
+              "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+              integracoesAtiva
+                ? "bg-primary text-primary-foreground"
+                : "text-muted-foreground hover:bg-accent hover:text-foreground",
+            )}
+          >
+            <BlocksIcon className="size-4" aria-hidden="true" />
+            Integrações opcionais
+          </Link>
+        </div>
         <div className="mt-auto flex items-center justify-between border-t pt-4">
           <Show when="signed-in"><UserButton showName /></Show>
           <BotaoTema />
