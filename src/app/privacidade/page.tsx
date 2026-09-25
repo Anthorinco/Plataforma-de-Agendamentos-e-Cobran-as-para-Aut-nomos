@@ -22,7 +22,7 @@ export default function PaginaPrivacidade() {
             </h1>
             <p className="mt-4 text-sm text-muted-foreground">
               Conformidade com a Lei Geral de Proteção de Dados (LGPD - Lei nº
-              13.709/2018) • Atualizado em 02 de setembro de 2026
+              13.709/2018) • Atualizado em 25 de setembro de 2026
             </p>
           </header>
           <nav
@@ -139,6 +139,16 @@ export default function PaginaPrivacidade() {
                   PCI-DSS.
                 </li>
               </ul>
+              <p>
+                Nas páginas institucionais, se você aceitar métricas, usamos Google
+                Analytics 4 e Microsoft Clarity para entender visitas e navegação.
+                Essas ferramentas podem tratar endereço IP, identificadores em cookies,
+                informações do dispositivo, páginas visitadas e interações. Não as
+                carregamos no agendamento, nas reservas, na autenticação ou no painel.
+                Você pode recusar ou alterar sua escolha em “Preferências de métricas”
+                no rodapé. Ao revogar, encerramos a coleta com uma recarga da página e
+                removemos cookies analíticos próprios que pudermos acessar.
+              </p>
             </section>
 
             <section className="space-y-3">
@@ -180,8 +190,8 @@ export default function PaginaPrivacidade() {
               <p>
                 Não comercializamos nem compartilhamos dados pessoais com
                 terceiros para fins publicitários. Os dados podem ser
-                compartilhados unicamente com parceiros de infraestrutura
-                essenciais para a operação do software:
+                compartilhados com parceiros essenciais para a operação do
+                software e, apenas após seu aceite, com os fornecedores de métricas:
               </p>
               <ul className="list-disc pl-5 space-y-1.5">
                 <li>
@@ -200,6 +210,7 @@ export default function PaginaPrivacidade() {
                   <strong className="text-foreground">Resend:</strong> Envio de
                   e-mails transacionais e notificações de sistema.
                 </li>
+                <li><strong className="text-foreground">Google Analytics 4 e Microsoft Clarity:</strong> análise opcional da navegação nas páginas institucionais.</li>
               </ul>
             </section>
 

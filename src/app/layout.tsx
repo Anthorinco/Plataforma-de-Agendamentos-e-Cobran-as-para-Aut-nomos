@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 
 import { ProvedorTema } from "@/componentes/provedor-tema";
 import { Toaster } from "@/componentes/ui/sonner";
+import { ConsentimentoMetricas } from "@/componentes/consentimento-metricas";
 
 import "./globals.css";
 
@@ -140,6 +141,7 @@ export default function LayoutRaiz({ children }: LayoutRaizProps) {
               Pular para o conteúdo
             </a>
             {children}
+            <ConsentimentoMetricas />
             <Toaster richColors position="top-right" />
           </ProvedorTema>
         </ClerkProvider>

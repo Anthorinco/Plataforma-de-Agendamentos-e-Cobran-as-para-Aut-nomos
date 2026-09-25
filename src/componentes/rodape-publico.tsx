@@ -2,6 +2,7 @@ import { ShieldCheckIcon } from "lucide-react";
 import Link from "next/link";
 
 import { Marca } from "@/componentes/marca";
+import { BotaoPreferenciasMetricas } from "@/componentes/botao-preferencias-metricas";
 
 export function RodapePublico() {
   const anoAtual = new Date().getFullYear();
@@ -102,6 +103,7 @@ export function RodapePublico() {
                   Cancelamento e Reembolso
                 </Link>
               </li>
+              <li><BotaoPreferenciasMetricas /></li>
             </ul>
           </div>
 

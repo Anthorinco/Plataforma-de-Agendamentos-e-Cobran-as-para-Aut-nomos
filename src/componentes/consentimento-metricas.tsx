@@ -1,0 +1,113 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
+import Script from "next/script";
+
+const rotas = new Set(["/", "/profissionais", "/contato", "/termos", "/reembolso", "/privacidade"]);
+const chave = "agendaja.analyticsConsent.v1";
+const ga = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
+const clarity = process.env.NEXT_PUBLIC_CLARITY_PROJECT_ID;
+const titulos: Record<string, string> = {
+  "/": "agendaJá",
+  "/profissionais": "Barbearias e salões - agendaJá",
+  "/contato": "Contato - agendaJá",
+  "/termos": "Termos de Uso - agendaJá",
+  "/reembolso": "Cancelamento e Reembolso - agendaJá",
+  "/privacidade": "Política de Privacidade - agendaJá",
+};
+
+function permitida(path: string) {
+  return rotas.has(path.replace(/\/$/, "") || "/");
+}
+
+function limparCookies() {
+  const nomes = document.cookie.split("; ").map((item) => item.split("=")[0]);
+  const dominios = [undefined, location.hostname, `.${location.hostname}`];
+  for (const nome of nomes) {
+    if (!/^(_ga(?:_|$)|_gid$|_gat(?:_|$)|_clck$|_clsk$|CLID$|ANONCHK$|MR$|MUID$|SM$)/.test(nome)) continue;
+    for (const dominio of dominios) {
+      document.cookie = `${nome}=; Max-Age=0; Path=/; SameSite=Lax${dominio ? `; Domain=${dominio}` : ""}`;
+    }
+  }
+}
+
+export function ConsentimentoMetricas() {
+  const pathname = usePathname();
+  const [escolha, setEscolha] = useState<"accepted" | "rejected" | null>(null);
+  const [pronto, setPronto] = useState(false);
+  const [aberto, setAberto] = useState(false);
+  const [gaPronto, setGaPronto] = useState(false);
+  const ativa = permitida(pathname) && (!pronto || window.location.search === "");
+
+  useEffect(() => {
+    let salvo: string | null = null;
+    try {
+      salvo = localStorage.getItem(chave);
+    } catch { /* storage indisponível */ }
+    queueMicrotask(() => {
+      if (salvo === "accepted" || salvo === "rejected") setEscolha(salvo);
+      else setAberto(true);
+      setPronto(true);
+    });
+  }, []);
+
+  useEffect(() => {
+    const abrir = () => setAberto(true);
+    window.addEventListener("abrir-preferencias-metricas", abrir);
+    return () => window.removeEventListener("abrir-preferencias-metricas", abrir);
+  }, []);
+
+  useEffect(() => {
+    if (!ativa || escolha !== "accepted") return;
+    // ponytail: uma navegação de documento encerra os scripts ao sair da lista fechada.
+    const sair = (evento: MouseEvent) => {
+      const link = (evento.target as Element | null)?.closest<HTMLAnchorElement>("a[href]");
+      if (!link || evento.defaultPrevented || evento.button !== 0 || evento.metaKey || evento.ctrlKey || evento.shiftKey || evento.altKey || link.target || link.hasAttribute("download")) return;
+      const destino = new URL(link.href);
+      if (destino.origin !== location.origin || (permitida(destino.pathname) && !destino.search)) return;
+      evento.preventDefault();
+      evento.stopPropagation();
+      location.assign(destino.href);
+    };
+    document.addEventListener("click", sair, true);
+    return () => document.removeEventListener("click", sair, true);
+  }, [ativa, escolha]);
+
+  useEffect(() => {
+    if (!ativa || escolha !== "accepted" || !gaPronto) return;
+    const gtag = (window as typeof window & { gtag?: (...args: unknown[]) => void }).gtag;
+    gtag?.("event", "page_view", {
+      page_location: location.origin + pathname,
+      page_title: titulos[pathname],
+    });
+  }, [ativa, escolha, gaPronto, pathname]);
+
+  function decidir(valor: "accepted" | "rejected") {
+    try { localStorage.setItem(chave, valor); } catch { /* storage indisponível */ }
+    setAberto(false);
+    if (valor === "rejected" && escolha === "accepted") {
+      limparCookies();
+      location.reload();
+      return;
+    }
+    setEscolha(valor);
+  }
+
+  if (!ativa || !pronto) return null;
+
+  return <>
+    {escolha === "accepted" && /^G-[A-Z0-9]+$/.test(ga ?? "") && <>
+      <Script id="ga-config" strategy="afterInteractive">{`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${ga}',{send_page_view:false});`}</Script>
+      <Script src={`https://www.googletagmanager.com/gtag/js?id=${ga}`} strategy="afterInteractive" onReady={() => setGaPronto(true)} />
+    </>}
+    {escolha === "accepted" && /^[a-z0-9]+$/i.test(clarity ?? "") && <Script id="clarity-config" strategy="afterInteractive">{`(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y)})(window,document,"clarity","script","${clarity}");`}</Script>}
+    {aberto && <section role="region" aria-label="Preferências de métricas" className="fixed inset-x-3 bottom-3 z-50 mx-auto max-w-3xl rounded-xl border bg-card p-4 text-card-foreground shadow-lg sm:bottom-6 sm:p-5">
+      <p className="text-sm leading-relaxed">Usamos Google Analytics e Microsoft Clarity para entender o uso das páginas institucionais. Eles só são ativados se você aceitar. <a href="/privacidade" className="font-medium underline underline-offset-4">Saiba mais</a>.</p>
+      <div className="mt-4 flex flex-wrap gap-2">
+        <button type="button" onClick={() => decidir("accepted")} className="min-h-11 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">Aceitar métricas</button>
+        <button type="button" onClick={() => decidir("rejected")} className="min-h-11 rounded-md border px-4 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">Recusar métricas</button>
+      </div>
+    </section>}
+  </>;
+}
