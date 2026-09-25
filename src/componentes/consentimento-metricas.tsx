@@ -65,7 +65,7 @@ export function ConsentimentoMetricas() {
       const link = (evento.target as Element | null)?.closest<HTMLAnchorElement>("a[href]");
       if (!link || evento.defaultPrevented || evento.button !== 0 || evento.metaKey || evento.ctrlKey || evento.shiftKey || evento.altKey || link.target || link.hasAttribute("download")) return;
       const destino = new URL(link.href);
-      if (destino.origin !== location.origin || (permitida(destino.pathname) && !destino.search)) return;
+      if (destino.origin !== location.origin || (destino.pathname === location.pathname && destino.search === location.search)) return;
       evento.preventDefault();
       evento.stopPropagation();
       location.assign(destino.href);
@@ -78,6 +78,7 @@ export function ConsentimentoMetricas() {
     if (!ativa || escolha !== "accepted" || !gaPronto) return;
     const gtag = (window as typeof window & { gtag?: (...args: unknown[]) => void }).gtag;
     gtag?.("event", "page_view", {
+      send_to: ga,
       page_location: location.origin + pathname,
       page_title: titulos[pathname],
     });
@@ -87,6 +88,9 @@ export function ConsentimentoMetricas() {
     try { localStorage.setItem(chave, valor); } catch { /* storage indisponível */ }
     setAberto(false);
     if (valor === "rejected" && escolha === "accepted") {
+      const clarityAtiva = (window as typeof window & { clarity?: (...args: unknown[]) => void }).clarity;
+      clarityAtiva?.("consentv2", { ad_Storage: "denied", analytics_Storage: "denied" });
+      clarityAtiva?.("consent", false);
       limparCookies();
       location.reload();
       return;
@@ -101,7 +105,7 @@ export function ConsentimentoMetricas() {
       <Script id="ga-config" strategy="afterInteractive">{`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${ga}',{send_page_view:false});`}</Script>
       <Script src={`https://www.googletagmanager.com/gtag/js?id=${ga}`} strategy="afterInteractive" onReady={() => setGaPronto(true)} />
     </>}
-    {escolha === "accepted" && /^[a-z0-9]+$/i.test(clarity ?? "") && <Script id="clarity-config" strategy="afterInteractive">{`(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y)})(window,document,"clarity","script","${clarity}");`}</Script>}
+    {escolha === "accepted" && /^[a-z0-9]+$/i.test(clarity ?? "") && <Script id="clarity-config" strategy="afterInteractive">{`(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y)})(window,document,"clarity","script","${clarity}");window.clarity("consentv2",{ad_Storage:"denied",analytics_Storage:"granted"});`}</Script>}
     {aberto && <section role="region" aria-label="Preferências de métricas" className="fixed inset-x-3 bottom-3 z-50 mx-auto max-w-3xl rounded-xl border bg-card p-4 text-card-foreground shadow-lg sm:bottom-6 sm:p-5">
       <p className="text-sm leading-relaxed">Usamos Google Analytics e Microsoft Clarity para entender o uso das páginas institucionais. Eles só são ativados se você aceitar. <a href="/privacidade" className="font-medium underline underline-offset-4">Saiba mais</a>.</p>
       <div className="mt-4 flex flex-wrap gap-2">
