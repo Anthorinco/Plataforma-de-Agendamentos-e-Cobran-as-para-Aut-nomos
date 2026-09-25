@@ -67,6 +67,9 @@ export async function POST(requisicao: Request) {
 
   const autorizacao = requisicao.headers.get("authorization");
   if (!autorizacao) return resposta("nao_autenticado", 401);
+  if (!/^Bearer [A-Za-z0-9_-]{32,128}$/.test(autorizacao)) {
+    return resposta("nao_autorizado", 403);
+  }
 
   const nomeInstancia =
     evento.tipo === "PROCESSAR" ? evento.mensagem.instancia : evento.instancia;

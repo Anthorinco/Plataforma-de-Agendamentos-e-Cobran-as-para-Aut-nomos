@@ -1,7 +1,11 @@
+import { createHmac } from "node:crypto";
 import type { Prisma } from "@/gerado/prisma/client";
 import { describe, expect, it, vi } from "vitest";
 
-import { mapearEstadoMercadoPago } from "@/compartilhado/mercadopago";
+import {
+  mapearEstadoMercadoPago,
+  validarAssinaturaWebhookMercadoPago,
+} from "@/compartilhado/mercadopago";
 import { processarAtualizacaoAssinaturaMercadoPago } from "@/modulos/assinaturas/processar-atualizacao-mercadopago";
 
 describe("eventos de assinatura do Mercado Pago", () => {
@@ -91,5 +95,47 @@ describe("eventos de assinatura do Mercado Pago", () => {
         banco,
       ),
     ).resolves.toBe(false);
+  });
+
+  it("rejeita assinatura de webhook com timestamp fora da tolerância (ataque de replay)", () => {
+    const secret = "whsec_teste_segredo_12345678901234567890";
+    const agora = new Date("2026-09-25T12:00:00Z");
+    const tsExpirado = Math.floor(new Date("2026-09-25T11:50:00Z").getTime() / 1000); // 10 min atras
+    const requestId = "req-123";
+    const dataId = "preapp_123";
+    const manifest = `id:${dataId.toLowerCase()};request-id:${requestId};ts:${tsExpirado};`;
+    const v1 = createHmac("sha256", secret).update(manifest).digest("hex");
+
+    const valido = validarAssinaturaWebhookMercadoPago({
+      xSignature: `ts=${tsExpirado},v1=${v1}`,
+      xRequestId: requestId,
+      dataId,
+      secret,
+      toleranciaSegundos: 300,
+      agora,
+    });
+
+    expect(valido).toBe(false);
+  });
+
+  it("aceita assinatura de webhook válida dentro da tolerância de tempo", () => {
+    const secret = "whsec_teste_segredo_12345678901234567890";
+    const agora = new Date("2026-09-25T12:00:00Z");
+    const tsValido = Math.floor(new Date("2026-09-25T11:59:00Z").getTime() / 1000); // 1 min atras
+    const requestId = "req-456";
+    const dataId = "preapp_456";
+    const manifest = `id:${dataId.toLowerCase()};request-id:${requestId};ts:${tsValido};`;
+    const v1 = createHmac("sha256", secret).update(manifest).digest("hex");
+
+    const valido = validarAssinaturaWebhookMercadoPago({
+      xSignature: `ts=${tsValido},v1=${v1}`,
+      xRequestId: requestId,
+      dataId,
+      secret,
+      toleranciaSegundos: 300,
+      agora,
+    });
+
+    expect(valido).toBe(true);
   });
 });

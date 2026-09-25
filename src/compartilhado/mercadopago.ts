@@ -212,8 +212,17 @@ export function validarAssinaturaWebhookMercadoPago(params: {
   xRequestId: string | null;
   dataId: string;
   secret: string;
+  toleranciaSegundos?: number;
+  agora?: Date;
 }): boolean {
-  const { xSignature, xRequestId, dataId, secret } = params;
+  const {
+    xSignature,
+    xRequestId,
+    dataId,
+    secret,
+    toleranciaSegundos = 300,
+    agora = new Date(),
+  } = params;
   if (!secret || !xSignature || !xRequestId || !dataId) return false;
 
   // x-signature tem formato: ts=...,v1=...
@@ -226,6 +235,17 @@ export function validarAssinaturaWebhookMercadoPago(params: {
   const ts = partes["ts"];
   const v1 = partes["v1"];
   if (!ts || !v1) return false;
+
+  const tsNumero = Number(ts);
+  if (!Number.isFinite(tsNumero) || tsNumero <= 0) return false;
+
+  // Se o timestamp estiver em segundos (padrão Unix), converte para milissegundos
+  const tsMs = ts.length <= 10 ? tsNumero * 1000 : tsNumero;
+  if (Number.isFinite(toleranciaSegundos) && toleranciaSegundos > 0) {
+    if (Math.abs(agora.getTime() - tsMs) > toleranciaSegundos * 1000) {
+      return false;
+    }
+  }
 
   // Template do Mercado Pago: id:[data.id];request-id:[x-request-id];ts:[ts];
   const manifest = `id:${dataId.toLowerCase()};request-id:${xRequestId};ts:${ts};`;

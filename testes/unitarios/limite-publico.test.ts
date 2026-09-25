@@ -63,4 +63,25 @@ describe("origem usada no limite público", () => {
       calcularInicioJanela(new Date("2026-08-21T12:15:00.000Z"), 15),
     ).toEqual(new Date("2026-08-21T12:15:00.000Z"));
   });
+
+  it("ignora IPs inválidos ou tentativas de injeção em cabeçalhos", () => {
+    const origem = obterOrigemConfiavel(
+      criarCabecalhos({
+        "x-forwarded-for": "<script>alert(1)</script>, 127.0.0.999, 198.51.100.42",
+      }),
+    );
+
+    expect(origem).toBe("198.51.100.42");
+  });
+
+  it("retorna fallback seguro quando nenhum cabeçalho tem IP válido", () => {
+    const origem = obterOrigemConfiavel(
+      criarCabecalhos({
+        "x-real-ip": "invalido",
+        "x-forwarded-for": "falso, 999.999.999.999",
+      }),
+    );
+
+    expect(origem).toBe("origem-desconhecida");
+  });
 });

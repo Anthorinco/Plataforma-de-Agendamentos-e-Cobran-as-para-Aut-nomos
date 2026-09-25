@@ -1,29 +1,42 @@
 import { createHmac, randomUUID } from "node:crypto";
+import { isIP } from "node:net";
 import { headers } from "next/headers";
 
 import type { AcaoPublica } from "@/gerado/prisma/enums";
 import { ErroAplicacao } from "@/compartilhado/erro-aplicacao";
 import { obterPrisma } from "@/compartilhado/prisma";
 
+function extrairPrimeiroIpValido(valor: string | null | undefined): string | null {
+  if (!valor) return null;
+  const ip = valor.split(",")[0]?.trim();
+  if (!ip) return null;
+  return isIP(ip) !== 0 ? ip : null;
+}
+
+function extrairUltimoIpValido(valor: string | null | undefined): string | null {
+  if (!valor) return null;
+  const partes = valor.split(",").map((p) => p.trim()).filter(Boolean);
+  const ip = partes.at(-1);
+  if (!ip) return null;
+  return isIP(ip) !== 0 ? ip : null;
+}
+
 export function obterOrigemConfiavel(
   cabecalhos: Pick<Headers, "get">,
 ): string {
-  const origemDaPlataforma =
-    cabecalhos.get("x-vercel-forwarded-for") ||
-    cabecalhos.get("cf-connecting-ip") ||
-    cabecalhos.get("x-real-ip");
+  const ipVercel = extrairPrimeiroIpValido(cabecalhos.get("x-vercel-forwarded-for"));
+  if (ipVercel) return ipVercel;
 
-  if (origemDaPlataforma?.trim()) {
-    return origemDaPlataforma.split(",")[0].trim();
-  }
+  const ipCloudflare = extrairPrimeiroIpValido(cabecalhos.get("cf-connecting-ip"));
+  if (ipCloudflare) return ipCloudflare;
 
-  const cadeiaDeProxies = cabecalhos
-    .get("x-forwarded-for")
-    ?.split(",")
-    .map((origem) => origem.trim())
-    .filter(Boolean);
+  const ipReal = extrairPrimeiroIpValido(cabecalhos.get("x-real-ip"));
+  if (ipReal) return ipReal;
 
-  return cadeiaDeProxies?.at(-1) || "origem-desconhecida";
+  const ipForwarded = extrairUltimoIpValido(cabecalhos.get("x-forwarded-for"));
+  if (ipForwarded) return ipForwarded;
+
+  return "origem-desconhecida";
 }
 
 export function calcularInicioJanela(
