@@ -9,20 +9,28 @@ import { ErroAplicacao } from "@/compartilhado/erro-aplicacao";
 import {
   cancelarAssinaturaMercadoPago,
   criarCheckoutAssinaturaMercadoPago,
+  criarPagamentoPixAssinatura,
+  normalizarEventoAssinaturaMercadoPago,
   obterAssinaturaMercadoPago,
+  obterPagamentoMercadoPago,
 } from "@/compartilhado/mercadopago";
 import { obterPrisma } from "@/compartilhado/prisma";
 import { executarComValidacao } from "@/compartilhado/validacao-action";
 import { integracaoMercadoPagoConfigurada } from "@/modulos/assinaturas/configuracao-precos";
 import { PLANO_ANUAL, PLANO_MENSAL } from "@/modulos/assinaturas/plano";
+import { processarAtualizacaoAssinaturaMercadoPago } from "@/modulos/assinaturas/processar-atualizacao-mercadopago";
 import type {
   AssinaturaDTO,
+  ConsultarStatusPixInput,
+  DadosPixAssinaturaDTO,
   IniciarCheckoutAssinaturaInput,
   RedirecionamentoCheckoutDTO,
   ResultadoCancelamentoDTO,
+  StatusPagamentoPixDTO,
 } from "@/modulos/assinaturas/contratos";
 import {
   cancelarAssinaturaSchema,
+  consultarStatusPixSchema,
   iniciarCheckoutAssinaturaSchema,
 } from "@/modulos/assinaturas/esquemas";
 import { assinaturaPermiteReservas } from "@/modulos/perfis/regras";
@@ -126,7 +134,15 @@ export async function obterMinhaAssinaturaAction(): Promise<
     const periodoMercadoPagoVencido = assinatura.estado === "ATIVA" &&
       Boolean(assinatura.mercadoPagoPreapprovalId) &&
       (!assinatura.fimPeriodoAtual || assinatura.fimPeriodoAtual <= agora);
-    if (testeVencido || cancelamentoVencido || periodoMercadoPagoVencido) {
+    const isVitalicio =
+      assinatura.fimPeriodoAtual &&
+      new Date(assinatura.fimPeriodoAtual).getFullYear() >= 2090;
+    const periodoPixVencido =
+      assinatura.estado === "ATIVA" &&
+      !assinatura.mercadoPagoPreapprovalId &&
+      !isVitalicio &&
+      Boolean(assinatura.fimPeriodoAtual && assinatura.fimPeriodoAtual <= agora);
+    if (testeVencido || cancelamentoVencido || periodoMercadoPagoVencido || periodoPixVencido) {
       const prisma = obterPrisma();
       await prisma.assinatura.updateMany({
         where: {
@@ -291,3 +307,104 @@ export async function cancelarAssinaturaAction(): Promise<
     },
   );
 }
+
+export async function gerarPixAssinaturaAction(
+  input: IniciarCheckoutAssinaturaInput,
+): Promise<ResultadoAction<DadosPixAssinaturaDTO>> {
+  return executarComValidacao(
+    iniciarCheckoutAssinaturaSchema,
+    input,
+    async ({ ciclo }) => {
+      const perfil = await exigirPerfilProfissional(false);
+      if (!perfil.assinatura) {
+        throw new ErroAplicacao("NAO_ENCONTRADO", "A assinatura do perfil não foi encontrada.");
+      }
+
+      if (
+        perfil.assinatura.estado === "ATIVA" &&
+        Boolean(perfil.assinatura.mercadoPagoPreapprovalId)
+      ) {
+        throw new ErroAplicacao(
+          "ESTADO_INVALIDO",
+          "Você já possui uma assinatura ativa no cartão de crédito com renovação automática. Cancele a renovação no cartão antes de mudar para Pix.",
+        );
+      }
+
+      if (!integracaoMercadoPagoConfigurada()) {
+        throw new ErroAplicacao(
+          "INTEGRACAO_INDISPONIVEL",
+          "O serviço de pagamento está temporariamente indisponível. Tente novamente em alguns minutos.",
+        );
+      }
+
+      const precoCentavos =
+        ciclo === "ANUAL" ? PLANO_ANUAL.precoCentavos : PLANO_MENSAL.precoCentavos;
+      const motivo =
+        ciclo === "ANUAL"
+          ? "AgendaJá - Assinatura Anual (365 dias de acesso)"
+          : "AgendaJá - Assinatura Mensal (30 dias de acesso)";
+
+      const email = await obterEmailPagador();
+
+      const resultado = await criarPagamentoPixAssinatura({
+        perfilProfissionalId: perfil.id,
+        payerEmail: email,
+        motivo,
+        precoCentavos,
+        ciclo,
+      });
+
+      return {
+        pagamentoId: resultado.id,
+        qrCode: resultado.qrCode,
+        qrCodeBase64: resultado.qrCodeBase64,
+        ticketUrl: resultado.ticketUrl,
+        expiraEm: resultado.expiraEm,
+        valorCentavos: precoCentavos,
+        ciclo,
+      };
+    },
+  );
+}
+
+export async function consultarStatusPagamentoPixAction(
+  input: ConsultarStatusPixInput,
+): Promise<ResultadoAction<StatusPagamentoPixDTO>> {
+  return executarComValidacao(
+    consultarStatusPixSchema,
+    input,
+    async ({ pagamentoId }) => {
+      const perfil = await exigirPerfilProfissional(false);
+      const pagamento = await obterPagamentoMercadoPago(pagamentoId);
+
+      const ref = pagamento.external_reference?.trim() || pagamento.metadata?.perfil_id;
+      if (ref && ref !== perfil.id) {
+        throw new ErroAplicacao(
+          "NAO_AUTORIZADO",
+          "Este pagamento não pertence ao seu perfil profissional.",
+        );
+      }
+
+      if (pagamento.status === "approved") {
+        const atualizacao = await normalizarEventoAssinaturaMercadoPago(
+          pagamentoId,
+          `pix_sync_${pagamentoId}`,
+          "payment",
+        );
+        if (atualizacao) {
+          await processarAtualizacaoAssinaturaMercadoPago(atualizacao);
+        }
+        return {
+          status: "approved",
+          pago: true,
+        };
+      }
+
+      return {
+        status: pagamento.status,
+        pago: false,
+      };
+    },
+  );
+}
+

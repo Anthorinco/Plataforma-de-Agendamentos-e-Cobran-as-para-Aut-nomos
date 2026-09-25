@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 
 import { ErroAplicacao } from "@/compartilhado/erro-aplicacao";
 
@@ -13,9 +13,11 @@ export type AtualizacaoAssinaturaMercadoPago = Readonly<{
   eventoCriadoEm: Date;
   perfilProfissionalId: string | null;
   mercadoPagoPayerId: string | null;
-  mercadoPagoPreapprovalId: string;
+  mercadoPagoPreapprovalId: string | null;
   estado: EstadoAssinaturaSincronizado | null;
   fimPeriodoAtual: Date | null;
+  diasAdicionaisPix?: number | null;
+  metodoPagamento?: "cartao" | "pix";
   planoId?: string | null;
   valorFaturaCentavos?: number | null;
   moedaFatura?: string | null;
@@ -32,6 +34,52 @@ export type CriarCheckoutMercadoPagoInput = Readonly<{
   precoCentavos: number;
   frequenciaMeses: number;
   urlSucesso: string;
+}>;
+
+export type CriarPagamentoPixInput = Readonly<{
+  perfilProfissionalId: string;
+  payerEmail: string;
+  motivo: string;
+  precoCentavos: number;
+  ciclo: "MENSAL" | "ANUAL";
+}>;
+
+export type ResultadoPagamentoPix = Readonly<{
+  id: string;
+  status: string;
+  qrCode: string;
+  qrCodeBase64: string;
+  ticketUrl: string | null;
+  expiraEm: string | null;
+}>;
+
+export type PagamentoMercadoPagoDetalhado = Readonly<{
+  id: number | string;
+  status: string;
+  status_detail?: string | null;
+  external_reference?: string | null;
+  payment_method_id?: string | null;
+  transaction_amount?: number | null;
+  currency_id?: string | null;
+  date_created?: string | null;
+  date_approved?: string | null;
+  date_of_expiration?: string | null;
+  point_of_interaction?: {
+    transaction_data?: {
+      qr_code?: string;
+      qr_code_base64?: string;
+      ticket_url?: string;
+    };
+  } | null;
+  payer?: {
+    id?: number | string | null;
+    email?: string | null;
+  } | null;
+  metadata?: {
+    tipo?: string | null;
+    ciclo?: string | null;
+    perfil_id?: string | null;
+  } | null;
 }>;
 
 export type AssinaturaMercadoPagoDetalhada = Readonly<{
@@ -172,6 +220,71 @@ export async function criarCheckoutAssinaturaMercadoPago(
   };
 }
 
+export async function criarPagamentoPixAssinatura(
+  input: CriarPagamentoPixInput,
+): Promise<ResultadoPagamentoPix> {
+  const idempotencyKey = randomUUID();
+  const resultado = await executarChamadaMercadoPago<{
+    id: number | string;
+    status: string;
+    status_detail?: string;
+    date_of_expiration?: string;
+    point_of_interaction?: {
+      transaction_data?: {
+        qr_code?: string;
+        qr_code_base64?: string;
+        ticket_url?: string;
+      };
+    };
+  }>("/v1/payments", {
+    method: "POST",
+    headers: {
+      "X-Idempotency-Key": idempotencyKey,
+    },
+    body: JSON.stringify({
+      transaction_amount: input.precoCentavos / 100,
+      description: input.motivo,
+      payment_method_id: "pix",
+      payer: {
+        email: input.payerEmail,
+      },
+      external_reference: input.perfilProfissionalId,
+      metadata: {
+        tipo: "ASSINATURA_PIX",
+        ciclo: input.ciclo,
+        perfil_id: input.perfilProfissionalId,
+      },
+    }),
+  });
+
+  const qrCode = resultado.point_of_interaction?.transaction_data?.qr_code;
+  const qrCodeBase64 = resultado.point_of_interaction?.transaction_data?.qr_code_base64;
+
+  if (!resultado.id || !qrCode || !qrCodeBase64) {
+    throw new ErroAplicacao(
+      "INTEGRACAO_INDISPONIVEL",
+      "O Mercado Pago não confirmou os dados do Pix para pagamento.",
+    );
+  }
+
+  return {
+    id: String(resultado.id),
+    status: resultado.status,
+    qrCode,
+    qrCodeBase64,
+    ticketUrl: resultado.point_of_interaction?.transaction_data?.ticket_url ?? null,
+    expiraEm: resultado.date_of_expiration ?? null,
+  };
+}
+
+export async function obterPagamentoMercadoPago(
+  id: string,
+): Promise<PagamentoMercadoPagoDetalhado> {
+  return executarChamadaMercadoPago<PagamentoMercadoPagoDetalhado>(
+    `/v1/payments/${encodeURIComponent(id)}`,
+  );
+}
+
 export async function obterAssinaturaMercadoPago(
   preapprovalId: string,
 ): Promise<AssinaturaMercadoPagoDetalhada> {
@@ -267,7 +380,43 @@ export async function normalizarEventoAssinaturaMercadoPago(
     : tipo === "payment"
       ? await obterFaturaPorPagamentoMercadoPago(objetoId)
     : null;
-  if (tipo === "payment" && !fatura) return null;
+
+  if (tipo === "payment" && !fatura) {
+    const pagamento = await obterPagamentoMercadoPago(objetoId).catch(() => null);
+    if (!pagamento || !pagamento.id) return null;
+
+    if (pagamento.payment_method_id === "pix" && pagamento.metadata?.tipo === "ASSINATURA_PIX") {
+      if (pagamento.status !== "approved") {
+        return null;
+      }
+
+      const ciclo = pagamento.metadata?.ciclo === "ANUAL" ? "ANUAL" : "MENSAL";
+      const dias = ciclo === "ANUAL" ? 365 : 30;
+      const valorCentavos = Math.round(Number(pagamento.transaction_amount) * 100);
+      const dataCriacao = pagamento.date_approved
+        ? new Date(pagamento.date_approved)
+        : pagamento.date_created
+          ? new Date(pagamento.date_created)
+          : new Date();
+
+      return {
+        eventoId,
+        eventoCriadoEm: Number.isNaN(dataCriacao.getTime()) ? new Date() : dataCriacao,
+        perfilProfissionalId: pagamento.external_reference?.trim() || pagamento.metadata?.perfil_id || null,
+        mercadoPagoPayerId: pagamento.payer?.id ? String(pagamento.payer.id) : null,
+        mercadoPagoPreapprovalId: null,
+        estado: "ATIVA",
+        fimPeriodoAtual: null,
+        diasAdicionaisPix: dias,
+        valorFaturaCentavos: valorCentavos,
+        moedaFatura: pagamento.currency_id ?? "BRL",
+        metodoPagamento: "pix",
+      };
+    }
+
+    return null;
+  }
+
   const preapprovalId = fatura?.preapproval_id ?? objetoId;
   if (!preapprovalId) return null;
   const assinatura = await obterAssinaturaMercadoPago(preapprovalId);

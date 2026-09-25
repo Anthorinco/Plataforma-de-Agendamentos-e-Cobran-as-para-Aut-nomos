@@ -28,44 +28,96 @@ export async function processarAtualizacaoAssinaturaMercadoPago(
   });
 
   if (!assinatura) return false;
-  if (!assinatura.mercadoPagoPreapprovalId &&
-      (assinatura.estado === "ATIVA" || assinatura.estado === "CANCELAMENTO_AGENDADO")) {
-    return false;
-  }
-  if (atualizacao.perfilProfissionalId &&
-      assinatura.perfilProfissionalId !== atualizacao.perfilProfissionalId) {
-    return false;
-  }
-  if (assinatura.mercadoPagoPreapprovalId &&
-      assinatura.mercadoPagoPreapprovalId !== atualizacao.mercadoPagoPreapprovalId) {
+
+  const isVitalicio =
+    assinatura.estado === "ATIVA" &&
+    Boolean(
+      assinatura.fimPeriodoAtual &&
+        new Date(assinatura.fimPeriodoAtual).getFullYear() >= 2090,
+    );
+  if (isVitalicio) {
     return false;
   }
 
-  const estado = atualizacao.estado === "INATIVA" &&
-    assinatura.fimPeriodoAtual && assinatura.fimPeriodoAtual > new Date()
+  const isPix = atualizacao.metodoPagamento === "pix";
+
+  if (!isPix) {
+    if (
+      !assinatura.mercadoPagoPreapprovalId &&
+      (assinatura.estado === "ATIVA" || assinatura.estado === "CANCELAMENTO_AGENDADO")
+    ) {
+      return false;
+    }
+  }
+
+  if (
+    atualizacao.perfilProfissionalId &&
+    assinatura.perfilProfissionalId !== atualizacao.perfilProfissionalId
+  ) {
+    return false;
+  }
+
+  if (
+    !isPix &&
+    atualizacao.mercadoPagoPreapprovalId &&
+    assinatura.mercadoPagoPreapprovalId &&
+    assinatura.mercadoPagoPreapprovalId !== atualizacao.mercadoPagoPreapprovalId
+  ) {
+    return false;
+  }
+
+  let fimPeriodoAtual = atualizacao.fimPeriodoAtual;
+  if (isPix && atualizacao.diasAdicionaisPix) {
+    const agora = new Date();
+    const base =
+      assinatura.fimPeriodoAtual && assinatura.fimPeriodoAtual > agora
+        ? assinatura.fimPeriodoAtual
+        : agora;
+    fimPeriodoAtual = new Date(
+      base.getTime() + atualizacao.diasAdicionaisPix * 24 * 60 * 60 * 1000,
+    );
+  }
+
+  const estado =
+    !isPix &&
+    atualizacao.estado === "INATIVA" &&
+    assinatura.fimPeriodoAtual &&
+    assinatura.fimPeriodoAtual > new Date()
       ? "CANCELAMENTO_AGENDADO"
       : atualizacao.estado;
 
   const atualizadas = await banco.assinatura.updateMany({
     where: {
       id: assinatura.id,
-      OR: [
-        { mercadoPagoPreapprovalId: null },
-        { mercadoPagoPreapprovalId: atualizacao.mercadoPagoPreapprovalId },
-      ],
+      ...(isPix
+        ? {}
+        : {
+            OR: [
+              { mercadoPagoPreapprovalId: null },
+              { mercadoPagoPreapprovalId: atualizacao.mercadoPagoPreapprovalId },
+            ],
+          }),
       NOT: { ultimoEventoMercadoPagoId: atualizacao.eventoId },
-      AND: [{ OR: [
-        { ultimoEventoMercadoPagoCriadoEm: null },
-        { ultimoEventoMercadoPagoCriadoEm: { lte: atualizacao.eventoCriadoEm } },
-      ] }],
+      AND: [
+        {
+          OR: [
+            { ultimoEventoMercadoPagoCriadoEm: null },
+            { ultimoEventoMercadoPagoCriadoEm: { lte: atualizacao.eventoCriadoEm } },
+          ],
+        },
+      ],
     },
     data: {
       ...(atualizacao.mercadoPagoPayerId
         ? { mercadoPagoPayerId: atualizacao.mercadoPagoPayerId }
         : {}),
-      mercadoPagoPreapprovalId: atualizacao.mercadoPagoPreapprovalId,
+      ...(isPix
+        ? {}
+        : {
+            mercadoPagoPreapprovalId: atualizacao.mercadoPagoPreapprovalId,
+          }),
       ...(estado ? { estado } : {}),
-      ...(atualizacao.fimPeriodoAtual ? { fimPeriodoAtual: atualizacao.fimPeriodoAtual } : {}),
+      ...(fimPeriodoAtual ? { fimPeriodoAtual } : {}),
       ultimoEventoMercadoPagoId: atualizacao.eventoId,
       ultimoEventoMercadoPagoCriadoEm: atualizacao.eventoCriadoEm,
     },

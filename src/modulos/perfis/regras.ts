@@ -36,8 +36,10 @@ export function assinaturaPermiteReservas(
 ): boolean {
   if (!assinatura) return false;
   if (assinatura.estado === "ATIVA") {
-    return !assinatura.mercadoPagoPreapprovalId ||
-      Boolean(assinatura.fimPeriodoAtual && assinatura.fimPeriodoAtual > agora);
+    if (assinatura.fimPeriodoAtual) {
+      return assinatura.fimPeriodoAtual > agora;
+    }
+    return !assinatura.mercadoPagoPreapprovalId;
   }
 
   if (assinatura.estado === "TESTE_ATIVO") {

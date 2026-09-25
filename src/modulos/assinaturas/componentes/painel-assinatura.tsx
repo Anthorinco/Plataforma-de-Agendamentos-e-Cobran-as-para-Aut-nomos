@@ -4,15 +4,20 @@ import {
   AlertTriangleIcon,
   BadgeCheckIcon,
   CheckCircle2Icon,
+  CheckIcon,
   Clock3Icon,
+  CopyIcon,
   CreditCardIcon,
   LoaderCircleIcon,
   PauseCircleIcon,
+  QrCodeIcon,
+  RefreshCwIcon,
   XCircleIcon,
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 
 import { formatarDataHora, formatarDinheiro } from "@/compartilhado/formatacao";
 import { Alert, AlertDescription, AlertTitle } from "@/componentes/ui/alert";
@@ -26,11 +31,22 @@ import {
   CardTitle,
 } from "@/componentes/ui/card";
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/componentes/ui/dialog";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/componentes/ui/tabs";
+import {
   cancelarAssinaturaAction,
+  consultarStatusPagamentoPixAction,
+  gerarPixAssinaturaAction,
   iniciarCheckoutAssinaturaAction,
 } from "@/modulos/assinaturas/acoes";
 import type {
   AssinaturaDTO,
+  DadosPixAssinaturaDTO,
   EstadoAssinatura,
 } from "@/modulos/assinaturas/contratos";
 import { PLANO_ANUAL, PLANO_MENSAL, type CicloAssinatura } from "@/modulos/assinaturas/plano";
@@ -91,10 +107,18 @@ export function PainelAssinatura({
   assinatura,
   ofertaNovaAtiva = false,
 }: Readonly<{ assinatura: AssinaturaDTO; ofertaNovaAtiva?: boolean }>) {
+  const router = useRouter();
   const [pendente, iniciarTransicao] = useTransition();
   const [erro, setErro] = useState<string | null>(null);
   const [confirmandoCancelamento, setConfirmandoCancelamento] = useState(false);
   const [sucessoCancelamento, setSucessoCancelamento] = useState(false);
+
+  // Estados do Modal Pix
+  const [dadosPix, setDadosPix] = useState<DadosPixAssinaturaDTO | null>(null);
+  const [pixModalAberto, setPixModalAberto] = useState(false);
+  const [copiado, setCopiado] = useState(false);
+  const [verificandoPix, setVerificandoPix] = useState(false);
+  const [pixPagoSucesso, setPixPagoSucesso] = useState(false);
 
   const isVitalicio =
     assinatura.estado === "ATIVA" &&
@@ -130,6 +154,64 @@ export function PainelAssinatura({
       }
     });
   }
+
+  function gerarPix(ciclo: CicloAssinatura) {
+    setErro(null);
+    setCopiado(false);
+    setPixPagoSucesso(false);
+    iniciarTransicao(async () => {
+      try {
+        const resultado = await gerarPixAssinaturaAction({ ciclo });
+        if (!resultado.sucesso) {
+          setErro(resultado.erro.mensagem);
+          return;
+        }
+        setDadosPix(resultado.dados);
+        setPixModalAberto(true);
+      } catch {
+        setErro("Não foi possível gerar o Pix. Tente novamente em alguns instantes.");
+      }
+    });
+  }
+
+  async function copiarChavePix() {
+    if (!dadosPix?.qrCode) return;
+    try {
+      await navigator.clipboard.writeText(dadosPix.qrCode);
+      setCopiado(true);
+      setTimeout(() => setCopiado(false), 3000);
+    } catch {
+      setCopiado(false);
+    }
+  }
+
+  async function verificarStatusPix(pagamentoId: string) {
+    if (verificandoPix || pixPagoSucesso) return;
+    setVerificandoPix(true);
+    try {
+      const resultado = await consultarStatusPagamentoPixAction({ pagamentoId });
+      if (resultado.sucesso && resultado.dados.pago) {
+        setPixPagoSucesso(true);
+        setTimeout(() => {
+          setPixModalAberto(false);
+          router.refresh();
+          window.location.reload();
+        }, 1800);
+      }
+    } catch {
+      // Ignora erro em polling
+    } finally {
+      setVerificandoPix(false);
+    }
+  }
+
+  useEffect(() => {
+    if (!pixModalAberto || !dadosPix || pixPagoSucesso) return;
+    const interval = setInterval(() => {
+      verificarStatusPix(dadosPix.pagamentoId);
+    }, 4000);
+    return () => clearInterval(interval);
+  }, [pixModalAberto, dadosPix, pixPagoSucesso]);
 
   function cancelarPlano() {
     setErro(null);
@@ -177,28 +259,79 @@ export function PainelAssinatura({
         </CardHeader>
         <CardContent className="space-y-6">
           {podeAssinar && ofertaNovaAtiva ? (
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="flex flex-col rounded-lg border p-4">
-                <p className="text-sm font-semibold">Mensal</p>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="flex flex-col rounded-lg border p-4 bg-card">
+                <div className="flex items-center justify-between">
+                  <p className="text-sm font-semibold">Mensal</p>
+                  <Badge variant="outline" className="border-emerald-500/30 text-emerald-600 bg-emerald-500/10 text-xs">
+                    Liberação imediata
+                  </Badge>
+                </div>
                 <p className="mt-2 font-display text-3xl font-semibold">
-                  {formatarDinheiro(PLANO_MENSAL.precoCentavos)}<span className="ml-1 font-sans text-sm font-normal text-muted-foreground">/mês</span>
-                </p>
-                <p className="mt-2 grow text-sm text-muted-foreground">Cobrado todo mês. Cancele a renovação quando quiser.</p>
-                <Button variant="outline" onClick={() => redirecionar("MENSAL")} disabled={pendente} className="mt-5 w-full">
-                  Assinar mensal
-                </Button>
-              </div>
-              <div className="flex flex-col rounded-lg border border-primary/40 bg-primary/5 p-4">
-                <p className="text-sm font-semibold">Anual · economize {formatarDinheiro(PLANO_ANUAL.economiaAnualCentavos)} em 12 meses</p>
-                <p className="mt-2 font-display text-3xl font-semibold">
-                  {formatarDinheiro(PLANO_ANUAL.precoMensalEquivalenteCentavos)}<span className="ml-1 font-sans text-sm font-normal text-muted-foreground">/mês, em média</span>
+                  {formatarDinheiro(PLANO_MENSAL.precoCentavos)}
+                  <span className="ml-1 font-sans text-sm font-normal text-muted-foreground">
+                    /mês
+                  </span>
                 </p>
                 <p className="mt-2 grow text-sm text-muted-foreground">
-                  Você paga {formatarDinheiro(PLANO_ANUAL.precoCentavos)} por 12 meses de acesso. A cobrança se repete a cada ano até você cancelar.
+                  Acesso liberado por 30 dias. Pague no Pix com ativação na hora ou assine no cartão com renovação automática.
                 </p>
-                <Button onClick={() => redirecionar("ANUAL")} disabled={pendente} className="mt-5 w-full">
-                  Assinar anual
-                </Button>
+                <div className="mt-5 space-y-2">
+                  <Button
+                    onClick={() => gerarPix("MENSAL")}
+                    disabled={pendente}
+                    className="w-full bg-emerald-600 hover:bg-emerald-700 text-white gap-2"
+                  >
+                    {pendente ? <LoaderCircleIcon className="size-4 animate-spin" /> : <QrCodeIcon className="size-4" />}
+                    Pagar no Pix (R$ 39,90)
+                  </Button>
+                  <Button
+                    variant="outline"
+                    onClick={() => redirecionar("MENSAL")}
+                    disabled={pendente}
+                    className="w-full gap-2 text-xs"
+                  >
+                    {pendente ? <LoaderCircleIcon className="size-4 animate-spin" /> : <CreditCardIcon className="size-4" />}
+                    Assinar mensal no cartão
+                  </Button>
+                </div>
+              </div>
+
+              <div className="flex flex-col rounded-lg border border-primary/40 bg-primary/5 p-4">
+                <div className="flex items-center justify-between">
+                  <p className="text-sm font-semibold">Anual</p>
+                  <Badge variant="default" className="text-xs">
+                    Economize {formatarDinheiro(PLANO_ANUAL.economiaAnualCentavos)}
+                  </Badge>
+                </div>
+                <p className="mt-2 font-display text-3xl font-semibold">
+                  {formatarDinheiro(PLANO_ANUAL.precoMensalEquivalenteCentavos)}
+                  <span className="ml-1 font-sans text-sm font-normal text-muted-foreground">
+                    /mês, em média
+                  </span>
+                </p>
+                <p className="mt-2 grow text-sm text-muted-foreground">
+                  Você paga {formatarDinheiro(PLANO_ANUAL.precoCentavos)} por 12 meses de acesso (365 dias). Pague no Pix ou assine no cartão.
+                </p>
+                <div className="mt-5 space-y-2">
+                  <Button
+                    onClick={() => gerarPix("ANUAL")}
+                    disabled={pendente}
+                    className="w-full gap-2"
+                  >
+                    {pendente ? <LoaderCircleIcon className="size-4 animate-spin" /> : <QrCodeIcon className="size-4" />}
+                    Pagar no Pix (R$ 358,80)
+                  </Button>
+                  <Button
+                    variant="outline"
+                    onClick={() => redirecionar("ANUAL")}
+                    disabled={pendente}
+                    className="w-full gap-2 text-xs bg-background/60"
+                  >
+                    {pendente ? <LoaderCircleIcon className="size-4 animate-spin" /> : <CreditCardIcon className="size-4" />}
+                    Assinar anual no cartão
+                  </Button>
+                </div>
               </div>
             </div>
           ) : podeAssinar ? (
@@ -209,6 +342,7 @@ export function PainelAssinatura({
               <span className="text-muted-foreground">por mês</span>
             </p>
           ) : null}
+
           <p className="text-sm text-muted-foreground">
             Novos agendamentos:{" "}
             <strong className="text-foreground">
@@ -218,6 +352,7 @@ export function PainelAssinatura({
             </strong>
             .
           </p>
+
           {assinatura.somenteLeitura ? (
             <Alert variant="warning">
               <AlertTriangleIcon aria-hidden="true" />
@@ -230,6 +365,7 @@ export function PainelAssinatura({
               </AlertDescription>
             </Alert>
           ) : null}
+
           {isVitalicio ? (
             <div className="rounded-lg border border-success/25 bg-success/5 p-5 text-sm">
               <p className="font-semibold text-success">Plano Vitalício Ativo</p>
@@ -295,10 +431,47 @@ export function PainelAssinatura({
                   )}
                 </div>
               ) : assinatura.estado === "ATIVA" && !assinatura.cobrancaMercadoPago ? (
-                <p className="text-sm text-muted-foreground">Seu acesso foi concedido sem uma assinatura vinculada ao Mercado Pago. Para dúvidas sobre cobranças anteriores, <Link href="/contato" className="underline">fale conosco</Link>.</p>
+                <div className="space-y-3">
+                  <div className="rounded-lg border border-emerald-500/25 bg-emerald-500/5 p-4 space-y-2">
+                    <div className="flex items-center gap-2">
+                      <BadgeCheckIcon className="size-4 text-emerald-600" />
+                      <p className="text-sm font-semibold text-foreground">Plano Ativo via Pix</p>
+                    </div>
+                    <p className="text-xs text-muted-foreground leading-relaxed">
+                      Seu plano está liberado até{" "}
+                      <strong className="text-foreground">
+                        {assinatura.fimPeriodoAtual ? formatarDataHora(assinatura.fimPeriodoAtual, assinatura.fusoHorario) : "período vigente"}
+                      </strong>
+                      . Não há cobrança automática em fatura de cartão de crédito.
+                    </p>
+                    <div className="pt-2 flex flex-wrap gap-2">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => gerarPix("MENSAL")}
+                        disabled={pendente}
+                        className="gap-1.5 text-xs"
+                      >
+                        <QrCodeIcon className="size-3.5 text-emerald-600" />
+                        Adicionar +30 dias via Pix
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => gerarPix("ANUAL")}
+                        disabled={pendente}
+                        className="gap-1.5 text-xs"
+                      >
+                        <QrCodeIcon className="size-3.5 text-primary" />
+                        Adicionar +365 dias via Pix (Economize)
+                      </Button>
+                    </div>
+                  </div>
+                </div>
               ) : podeAssinar && !ofertaNovaAtiva ? (
                 <p className="text-sm text-muted-foreground">A contratação estará disponível quando a integração de pagamento for configurada.</p>
               ) : null}
+
               {sucessoCancelamento ? (
                 <Alert variant="default" className="border-success/30 bg-success/5 text-success">
                   <BadgeCheckIcon className="size-4" />
@@ -310,11 +483,12 @@ export function PainelAssinatura({
                   </AlertDescription>
                 </Alert>
               ) : null}
+
               <p className="text-sm text-muted-foreground">
                 {gerenciar
                   ? "Cobrança e pagamentos processados com segurança via Mercado Pago."
                   : podeAssinar
-                    ? "O teste dura 14 dias após salvar o perfil. A assinatura é contratada separadamente via Mercado Pago."
+                    ? "O teste dura 14 dias após salvar o perfil. A assinatura pode ser contratada via Pix ou Cartão de Crédito."
                     : "Seu acesso permanece disponível conforme as condições da sua conta."}
               </p>
               <p className="text-xs text-muted-foreground">
@@ -327,6 +501,7 @@ export function PainelAssinatura({
               </p>
             </div>
           )}
+
           {erro ? (
             <Alert variant="destructive" aria-live="polite">
               <AlertTriangleIcon aria-hidden="true" />
@@ -334,6 +509,7 @@ export function PainelAssinatura({
               <AlertDescription>{erro}</AlertDescription>
             </Alert>
           ) : null}
+
           <details>
             <summary className="cursor-pointer text-sm font-semibold">
               Recursos incluídos no plano
@@ -355,6 +531,7 @@ export function PainelAssinatura({
           </details>
         </CardContent>
       </Card>
+
       <aside className="self-start rounded-lg border bg-card p-6">
         <h2 className="font-display font-semibold">Datas do seu plano</h2>
         <dl className="mt-5 grid gap-5 text-sm">
@@ -394,6 +571,111 @@ export function PainelAssinatura({
           ) : null}
         </dl>
       </aside>
+
+      <Dialog open={pixModalAberto} onOpenChange={setPixModalAberto}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 font-display text-xl">
+              <QrCodeIcon className="size-5 text-primary" />
+              Pague com Pix
+            </DialogTitle>
+            <DialogDescription>
+              Escaneie o QR Code ou copie o código Pix abaixo no app do seu banco. A liberação do seu plano é imediata.
+            </DialogDescription>
+          </DialogHeader>
+
+          {dadosPix ? (
+            <div className="space-y-4 py-2">
+              <div className="flex items-center justify-between rounded-lg border bg-muted/30 px-4 py-2.5">
+                <div>
+                  <p className="text-xs text-muted-foreground">
+                    Plano {dadosPix.ciclo === "ANUAL" ? "Anual (365 dias)" : "Mensal (30 dias)"}
+                  </p>
+                  <p className="text-lg font-bold text-foreground">
+                    {formatarDinheiro(dadosPix.valorCentavos)}
+                  </p>
+                </div>
+                <Badge variant="outline" className="border-emerald-500/30 text-emerald-600 bg-emerald-500/10 text-xs">
+                  Liberação imediata
+                </Badge>
+              </div>
+
+              {pixPagoSucesso ? (
+                <div className="rounded-xl border border-success/30 bg-success/10 p-6 text-center space-y-2">
+                  <CheckCircle2Icon className="mx-auto size-12 text-success animate-bounce" />
+                  <p className="font-semibold text-success text-base">Pagamento Confirmado!</p>
+                  <p className="text-xs text-muted-foreground">
+                    Seu plano foi ativado com sucesso. Atualizando seu painel...
+                  </p>
+                </div>
+              ) : (
+                <>
+                  <div className="flex flex-col items-center justify-center p-3 bg-white rounded-xl border max-w-[220px] mx-auto shadow-sm">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={`data:image/png;base64,${dadosPix.qrCodeBase64}`}
+                      alt="QR Code Pix"
+                      className="size-48 object-contain"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-medium text-muted-foreground">
+                      Pix Copia e Cola
+                    </label>
+                    <div className="flex gap-2">
+                      <input
+                        readOnly
+                        value={dadosPix.qrCode}
+                        className="font-mono text-xs w-full rounded-md border bg-muted/40 px-3 py-2 text-muted-foreground select-all truncate focus:outline-none"
+                      />
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        onClick={copiarChavePix}
+                        className="shrink-0 gap-1.5"
+                      >
+                        {copiado ? (
+                          <CheckIcon className="size-4 text-success" />
+                        ) : (
+                          <CopyIcon className="size-4" />
+                        )}
+                        {copiado ? "Copiado!" : "Copiar"}
+                      </Button>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-3 rounded-lg border bg-muted/20 px-3 py-2.5">
+                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                      <span className="relative flex size-2">
+                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-500 opacity-75"></span>
+                        <span className="relative inline-flex rounded-full size-2 bg-emerald-500"></span>
+                      </span>
+                      <span>Aguardando transferência...</span>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      disabled={verificandoPix}
+                      onClick={() => verificarStatusPix(dadosPix.pagamentoId)}
+                      className="text-xs h-7 gap-1.5"
+                    >
+                      {verificandoPix ? (
+                        <LoaderCircleIcon className="size-3 animate-spin" />
+                      ) : (
+                        <RefreshCwIcon className="size-3" />
+                      )}
+                      Verificar
+                    </Button>
+                  </div>
+                </>
+              )}
+            </div>
+          ) : null}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

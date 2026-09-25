@@ -101,4 +101,63 @@ describe("caixa de entrada de eventos do Mercado Pago", () => {
     );
     expect(dependencias.normalizarEvento).not.toHaveBeenCalled();
   });
+
+  it("processa evento de pagamento Pix aprovado e valida oferta com sucesso", async () => {
+    const eventoPix: EventoMercadoPagoPayload = {
+      id: "evt_pix_1",
+      type: "payment",
+      action: "payment.created",
+      data: { id: "pay_123" },
+    };
+
+    dependencias.criarEvento.mockResolvedValue({});
+    dependencias.normalizarEvento.mockResolvedValue({
+      eventoId: "evt_pix_1",
+      eventoCriadoEm: new Date(),
+      perfilProfissionalId: "perfil-1",
+      mercadoPagoPayerId: "payer-1",
+      mercadoPagoPreapprovalId: null,
+      estado: "ATIVA",
+      fimPeriodoAtual: null,
+      diasAdicionaisPix: 30,
+      valorFaturaCentavos: 3990,
+      moedaFatura: "BRL",
+      metodoPagamento: "pix",
+    });
+    dependencias.atualizarAssinatura.mockResolvedValue(true);
+
+    const resultado = await processarEventoMercadoPago(eventoPix);
+
+    expect(resultado).toBe("PROCESSADO");
+    expect(dependencias.atualizarAssinatura).toHaveBeenCalled();
+  });
+
+  it("rejeita evento Pix com valor divergente da oferta", async () => {
+    const eventoPix: EventoMercadoPagoPayload = {
+      id: "evt_pix_invalido",
+      type: "payment",
+      action: "payment.created",
+      data: { id: "pay_999" },
+    };
+
+    dependencias.criarEvento.mockResolvedValue({});
+    dependencias.normalizarEvento.mockResolvedValue({
+      eventoId: "evt_pix_invalido",
+      eventoCriadoEm: new Date(),
+      perfilProfissionalId: "perfil-1",
+      mercadoPagoPayerId: "payer-1",
+      mercadoPagoPreapprovalId: null,
+      estado: "ATIVA",
+      fimPeriodoAtual: null,
+      diasAdicionaisPix: 30,
+      valorFaturaCentavos: 1000, // Menor que 3990
+      moedaFatura: "BRL",
+      metodoPagamento: "pix",
+    });
+
+    await expect(processarEventoMercadoPago(eventoPix)).rejects.toThrow(
+      "Valor do pagamento PIX da assinatura não confere com a oferta.",
+    );
+  });
 });
+

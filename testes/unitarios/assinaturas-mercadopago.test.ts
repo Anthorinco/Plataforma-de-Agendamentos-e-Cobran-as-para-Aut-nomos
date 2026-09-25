@@ -138,4 +138,105 @@ describe("eventos de assinatura do Mercado Pago", () => {
 
     expect(valido).toBe(true);
   });
+
+  it("aplica ativação e extensão de período via Pix (+30 dias) para conta sem cartão", async () => {
+    const agora = new Date("2026-09-25T12:00:00.000Z");
+    vi.useFakeTimers();
+    vi.setSystemTime(agora);
+
+    const updateMany = vi.fn().mockResolvedValue({ count: 1 });
+    const findFirst = vi.fn().mockResolvedValue({
+      id: "assinatura-pix-1",
+      perfilProfissionalId: "perfil-pix-1",
+      estado: "TESTE_ATIVO",
+      mercadoPagoPreapprovalId: null,
+      fimPeriodoAtual: null,
+    });
+    const banco = {
+      assinatura: { findFirst, updateMany },
+    } as unknown as Pick<Prisma.TransactionClient, "assinatura">;
+
+    const aplicada = await processarAtualizacaoAssinaturaMercadoPago(
+      {
+        eventoId: "evt_pix_123",
+        eventoCriadoEm: agora,
+        perfilProfissionalId: "perfil-pix-1",
+        mercadoPagoPayerId: "payer_pix_1",
+        mercadoPagoPreapprovalId: null,
+        estado: "ATIVA",
+        fimPeriodoAtual: null,
+        diasAdicionaisPix: 30,
+        metodoPagamento: "pix",
+      },
+      banco,
+    );
+
+    expect(aplicada).toBe(true);
+    expect(updateMany).toHaveBeenCalledWith({
+      where: {
+        id: "assinatura-pix-1",
+        NOT: { ultimoEventoMercadoPagoId: "evt_pix_123" },
+        AND: [{ OR: [
+          { ultimoEventoMercadoPagoCriadoEm: null },
+          { ultimoEventoMercadoPagoCriadoEm: { lte: agora } },
+        ] }],
+      },
+      data: {
+        mercadoPagoPayerId: "payer_pix_1",
+        estado: "ATIVA",
+        fimPeriodoAtual: new Date("2026-10-25T12:00:00.000Z"),
+        ultimoEventoMercadoPagoId: "evt_pix_123",
+        ultimoEventoMercadoPagoCriadoEm: agora,
+      },
+    });
+
+    vi.useRealTimers();
+  });
+
+  it("adiciona +30 dias a partir do período atual se este ainda for futuro", async () => {
+    const agora = new Date("2026-09-25T12:00:00.000Z");
+    const periodoAtualFuturo = new Date("2026-10-10T12:00:00.000Z");
+    vi.useFakeTimers();
+    vi.setSystemTime(agora);
+
+    const updateMany = vi.fn().mockResolvedValue({ count: 1 });
+    const findFirst = vi.fn().mockResolvedValue({
+      id: "assinatura-pix-2",
+      perfilProfissionalId: "perfil-pix-2",
+      estado: "ATIVA",
+      mercadoPagoPreapprovalId: null,
+      fimPeriodoAtual: periodoAtualFuturo,
+    });
+    const banco = {
+      assinatura: { findFirst, updateMany },
+    } as unknown as Pick<Prisma.TransactionClient, "assinatura">;
+
+    const aplicada = await processarAtualizacaoAssinaturaMercadoPago(
+      {
+        eventoId: "evt_pix_456",
+        eventoCriadoEm: agora,
+        perfilProfissionalId: "perfil-pix-2",
+        mercadoPagoPayerId: "payer_pix_2",
+        mercadoPagoPreapprovalId: null,
+        estado: "ATIVA",
+        fimPeriodoAtual: null,
+        diasAdicionaisPix: 30,
+        metodoPagamento: "pix",
+      },
+      banco,
+    );
+
+    expect(aplicada).toBe(true);
+    expect(updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          // 2026-10-10 + 30 dias = 2026-11-09
+          fimPeriodoAtual: new Date("2026-11-09T12:00:00.000Z"),
+        }),
+      }),
+    );
+
+    vi.useRealTimers();
+  });
 });
+

@@ -119,19 +119,35 @@ export async function processarEventoMercadoPago(
       : null;
 
     if (atualizacao?.estado === "ATIVA") {
-      const precoEsperado = atualizacao.frequenciaRecorrencia === 1 &&
-          atualizacao.tipoFrequenciaRecorrencia === "months"
-        ? PLANO_MENSAL.precoCentavos
-        : atualizacao.frequenciaRecorrencia === 12 &&
-            atualizacao.tipoFrequenciaRecorrencia === "months"
-          ? PLANO_ANUAL.precoCentavos
-          : null;
-      if (atualizacao.planoId || !precoEsperado ||
-          atualizacao.moedaRecorrencia !== "BRL" ||
-          atualizacao.valorRecorrenciaCentavos !== precoEsperado ||
+      if (atualizacao.metodoPagamento === "pix") {
+        const precoEsperado =
+          atualizacao.diasAdicionaisPix === 30
+            ? PLANO_MENSAL.precoCentavos
+            : atualizacao.diasAdicionaisPix === 365
+              ? PLANO_ANUAL.precoCentavos
+              : null;
+        if (
+          !precoEsperado ||
           atualizacao.moedaFatura !== "BRL" ||
-          atualizacao.valorFaturaCentavos !== precoEsperado) {
-        throw new Error("Valor ou recorrência da assinatura Mercado Pago não confere com a oferta.");
+          atualizacao.valorFaturaCentavos !== precoEsperado
+        ) {
+          throw new Error("Valor do pagamento PIX da assinatura não confere com a oferta.");
+        }
+      } else {
+        const precoEsperado = atualizacao.frequenciaRecorrencia === 1 &&
+            atualizacao.tipoFrequenciaRecorrencia === "months"
+          ? PLANO_MENSAL.precoCentavos
+          : atualizacao.frequenciaRecorrencia === 12 &&
+              atualizacao.tipoFrequenciaRecorrencia === "months"
+            ? PLANO_ANUAL.precoCentavos
+            : null;
+        if (atualizacao.planoId || !precoEsperado ||
+            atualizacao.moedaRecorrencia !== "BRL" ||
+            atualizacao.valorRecorrenciaCentavos !== precoEsperado ||
+            atualizacao.moedaFatura !== "BRL" ||
+            atualizacao.valorFaturaCentavos !== precoEsperado) {
+          throw new Error("Valor ou recorrência da assinatura Mercado Pago não confere com a oferta.");
+        }
       }
     }
 

@@ -5,3 +5,8 @@ export const iniciarCheckoutAssinaturaSchema = z.object({
 });
 
 export const cancelarAssinaturaSchema = z.void().optional();
+
+export const consultarStatusPixSchema = z.object({
+  pagamentoId: z.string().trim().min(1, "ID do pagamento é obrigatório."),
+});
+

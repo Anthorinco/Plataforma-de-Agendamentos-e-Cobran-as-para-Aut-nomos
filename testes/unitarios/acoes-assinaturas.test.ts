@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const dependencias = vi.hoisted(() => ({
   exigirPerfil: vi.fn(),
   criarCheckout: vi.fn(),
+  criarPagamentoPix: vi.fn(),
+  obterPagamento: vi.fn(),
   cancelarAssinatura: vi.fn(),
   obterAssinatura: vi.fn(),
   currentUser: vi.fn(),
@@ -15,8 +17,14 @@ vi.mock("@/compartilhado/acesso-profissional", () => ({
 }));
 vi.mock("@/compartilhado/mercadopago", () => ({
   criarCheckoutAssinaturaMercadoPago: dependencias.criarCheckout,
+  criarPagamentoPixAssinatura: dependencias.criarPagamentoPix,
+  obterPagamentoMercadoPago: dependencias.obterPagamento,
   cancelarAssinaturaMercadoPago: dependencias.cancelarAssinatura,
   obterAssinaturaMercadoPago: dependencias.obterAssinatura,
+  normalizarEventoAssinaturaMercadoPago: vi.fn().mockResolvedValue(null),
+}));
+vi.mock("@/modulos/assinaturas/processar-atualizacao-mercadopago", () => ({
+  processarAtualizacaoAssinaturaMercadoPago: vi.fn().mockResolvedValue(true),
 }));
 vi.mock("@/compartilhado/prisma", () => ({
   obterPrisma: () => ({
@@ -29,6 +37,8 @@ vi.mock("@/compartilhado/prisma", () => ({
 
 import {
   cancelarAssinaturaAction,
+  consultarStatusPagamentoPixAction,
+  gerarPixAssinaturaAction,
   iniciarCheckoutAssinaturaAction,
 } from "@/modulos/assinaturas/acoes";
 
@@ -225,6 +235,118 @@ describe("ciclos de assinatura e URLs seguras com Mercado Pago", () => {
     expect(resultado).toMatchObject({
       sucesso: false,
       erro: { codigo: "INTEGRACAO_INDISPONIVEL" },
+    });
+  });
+
+  it("gera Pix para assinatura mensal com valor exato de 3990 centavos", async () => {
+    vi.stubEnv("MERCADOPAGO_ACCESS_TOKEN", "token_teste");
+    vi.stubEnv("MERCADOPAGO_WEBHOOK_SECRET", "segredo_teste");
+    dependencias.criarPagamentoPix.mockResolvedValue({
+      id: "pay_pix_123",
+      status: "pending",
+      qrCode: "000201...",
+      qrCodeBase64: "iVBORw0KGgo...",
+      ticketUrl: "https://mercadopago.com/ticket",
+      expiraEm: "2026-09-26T12:00:00Z",
+    });
+
+    const resultado = await gerarPixAssinaturaAction({ ciclo: "MENSAL" });
+
+    expect(resultado).toMatchObject({
+      sucesso: true,
+      dados: {
+        pagamentoId: "pay_pix_123",
+        qrCode: "000201...",
+        qrCodeBase64: "iVBORw0KGgo...",
+        valorCentavos: 3990,
+        ciclo: "MENSAL",
+      },
+    });
+    expect(dependencias.criarPagamentoPix).toHaveBeenCalledWith({
+      perfilProfissionalId: "perfil-1",
+      payerEmail: "joao@example.com",
+      motivo: "AgendaJá - Assinatura Mensal (30 dias de acesso)",
+      precoCentavos: 3990,
+      ciclo: "MENSAL",
+    });
+  });
+
+  it("gera Pix para assinatura anual com valor de 35880 centavos", async () => {
+    vi.stubEnv("MERCADOPAGO_ACCESS_TOKEN", "token_teste");
+    vi.stubEnv("MERCADOPAGO_WEBHOOK_SECRET", "segredo_teste");
+    dependencias.criarPagamentoPix.mockResolvedValue({
+      id: "pay_pix_anual",
+      status: "pending",
+      qrCode: "000201_anual...",
+      qrCodeBase64: "iVBORw0KGgo_anual...",
+      ticketUrl: null,
+      expiraEm: null,
+    });
+
+    const resultado = await gerarPixAssinaturaAction({ ciclo: "ANUAL" });
+
+    expect(resultado).toMatchObject({
+      sucesso: true,
+      dados: {
+        pagamentoId: "pay_pix_anual",
+        valorCentavos: 35880,
+        ciclo: "ANUAL",
+      },
+    });
+  });
+
+  it("recusa gerar Pix se o profissional já tiver assinatura ativa no cartão", async () => {
+    vi.stubEnv("MERCADOPAGO_ACCESS_TOKEN", "token_teste");
+    vi.stubEnv("MERCADOPAGO_WEBHOOK_SECRET", "segredo_teste");
+    dependencias.exigirPerfil.mockResolvedValue({
+      id: "perfil-1",
+      slug: "joao-barbeiro",
+      nomePublico: "Profissional",
+      assinatura: { estado: "ATIVA", mercadoPagoPreapprovalId: "preapp_123" },
+    });
+
+    const resultado = await gerarPixAssinaturaAction({ ciclo: "MENSAL" });
+
+    expect(resultado).toMatchObject({
+      sucesso: false,
+      erro: { codigo: "ESTADO_INVALIDO" },
+    });
+    expect(dependencias.criarPagamentoPix).not.toHaveBeenCalled();
+  });
+
+  it("consulta status pendente do Pix sem alterar estado", async () => {
+    dependencias.obterPagamento.mockResolvedValue({
+      id: "pay_123",
+      status: "pending",
+      external_reference: "perfil-1",
+    });
+
+    const resultado = await consultarStatusPagamentoPixAction({ pagamentoId: "pay_123" });
+
+    expect(resultado).toMatchObject({
+      sucesso: true,
+      dados: {
+        status: "pending",
+        pago: false,
+      },
+    });
+  });
+
+  it("detecta pagamento Pix aprovado", async () => {
+    dependencias.obterPagamento.mockResolvedValue({
+      id: "pay_123",
+      status: "approved",
+      external_reference: "perfil-1",
+    });
+
+    const resultado = await consultarStatusPagamentoPixAction({ pagamentoId: "pay_123" });
+
+    expect(resultado).toMatchObject({
+      sucesso: true,
+      dados: {
+        status: "approved",
+        pago: true,
+      },
     });
   });
 });
