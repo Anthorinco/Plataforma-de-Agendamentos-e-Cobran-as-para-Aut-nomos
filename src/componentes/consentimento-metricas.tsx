@@ -49,6 +49,9 @@ export function ConsentimentoMetricas() {
     try {
       salvo = localStorage.getItem(chave);
     } catch { /* storage indisponível */ }
+    // A tag pode atualizar o cookie de sessão ao descarregar a página anterior.
+    // Limpe também no documento novo, onde a escolha rejeitada impede a instalação.
+    if (salvo === "rejected") limparCookies();
     queueMicrotask(() => {
       if (salvo === "accepted" || salvo === "rejected") setEscolha(salvo);
       else setAberto(true);
