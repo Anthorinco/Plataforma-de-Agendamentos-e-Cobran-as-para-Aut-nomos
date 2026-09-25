@@ -81,11 +81,22 @@ describe("Server Actions do WhatsApp", () => {
   it("não consulta usuário nem fornecedor sem o aceite obrigatório", async () => {
     const resultado = await iniciarConexaoWhatsAppAction({
       aceitouRiscosNumeroPessoal: false,
+      metodo: "QR",
     });
     expect(resultado).toMatchObject({
       sucesso: false,
       erro: { codigo: "DADOS_INVALIDOS" },
     });
+    expect(dependencias.exigirPerfil).not.toHaveBeenCalled();
+  });
+
+  it("rejeita número inválido antes de iniciar pareamento por código", async () => {
+    const resultado = await iniciarConexaoWhatsAppAction({
+      aceitouRiscosNumeroPessoal: true,
+      metodo: "CODIGO",
+      numero: "123",
+    });
+    expect(resultado).toMatchObject({ sucesso: false, erro: { codigo: "DADOS_INVALIDOS" } });
     expect(dependencias.exigirPerfil).not.toHaveBeenCalled();
   });
 

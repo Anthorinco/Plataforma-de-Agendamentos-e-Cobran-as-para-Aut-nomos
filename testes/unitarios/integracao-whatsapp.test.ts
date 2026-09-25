@@ -168,6 +168,30 @@ describe("configuração Evolution", () => {
     });
     expect(corpo).not.toHaveProperty("webhookBase64");
   });
+
+  it("solicita código de pareamento ao criar a instância com número", async () => {
+    const fetchSimulado = vi.fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ qrcode: { pairingCode: "ABCD1234" } }), { status: 201 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ success: true }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchSimulado);
+    const cliente = criarClienteEvolution({
+      apiUrl: "https://evolution.agendaja.test",
+      apiKey: "chave-global-segura",
+      webhookPublicUrl: "https://app.agendaja.test/api/webhooks/whatsapp",
+      maximoInstancias: 1,
+      simulacaoAtiva: false,
+    });
+
+    await expect(cliente.prepararInstancia({
+      nomeInstancia: "instancia-1",
+      segredoWebhook: "segredo-individual-webhook",
+      numeroPareamento: "5582999999999",
+    })).resolves.toEqual({ metodo: "CODIGO", codigo: "ABCD1234" });
+    expect(JSON.parse(String((fetchSimulado.mock.calls[0][1] as RequestInit).body))).toMatchObject({
+      number: "5582999999999",
+      integration: "WHATSAPP-BAILEYS",
+    });
+  });
 });
 
 

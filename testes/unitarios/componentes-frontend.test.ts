@@ -247,6 +247,7 @@ describe("estados iniciais dos módulos visuais", () => {
       createElement(GerenciarIntegracoes, {
         statusInicial: {
           estado: "DESCONECTADA",
+          temIntegracao: false,
           botAtivo: false,
           numeroMascarado: null,
           ultimaVerificacaoEm: null,
@@ -261,6 +262,7 @@ describe("estados iniciais dos módulos visuais", () => {
     expect(html).toContain("número exclusivo de trabalho");
     expect(html).toContain("menos de 100 clientes no mês");
     expect(html).toContain("Gerar QR Code");
+    expect(html).toContain("Código de pareamento");
     expect(html).not.toContain("Google Agenda");
     expect(html).not.toContain("100% automático");
   });
@@ -270,6 +272,7 @@ describe("estados iniciais dos módulos visuais", () => {
       createElement(GerenciarIntegracoes, {
         statusInicial: {
           estado: "CONECTADA",
+          temIntegracao: true,
           botAtivo: true,
           numeroMascarado: "+55 (79) 9****-9999",
           ultimaVerificacaoEm: "2026-09-08T12:00:00.000Z",
@@ -293,6 +296,7 @@ describe("estados iniciais dos módulos visuais", () => {
       createElement(GerenciarIntegracoes, {
         statusInicial: {
           estado: "ERRO",
+          temIntegracao: true,
           botAtivo: false,
           numeroMascarado: null,
           ultimaVerificacaoEm: "2026-09-08T12:00:00.000Z",
@@ -305,7 +309,6 @@ describe("estados iniciais dos módulos visuais", () => {
     expect(html).toContain("Verificação necessária");
     expect(html).toContain("A conexão precisa de verificação");
     expect(html).toContain("Verificar conexão");
-    expect(html).toContain("Gerar QR Code");
-    expect(html).toContain("Desconectar");
+    expect(html).toContain("Encerrar tentativa");
   });
 });

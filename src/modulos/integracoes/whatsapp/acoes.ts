@@ -27,6 +27,7 @@ export type EstadoConexaoWhatsApp =
 
 export type StatusWhatsAppDTO = Readonly<{
   estado: EstadoConexaoWhatsApp;
+  temIntegracao: boolean;
   botAtivo: boolean;
   numeroMascarado: string | null;
   ultimaVerificacaoEm: string | null;
@@ -36,11 +37,15 @@ export type StatusWhatsAppDTO = Readonly<{
 
 export type IniciarConexaoWhatsAppInput = Readonly<{
   aceitouRiscosNumeroPessoal: boolean;
+  metodo: "QR" | "CODIGO";
+  numero?: string;
 }>;
 
-export type QRCodeConexaoWhatsAppDTO = Readonly<{
+export type DadosConexaoWhatsAppDTO = Readonly<{
   estado: EstadoConexaoWhatsApp;
-  qrCodeDataUrl: string;
+  metodo: "QR" | "CODIGO";
+  qrCodeDataUrl?: string;
+  codigo?: string;
   expiraEm: string;
 }>;
 
@@ -52,7 +57,22 @@ const esquemaIniciarConexao = z.strictObject({
   aceitouRiscosNumeroPessoal: z.literal(true, {
     error: "Leia e aceite o aviso antes de conectar.",
   }),
+  metodo: z.enum(["QR", "CODIGO"]),
+  numero: z.string().optional(),
+}).superRefine(({ metodo, numero }, contexto) => {
+  if (metodo === "CODIGO" && !/^55\d{10,11}$/.test(normalizarNumeroPareamento(numero))) {
+    contexto.addIssue({
+      code: "custom",
+      path: ["numero"],
+      message: "Informe o número com DDD e código do Brasil (55).",
+    });
+  }
 });
+
+function normalizarNumeroPareamento(numero?: string): string {
+  const digitos = numero?.replace(/\D/g, "") ?? "";
+  return digitos.length === 10 || digitos.length === 11 ? `55${digitos}` : digitos;
+}
 
 const esquemaAlterarBot = z.strictObject({ ativo: z.boolean() });
 
@@ -88,6 +108,7 @@ function paraStatus(integracao: {
   if (!integracao) {
     return {
       estado: "DESCONECTADA",
+      temIntegracao: false,
       botAtivo: false,
       numeroMascarado: null,
       ultimaVerificacaoEm: null,
@@ -97,6 +118,7 @@ function paraStatus(integracao: {
   }
   return {
     estado: integracao.estado,
+    temIntegracao: true,
     botAtivo: integracao.botAtivo,
     numeroMascarado: mascararNumero(integracao.numeroConectado),
     ultimaVerificacaoEm: integracao.ultimaVerificacaoEm?.toISOString() ?? null,
@@ -131,8 +153,8 @@ export async function obterStatusWhatsAppAction(): Promise<
 
 export async function iniciarConexaoWhatsAppAction(
   input: IniciarConexaoWhatsAppInput,
-): Promise<ResultadoAction<QRCodeConexaoWhatsAppDTO>> {
-  return executarComValidacao(esquemaIniciarConexao, input, async () => {
+): Promise<ResultadoAction<DadosConexaoWhatsAppDTO>> {
+  return executarComValidacao(esquemaIniciarConexao, input, async ({ metodo, numero }) => {
     const perfil = await exigirPerfilProfissional(true);
     const configuracao = carregarConfiguracaoEvolution();
     const prisma = obterPrisma();
@@ -144,34 +166,23 @@ export async function iniciarConexaoWhatsAppAction(
         const existente = await transacao.integracaoWhatsApp.findUnique({
           where: { perfilProfissionalId: perfil.id },
         });
-        if (existente?.estado === "CONECTADA") {
+        if (existente) {
           throw new ErroAplicacao(
             "CONFLITO",
-            "Já existe um WhatsApp conectado a este perfil profissional.",
+            "Encerre a tentativa de conexão anterior antes de gerar outro QR ou código.",
           );
         }
 
-        if (!existente) {
-          const total = await transacao.integracaoWhatsApp.count();
-          if (total >= configuracao.maximoInstancias) {
-            throw new ErroAplicacao(
-              "LIMITE_EXCEDIDO",
-              "O limite de conexões simultâneas do WhatsApp foi atingido. Tente novamente mais tarde.",
-            );
-          }
+        const total = await transacao.integracaoWhatsApp.count();
+        if (total >= configuracao.maximoInstancias) {
+          throw new ErroAplicacao(
+            "LIMITE_EXCEDIDO",
+            "O limite de conexões simultâneas do WhatsApp foi atingido. Tente novamente mais tarde.",
+          );
         }
 
-        return transacao.integracaoWhatsApp.upsert({
-          where: { perfilProfissionalId: perfil.id },
-          update: {
-            codigoAtivacaoPublico: randomBytes(12).toString("base64url"),
-            segredoWebhookHash: hashSegredo(segredoWebhook),
-            estado: "AGUARDANDO_QR",
-            botAtivo: false,
-            erroCodigo: null,
-            riscoNumeroPessoalAceitoEm: agora,
-          },
-          create: {
+        return transacao.integracaoWhatsApp.create({
+          data: {
             perfilProfissionalId: perfil.id,
             nomeInstancia: `agendaja-${randomUUID()}`,
             codigoAtivacaoPublico: randomBytes(12).toString("base64url"),
@@ -189,11 +200,12 @@ export async function iniciarConexaoWhatsAppAction(
       const resultado = await clienteEvolution.prepararInstancia({
         nomeInstancia: integracao.nomeInstancia,
         segredoWebhook,
+        numeroPareamento: metodo === "CODIGO" ? normalizarNumeroPareamento(numero) : undefined,
       });
       revalidatePath("/painel/integracoes");
       return {
         estado: "AGUARDANDO_QR",
-        qrCodeDataUrl: resultado.qrCodeDataUrl,
+        ...resultado,
         expiraEm: new Date(Date.now() + 60_000).toISOString(),
       };
     } catch (erro) {
@@ -270,7 +282,7 @@ export async function alterarBotWhatsAppAction(
       where: { perfilProfissionalId: perfil.id },
     });
     if (!integracao) {
-      throw new ErroAplicacao("NAO_ENCONTRADO", "Para usar o assistente virtual, conecte o WhatsApp primeiro lendo o QR Code.");
+      throw new ErroAplicacao("NAO_ENCONTRADO", "Para usar o assistente virtual, conecte o WhatsApp primeiro.");
     }
     if (ativo && !botWhatsAppEstaHabilitado()) {
       throw new ErroAplicacao(
@@ -307,15 +319,17 @@ export async function desconectarWhatsAppAction(): Promise<
     try {
       await clienteEvolution.desconectar(integracao.nomeInstancia);
     } catch (erro) {
-      await prisma.integracaoWhatsApp.update({
-        where: { id: integracao.id },
-        data: {
-          estado: "ERRO",
-          botAtivo: false,
-          erroCodigo: codigoErroEvolution(erro),
-        },
-      });
-      falhaIntegracao();
+      if (!(erro instanceof ErroEvolution && erro.codigo === "EVOLUTION_HTTP_404")) {
+        await prisma.integracaoWhatsApp.update({
+          where: { id: integracao.id },
+          data: {
+            estado: "ERRO",
+            botAtivo: false,
+            erroCodigo: codigoErroEvolution(erro),
+          },
+        });
+        falhaIntegracao();
+      }
     }
 
     await prisma.integracaoWhatsApp.delete({ where: { id: integracao.id } });

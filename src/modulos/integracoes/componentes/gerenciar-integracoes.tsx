@@ -22,6 +22,7 @@ import {
   CardTitle,
 } from "@/componentes/ui/card";
 import { Label } from "@/componentes/ui/label";
+import { Input } from "@/componentes/ui/input";
 import { Switch } from "@/componentes/ui/switch";
 import {
   alterarBotWhatsAppAction,
@@ -37,7 +38,7 @@ type GerenciarIntegracoesProps = Readonly<{
 
 const rotulosEstado: Readonly<Record<StatusWhatsAppDTO["estado"], string>> = {
   DESCONECTADA: "Desconectado",
-  AGUARDANDO_QR: "Aguardando leitura do QR",
+  AGUARDANDO_QR: "Aguardando pareamento",
   CONECTADA: "Conectado",
   ERRO: "Verificação necessária",
 };
@@ -48,24 +49,28 @@ export function GerenciarIntegracoes({
   const [status, setStatus] = useState(statusInicial);
   const [aceitouRiscos, setAceitouRiscos] = useState(false);
   const [qrCode, setQrCode] = useState<string | null>(null);
+  const [codigoPareamento, setCodigoPareamento] = useState<string | null>(null);
+  const [metodo, setMetodo] = useState<"QR" | "CODIGO">("QR");
+  const [numero, setNumero] = useState("");
   const [qrExpiraEm, setQrExpiraEm] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [pendente, iniciarTransicao] = useTransition();
 
-  // Polling automático enquanto o QR Code estiver visível na tela
+  // Verifica a conexão enquanto há uma tentativa de pareamento em andamento.
   useEffect(() => {
-    if (status.estado !== "AGUARDANDO_QR" && !qrCode) return;
+    if (status.estado !== "AGUARDANDO_QR") return;
     const intervalo = setInterval(async () => {
       const resultado = await verificarConexaoWhatsAppAction();
       if (resultado.sucesso && resultado.dados.estado === "CONECTADA") {
         setStatus(resultado.dados);
         setQrCode(null);
+        setCodigoPareamento(null);
         setQrExpiraEm(null);
         toast.success("WhatsApp conectado com sucesso!");
       }
     }, 3000);
     return () => clearInterval(intervalo);
-  }, [status.estado, qrCode]);
+  }, [status.estado]);
 
   function executar(tarefa: () => Promise<void>) {
     setErro(null);
@@ -83,24 +88,26 @@ export function GerenciarIntegracoes({
     executar(async () => {
       const resultado = await iniciarConexaoWhatsAppAction({
         aceitouRiscosNumeroPessoal: aceitouRiscos,
+        metodo,
+        ...(metodo === "CODIGO" ? { numero } : {}),
       });
       if (!resultado.sucesso) {
         setErro(resultado.erro.mensagem);
         toast.error(resultado.erro.mensagem);
         return;
       }
-      setQrCode(resultado.dados.qrCodeDataUrl);
+      setQrCode(resultado.dados.qrCodeDataUrl ?? null);
+      setCodigoPareamento(resultado.dados.codigo ?? null);
       setQrExpiraEm(resultado.dados.expiraEm);
       setStatus((atual) => ({
         ...atual,
         estado: resultado.dados.estado,
+        temIntegracao: true,
         botAtivo: false,
         riscoNumeroPessoalAceitoEm: new Date().toISOString(),
         erroCodigo: null,
       }));
-      toast.success(
-        "QR Code gerado! Aponte a câmera do WhatsApp para conectar.",
-      );
+      toast.success(metodo === "QR" ? "QR Code gerado." : "Código de pareamento gerado.");
     });
   }
 
@@ -115,18 +122,19 @@ export function GerenciarIntegracoes({
       setStatus(resultado.dados);
       if (resultado.dados.estado === "CONECTADA") {
         setQrCode(null);
+        setCodigoPareamento(null);
         setQrExpiraEm(null);
         toast.success("WhatsApp conectado com sucesso!");
       } else if (resultado.dados.estado === "AGUARDANDO_QR") {
-        toast.info("Aguardando leitura do QR Code pelo WhatsApp.");
+        toast.info("Aguardando confirmação no WhatsApp.");
       } else if (resultado.dados.estado === "DESCONECTADA") {
         toast.warning(
-          "O WhatsApp está desconectado. Gere um novo QR Code para conectar.",
+          "O WhatsApp está desconectado. Encerre a tentativa para gerar outra conexão.",
         );
       } else {
         const mensagemErro = resultado.dados.erroCodigo
-          ? `Não foi possível confirmar a conexão (${resultado.dados.erroCodigo}). Por favor, gere um novo QR Code.`
-          : "Não foi possível confirmar a conexão com o WhatsApp. Por favor, gere um novo QR Code.";
+          ? `Não foi possível confirmar a conexão (${resultado.dados.erroCodigo}). Encerre a tentativa e tente novamente.`
+          : "Não foi possível confirmar a conexão com o WhatsApp. Encerre a tentativa e tente novamente.";
         setErro(mensagemErro);
         toast.error(mensagemErro);
       }
@@ -160,6 +168,7 @@ export function GerenciarIntegracoes({
       }
       setStatus({
         estado: "DESCONECTADA",
+        temIntegracao: false,
         botAtivo: false,
         numeroMascarado: null,
         ultimaVerificacaoEm: null,
@@ -167,17 +176,14 @@ export function GerenciarIntegracoes({
         erroCodigo: null,
       });
       setQrCode(null);
+      setCodigoPareamento(null);
       setQrExpiraEm(null);
       setAceitouRiscos(false);
-      toast.success("WhatsApp desconectado com sucesso.");
+      toast.success(status.estado === "CONECTADA" ? "WhatsApp desconectado." : "Tentativa encerrada.");
     });
   }
 
-  const podeConectar =
-    aceitouRiscos &&
-    (status.estado === "DESCONECTADA" ||
-      status.estado === "AGUARDANDO_QR" ||
-      status.estado === "ERRO");
+  const podeConectar = aceitouRiscos && !status.temIntegracao;
 
   return (
     <div className="grid gap-6">
@@ -258,13 +264,76 @@ export function GerenciarIntegracoes({
             </label>
           ) : null}
 
+          {status.estado !== "CONECTADA" && (!status.temIntegracao || qrCode || codigoPareamento) ? (
+            <fieldset className="grid gap-4 rounded-lg border p-4">
+              <legend className="px-1 text-sm font-medium">Como deseja conectar?</legend>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="flex cursor-pointer items-start gap-3 rounded-md border p-3 text-sm focus-within:ring-2 focus-within:ring-ring">
+                  <input
+                    type="radio"
+                    name="metodo-conexao-whatsapp"
+                    value="QR"
+                    checked={metodo === "QR"}
+                    onChange={() => setMetodo("QR")}
+                    disabled={status.temIntegracao || pendente}
+                    className="mt-0.5"
+                  />
+                  <span><strong className="block">QR Code</strong>Use um computador ou outro aparelho para mostrar o QR ao celular com WhatsApp.</span>
+                </label>
+                <label className="flex cursor-pointer items-start gap-3 rounded-md border p-3 text-sm focus-within:ring-2 focus-within:ring-ring">
+                  <input
+                    type="radio"
+                    name="metodo-conexao-whatsapp"
+                    value="CODIGO"
+                    checked={metodo === "CODIGO"}
+                    onChange={() => setMetodo("CODIGO")}
+                    disabled={status.temIntegracao || pendente}
+                    className="mt-0.5"
+                  />
+                  <span><strong className="block">Código de pareamento</strong>Conecte usando apenas o celular onde está seu WhatsApp.</span>
+                </label>
+              </div>
+              {metodo === "CODIGO" && !status.temIntegracao ? (
+                <div className="grid gap-1.5 sm:max-w-xs">
+                  <Label htmlFor="numero-pareamento">Número do WhatsApp com DDD</Label>
+                  <Input
+                    id="numero-pareamento"
+                    type="tel"
+                    inputMode="tel"
+                    autoComplete="tel"
+                    placeholder="(82) 99999-9999"
+                    value={numero}
+                    onChange={(evento) => setNumero(evento.target.value)}
+                    disabled={pendente}
+                    aria-describedby="ajuda-numero-pareamento"
+                  />
+                  <p id="ajuda-numero-pareamento" className="text-xs text-muted-foreground">
+                    Informe o número que já usa no WhatsApp. O código do Brasil (55) é adicionado automaticamente.
+                  </p>
+                </div>
+              ) : null}
+              <ol className="list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
+                {metodo === "QR" ? (
+                  <>
+                    <li>Abra o agendaJá em um computador ou outro aparelho e gere o QR Code.</li>
+                    <li>No celular principal, abra WhatsApp → Dispositivos conectados → Conectar dispositivo.</li>
+                    <li>Aponte a câmera do WhatsApp para o QR Code exibido no agendaJá.</li>
+                  </>
+                ) : (
+                  <>
+                    <li>Informe o número do WhatsApp e gere o código nesta tela.</li>
+                    <li>No mesmo celular, abra WhatsApp → Dispositivos conectados → Conectar dispositivo → Conectar com número de telefone.</li>
+                    <li>Volte ao agendaJá, memorize ou copie o código, e digite-o no WhatsApp.</li>
+                  </>
+                )}
+              </ol>
+            </fieldset>
+          ) : null}
+
           {qrCode ? (
             <div className="grid justify-items-center gap-3 rounded-lg border border-primary/30 bg-muted/20 p-5 text-center">
               <p className="font-medium">Escaneie o QR Code no WhatsApp</p>
-              <p className="max-w-sm text-sm text-muted-foreground">
-                Abra o WhatsApp no celular, acesse Aparelhos conectados e
-                escolha Conectar aparelho.
-              </p>
+              <p className="max-w-sm text-sm text-muted-foreground">Leia o código com o celular principal. A confirmação pode levar alguns segundos.</p>
               <Image
                 src={qrCode}
                 alt="QR Code para conectar o WhatsApp"
@@ -281,6 +350,35 @@ export function GerenciarIntegracoes({
                 .
               </p>
             </div>
+          ) : null}
+
+          {codigoPareamento ? (
+            <div className="grid justify-items-center gap-3 rounded-lg border border-primary/30 bg-muted/20 p-5 text-center">
+              <p className="font-medium">Digite este código no WhatsApp</p>
+              <p className="select-all font-mono text-2xl font-semibold tracking-widest" aria-label={`Código de pareamento ${codigoPareamento.split("").join(" ")}`}>
+                {codigoPareamento}
+              </p>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => void navigator.clipboard.writeText(codigoPareamento).then(
+                  () => toast.success("Código copiado."),
+                  () => toast.error("Não foi possível copiar. Anote o código exibido."),
+                )}
+              >
+                Copiar código
+              </Button>
+              <p className="max-w-md text-sm text-muted-foreground">
+                Vá a Dispositivos conectados → Conectar dispositivo → Conectar com número de telefone e informe o código acima.
+              </p>
+              <p className="text-xs text-muted-foreground">Se o código vencer, encerre a tentativa e gere outro.</p>
+            </div>
+          ) : null}
+
+          {status.temIntegracao && status.estado !== "CONECTADA" && !qrCode && !codigoPareamento ? (
+            <p className="text-sm text-muted-foreground">
+              Há uma tentativa registrada. Se o código não está mais visível, encerre a tentativa para gerar outro.
+            </p>
           ) : null}
 
           <dl className="grid gap-3 rounded-lg border bg-muted/20 p-4 text-sm sm:grid-cols-2">
@@ -325,8 +423,7 @@ export function GerenciarIntegracoes({
 
           {status.estado === "ERRO" && !erro ? (
             <p role="alert" className="text-sm font-medium text-destructive">
-              A conexão precisa de verificação. Clique em &ldquo;Verificar
-              conexão&rdquo; ou gere um novo QR Code.
+              A conexão precisa de verificação. Clique em &ldquo;Verificar conexão&rdquo; ou encerre a tentativa para recomeçar.
             </p>
           ) : null}
 
@@ -337,10 +434,9 @@ export function GerenciarIntegracoes({
           ) : null}
 
           <div className="flex flex-wrap gap-2">
-            {status.estado !== "CONECTADA" ? (
+            {status.estado !== "CONECTADA" && !status.temIntegracao ? (
               <Button
-                variant={qrCode ? "outline" : "default"}
-                disabled={!podeConectar || pendente}
+                disabled={!podeConectar || pendente || (metodo === "CODIGO" && !numero.trim())}
                 onClick={iniciarConexao}
               >
                 {pendente ? (
@@ -349,10 +445,10 @@ export function GerenciarIntegracoes({
                     aria-hidden="true"
                   />
                 ) : null}
-                Gerar QR Code
+                {metodo === "QR" ? "Gerar QR Code" : "Gerar código"}
               </Button>
             ) : null}
-            {status.estado !== "DESCONECTADA" ? (
+            {status.temIntegracao ? (
               <Button
                 variant={qrCode ? "default" : "outline"}
                 disabled={pendente}
@@ -365,7 +461,7 @@ export function GerenciarIntegracoes({
                 {pendente ? "Verificando..." : "Verificar conexão"}
               </Button>
             ) : null}
-            {status.estado === "CONECTADA" || status.estado === "ERRO" ? (
+            {status.temIntegracao ? (
               <Button
                 variant="ghost"
                 className="text-destructive"
@@ -380,7 +476,7 @@ export function GerenciarIntegracoes({
                 ) : (
                   <UnplugIcon aria-hidden="true" />
                 )}
-                Desconectar
+                {status.estado === "CONECTADA" ? "Desconectar" : "Encerrar tentativa"}
               </Button>
             ) : null}
           </div>

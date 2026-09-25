@@ -20,7 +20,12 @@ export type StatusEvolution = Readonly<{
 export type PrepararInstanciaEvolutionInput = Readonly<{
   nomeInstancia: string;
   segredoWebhook: string;
+  numeroPareamento?: string;
 }>;
+
+export type DadosPareamentoEvolution =
+  | Readonly<{ metodo: "QR"; qrCodeDataUrl: string }>
+  | Readonly<{ metodo: "CODIGO"; codigo: string }>;
 
 export type ResultadoEnvioEvolution = Readonly<{
   identificadorExterno: string;
@@ -29,7 +34,7 @@ export type ResultadoEnvioEvolution = Readonly<{
 export type ClienteEvolution = Readonly<{
   prepararInstancia(
     input: PrepararInstanciaEvolutionInput,
-  ): Promise<Readonly<{ qrCodeDataUrl: string }>>;
+  ): Promise<DadosPareamentoEvolution>;
   obterEstado(nomeInstancia: string): Promise<StatusEvolution>;
   desconectar(nomeInstancia: string): Promise<void>;
   enviarTexto(
@@ -128,7 +133,7 @@ function criarClienteReal(configuracao: ConfiguracaoEvolution): ClienteEvolution
   }
 
   return {
-    async prepararInstancia({ nomeInstancia, segredoWebhook }) {
+    async prepararInstancia({ nomeInstancia, segredoWebhook, numeroPareamento }) {
       let criada = false;
       let respostaCriacao: unknown = null;
       try {
@@ -138,6 +143,7 @@ function criarClienteReal(configuracao: ConfiguracaoEvolution): ClienteEvolution
             instanceName: nomeInstancia,
             qrcode: true,
             integration: "WHATSAPP-BAILEYS",
+            ...(numeroPareamento ? { number: numeroPareamento } : {}),
           }),
         });
         criada = true;
@@ -149,17 +155,30 @@ function criarClienteReal(configuracao: ConfiguracaoEvolution): ClienteEvolution
 
       try {
         await configurarWebhook(nomeInstancia, segredoWebhook);
+        const codigoCriacao = buscarTexto(respostaCriacao, [
+          ["qrcode", "pairingCode"],
+          ["pairingCode"],
+        ]);
+        if (numeroPareamento && codigoCriacao) {
+          return { metodo: "CODIGO", codigo: codigoCriacao };
+        }
         const qrCriacao = buscarTexto(respostaCriacao, [
           ["qrcode", "base64"],
-          ["qrcode", "code"],
           ["base64"],
         ]);
-        const respostaQr = qrCriacao
+        const respostaQr = qrCriacao && !numeroPareamento
           ? null
-          : await requisitar(`/instance/connect/${encodeURIComponent(nomeInstancia)}`);
-        const qrCode = qrCriacao ?? buscarTexto(respostaQr, [["base64"], ["code"]]);
+          : await requisitar(
+              `/instance/connect/${encodeURIComponent(nomeInstancia)}${numeroPareamento ? `?number=${encodeURIComponent(numeroPareamento)}` : ""}`,
+            );
+        if (numeroPareamento) {
+          const codigo = buscarTexto(respostaQr, [["pairingCode"], ["qrcode", "pairingCode"]]);
+          if (!codigo) throw new ErroEvolution("EVOLUTION_CODIGO_AUSENTE");
+          return { metodo: "CODIGO", codigo };
+        }
+        const qrCode = qrCriacao ?? buscarTexto(respostaQr, [["base64"], ["qrcode", "base64"]]);
         if (!qrCode) throw new ErroEvolution("EVOLUTION_QR_AUSENTE");
-        return { qrCodeDataUrl: normalizarQrCode(qrCode) };
+        return { metodo: "QR", qrCodeDataUrl: normalizarQrCode(qrCode) };
       } catch (erro) {
         if (criada) {
           try {
@@ -231,8 +250,10 @@ function criarClienteReal(configuracao: ConfiguracaoEvolution): ClienteEvolution
 
 function criarClienteSimulado(): ClienteEvolution {
   return {
-    async prepararInstancia() {
-      return { qrCodeDataUrl: PNG_TRANSPARENTE };
+    async prepararInstancia({ numeroPareamento }) {
+      return numeroPareamento
+        ? { metodo: "CODIGO", codigo: "ABCD1234" }
+        : { metodo: "QR", qrCodeDataUrl: PNG_TRANSPARENTE };
     },
     async obterEstado() {
       return { estado: "open", numeroConectado: null };
