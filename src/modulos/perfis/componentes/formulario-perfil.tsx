@@ -100,9 +100,9 @@ const fusosHorariosBrasil = [
 
 const opcoesAntecedencia = [
   { minutos: 15, rotulo: "15 minutos antes" },
-  { minutos: 30, rotulo: "30 minutos antes" },
+  { minutos: 30, rotulo: "30 minutos antes (Recomendado)" },
   { minutos: 60, rotulo: "1 hora antes" },
-  { minutos: 120, rotulo: "2 horas antes (Recomendado)" },
+  { minutos: 120, rotulo: "2 horas antes" },
   { minutos: 180, rotulo: "3 horas antes" },
   { minutos: 240, rotulo: "4 horas antes" },
   { minutos: 1440, rotulo: "24 horas (1 dia de antecedência)" },
@@ -175,11 +175,11 @@ export function FormularioPerfil({
   );
 
   const [antecedenciaMinutos, setAntecedenciaMinutos] = useState<number>(
-    perfil?.antecedenciaMinimaMinutos ?? 120,
+    perfil?.antecedenciaMinimaMinutos ?? 30,
   );
   const [antecedenciaPersonalizada, setAntecedenciaPersonalizada] = useState(
     !opcoesAntecedencia.some(
-      (op) => op.minutos === (perfil?.antecedenciaMinimaMinutos ?? 120),
+      (op) => op.minutos === (perfil?.antecedenciaMinimaMinutos ?? 30),
     ),
   );
 

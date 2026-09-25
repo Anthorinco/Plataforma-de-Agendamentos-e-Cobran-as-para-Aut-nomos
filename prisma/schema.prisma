@@ -138,7 +138,7 @@ model PerfilProfissional {
   cidade                    String
   estado                    String              @db.Char(2)
   fusoHorario               String              @default("America/Maceio")
-  antecedenciaMinimaMinutos Int                 @default(120)
+  antecedenciaMinimaMinutos Int                 @default(30)
   janelaAgendamentoDias     Int                 @default(60)
   criadoEm                  DateTime            @default(now()) @db.Timestamptz(3)
   atualizadoEm              DateTime            @updatedAt @db.Timestamptz(3)

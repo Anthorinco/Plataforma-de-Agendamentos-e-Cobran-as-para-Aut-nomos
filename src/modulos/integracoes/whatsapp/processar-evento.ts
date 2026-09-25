@@ -5,6 +5,8 @@ import { formatarDinheiro } from "@/compartilhado/formatacao";
 import { obterPrisma } from "@/compartilhado/prisma";
 import { normalizarTelefoneParaE164 } from "@/compartilhado/telefone";
 import { calcularHorariosDisponiveis } from "@/modulos/agenda/consultas";
+import { dataLocalDaData } from "@/modulos/agenda/regras";
+import { adicionarDiasDataLocal } from "@/modulos/agenda/calendario";
 import { cicloReserva } from "@/modulos/agenda/ciclo-reserva";
 import type { ClienteEvolution } from "@/modulos/integracoes/whatsapp/cliente-evolution";
 import { clienteEvolution } from "@/modulos/integracoes/whatsapp/cliente-evolution";
@@ -127,7 +129,7 @@ function extrairHorarioDigitado(
   const limpo = texto.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   const ehTarde = /\b(?:tarde|noite|pm)\b/.test(limpo);
 
-  const matchDoisPontos = /^(?:as\s+|a\s+)?(\d{1,2}):(\d{2})/.exec(limpo);
+  const matchDoisPontos = /(?:^|\b)(?:as\s+|a\s+)?(\d{1,2}):(\d{2})\b/.exec(limpo);
   if (matchDoisPontos) {
     let hora = Number(matchDoisPontos[1]);
     const minuto = Number(matchDoisPontos[2]);
@@ -137,7 +139,7 @@ function extrairHorarioDigitado(
     }
   }
 
-  const matchH = /^(?:as\s+|a\s+)?(\d{1,2})\s*h(?:oras?)?(?:\s*(\d{2}))?/.exec(limpo);
+  const matchH = /(?:^|\b)(?:as\s+|a\s+)?(\d{1,2})\s*h(?:oras?)?(?:\s*(\d{2}))?\b/.exec(limpo);
   if (matchH) {
     let hora = Number(matchH[1]);
     const minuto = matchH[2] ? Number(matchH[2]) : 0;
@@ -147,12 +149,81 @@ function extrairHorarioDigitado(
     }
   }
 
-  const matchHoras = /^(?:as\s+|a\s+)?(\d{1,2})\s*(?:horas?|da tarde|da noite)?$/.exec(limpo);
+  const matchHoras = /(?:^|\b)(?:as\s+|a\s+)?(\d{1,2})\s*(?:horas?|da tarde|da noite)\b/.exec(limpo);
   if (matchHoras) {
     let hora = Number(matchHoras[1]);
     if (hora < 12 && ehTarde) hora += 12;
     if (hora >= 0 && hora <= 23) {
       return { hora, minuto: 0 };
+    }
+  }
+
+  const matchPuro = /^(?:as\s+|a\s+)?(\d{1,2})$/.exec(limpo);
+  if (matchPuro) {
+    let hora = Number(matchPuro[1]);
+    if (hora < 12 && ehTarde) hora += 12;
+    if (hora >= 0 && hora <= 23) {
+      return { hora, minuto: 0 };
+    }
+  }
+
+  return null;
+}
+
+function extrairDataDigitada(
+  texto: string,
+  fusoHorario: string,
+): string | null {
+  const limpo = texto
+    .trim()
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+
+  const agora = new Date();
+  const hojeLocal = dataLocalDaData(agora, fusoHorario);
+
+  if (/^(?:para\s+|pra\s+)?(?:hoje|hj)(?:\s+.*)?$/.test(limpo)) {
+    return hojeLocal;
+  }
+
+  if (/^(?:para\s+|pra\s+)?(?:amanha)(?:\s+.*)?$/.test(limpo)) {
+    return adicionarDiasDataLocal(hojeLocal, 1);
+  }
+
+  // YYYY-MM-DD
+  const matchIso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(limpo);
+  if (matchIso) {
+    const dataIso = `${matchIso[1]}-${matchIso[2]}-${matchIso[3]}`;
+    const instante = new Date(`${dataIso}T12:00:00.000Z`);
+    if (
+      !Number.isNaN(instante.getTime()) &&
+      instante.toISOString().slice(0, 10) === dataIso
+    ) {
+      return dataIso;
+    }
+    return null;
+  }
+
+  // DD/MM ou DD/MM/AA ou DD/MM/AAAA
+  const matchData = /^(\d{1,2})\/(\d{1,2})(?:\/(\d{4}|\d{2}))?/.exec(limpo);
+  if (matchData) {
+    const dia = matchData[1].padStart(2, "0");
+    const mes = matchData[2].padStart(2, "0");
+    let ano = matchData[3];
+    if (!ano) {
+      ano = hojeLocal.slice(0, 4);
+    } else if (ano.length === 2) {
+      ano = `20${ano}`;
+    }
+    const dataIso = `${ano}-${mes}-${dia}`;
+    const instante = new Date(`${dataIso}T12:00:00.000Z`);
+    if (
+      /^\d{4}-\d{2}-\d{2}$/.test(dataIso) &&
+      !Number.isNaN(instante.getTime()) &&
+      instante.toISOString().slice(0, 10) === dataIso
+    ) {
+      return dataIso;
     }
   }
 
@@ -475,32 +546,67 @@ async function responderMenuOuAcao(
       };
     }
     return respostaBot(
-      "Para qual dia você deseja agendar? Envie a data como 20/09/26 ou 20/09/2026. Para voltar ao início, envie MENU.",
+      "Para qual dia você deseja agendar? Digite *HOJE*, *AMANHÃ* ou envie a data (ex.: 25/09 ou 25/09/2026). Para voltar ao início, envie MENU.",
       "ESCOLHENDO_DATA",
       { servicoIds },
     );
   }
 
   if (sessao.etapa === "ESCOLHENDO_DATA") {
-    const data = mensagem.texto.trim().replace(
-      /^(\d{2})\/(\d{2})\/(\d{2}|\d{4})$/,
-      (_texto, dia: string, mes: string, ano: string) =>
-        `${ano.length === 2 ? `20${ano}` : ano}-${mes}-${dia}`,
-    );
-    const instante = new Date(`${data}T12:00:00.000Z`);
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(data) || Number.isNaN(instante.getTime()) || instante.toISOString().slice(0, 10) !== data || !dados.servicoIds?.length) {
+    if (!dados.servicoIds?.length) {
       return { texto: "Informe uma data válida como 20/09/26 ou 20/09/2026. Envie MENU para recomeçar." };
     }
+
+    const data = extrairDataDigitada(mensagem.texto, perfil.fusoHorario);
+    if (!data) {
+      return { texto: "Informe uma data válida como 20/09/26 ou 20/09/2026. Envie MENU para recomeçar." };
+    }
+
     const horarios = await calcularHorariosDisponiveis(
       perfil.slug,
       dados.servicoIds,
       data,
     );
+
+    const agora = new Date();
+    const hojeLocal = dataLocalDaData(agora, perfil.fusoHorario);
+
     if (horarios.length === 0) {
+      if (data === hojeLocal) {
+        const amanha = adicionarDiasDataLocal(hojeLocal, 1);
+        const [anoAmanha, mesAmanha, diaAmanha] = amanha.split("-");
+        const dataAmanhaFormatada = `${diaAmanha}/${mesAmanha}`;
+        return {
+          texto: [
+            "Não há mais horários disponíveis para hoje.",
+            `Que tal agendar para amanhã (${dataAmanhaFormatada})?`,
+            "",
+            `Envie *AMANHÃ* para ver os horários de amanhã ou informe outra data (ex.: ${dataAmanhaFormatada}/${anoAmanha}). Para voltar ao início, envie MENU.`,
+          ].join("\n"),
+        };
+      }
       return { texto: "Não há horários livres nessa data. Envie outra data como 20/09/26 ou 20/09/2026, ou MENU para voltar ao início." };
     }
+
     const intervalo = calcularIntervaloMinutos(horarios);
     const exibidos = horarios.slice(0, 16);
+
+    const horarioJunto = extrairHorarioDigitado(mensagem.texto);
+    if (horarioJunto) {
+      const sessaoAtualizada: DadosSessao = {
+        servicoIds: dados.servicoIds,
+        horariosDisponiveis: horarios.map(({ inicio }) => inicio),
+        horariosExibidos: exibidos.map(({ inicio }) => inicio),
+        intervaloMinutos: intervalo,
+      };
+      return resolverHorarioEscolhido(
+        mensagem.texto,
+        perfil,
+        sessaoAtualizada,
+        dados.servicoIds,
+      );
+    }
+
     return respostaBot(
       [
         "Escolha um dos horários disponíveis:",

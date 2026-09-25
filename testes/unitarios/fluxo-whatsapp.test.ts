@@ -60,6 +60,44 @@ describe("conversa de agendamento", () => {
     expect(await enviar("ESCOLHENDO_DATA", texto, { servicoIds: ["servico"] })).toContain("data válida");
     expect(d.horarios).not.toHaveBeenCalled();
   });
+  it.each(["hoje", "HOJE", "hj", "pra hoje"])("aceita %s e consulta horários de hoje", async (texto) => {
+    d.horarios.mockResolvedValue([{ inicio: "2026-09-25T20:00:00.000Z" }]);
+    const resposta = await enviar("ESCOLHENDO_DATA", texto, { servicoIds: ["servico"] });
+    expect(d.horarios).toHaveBeenCalled();
+    expect(resposta).toContain("Escolha um dos horários disponíveis");
+  });
+  it.each(["amanhã", "amanha", "pra amanhã"])("aceita %s e consulta horários de amanhã", async (texto) => {
+    d.horarios.mockResolvedValue([{ inicio: "2026-09-26T20:00:00.000Z" }]);
+    const resposta = await enviar("ESCOLHENDO_DATA", texto, { servicoIds: ["servico"] });
+    expect(d.horarios).toHaveBeenCalled();
+    expect(resposta).toContain("Escolha um dos horários disponíveis");
+  });
+  it("oferece amanhã proativamente quando não há mais horários hoje", async () => {
+    d.horarios.mockResolvedValue([]);
+    const resposta = await enviar("ESCOLHENDO_DATA", "hoje", { servicoIds: ["servico"] });
+    expect(resposta).toContain("Não há mais horários disponíveis para hoje.");
+    expect(resposta).toContain("Que tal agendar para amanhã");
+    expect(resposta).toContain("Envie *AMANHÃ*");
+  });
+  it("aceita data e horário combinados como 'hoje às 17h'", async () => {
+    d.horarios.mockResolvedValue([
+      { inicio: "2026-09-25T13:00:00.000Z" }, // 10:00 Maceió
+      { inicio: "2026-09-25T20:00:00.000Z" }, // 17:00 Maceió
+    ]);
+    const resposta = await enviar("ESCOLHENDO_DATA", "hoje às 17h", { servicoIds: ["servico"] });
+    expect(resposta).toContain("Horário escolhido: 25/09/2026, 17:00");
+    expect(resposta).toContain("informe seu nome completo");
+    expect(d.atualizarSessao).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          etapa: "SOLICITANDO_NOME",
+          dadosTemporarios: expect.objectContaining({
+            inicio: "2026-09-25T20:00:00.000Z",
+          }),
+        }),
+      }),
+    );
+  });
   it("informa sinal, instruções e prazo real da pré-reserva", async () => {
     d.criarReserva.mockResolvedValue({ estado: "AGUARDANDO_PAGAMENTO", inicio: "2026-09-15T12:00:00Z", precoTotalCentavos: 10000, valorAntecipadoCentavos: 2500, instrucoesCobrancaExterna: "Pix: chave de teste", expiraEm: "2026-09-06T16:30:00Z" });
     const texto = await enviar("SOLICITANDO_NOME", "Maria Silva", { servicoIds: ["servico"], inicio: "2026-09-15T12:00:00Z" });
