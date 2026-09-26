@@ -1,0 +1,44 @@
+import { obterPrisma } from "@/compartilhado/prisma";
+
+export async function excluirPerfilProfissionalPorClerkId(
+  clerkUsuarioId: string,
+): Promise<{ excluido: boolean; perfilId?: string; slug?: string }> {
+  const prisma = obterPrisma();
+
+  const perfil = await prisma.perfilProfissional.findUnique({
+    where: { clerkUsuarioId },
+    select: { id: true, slug: true },
+  });
+
+  if (!perfil) {
+    return { excluido: false };
+  }
+
+  await prisma.$transaction(async (tx) => {
+    // 1. Busca todas as reservas do perfil
+    const reservas = await tx.reserva.findMany({
+      where: { perfilProfissionalId: perfil.id },
+      select: { id: true },
+    });
+    const idsReservas = reservas.map((r) => r.id);
+
+    if (idsReservas.length > 0) {
+      // 2. Remove históricos das reservas (possuem onDelete: Restrict)
+      await tx.historicoReserva.deleteMany({
+        where: { reservaId: { in: idsReservas } },
+      });
+
+      // 3. Remove as reservas (itens e notificações possuem onDelete: Cascade)
+      await tx.reserva.deleteMany({
+        where: { id: { in: idsReservas } },
+      });
+    }
+
+    // 4. Remove o perfil (serviços, janelas, bloqueios, avaliações, assinatura e whatsapp possuem Cascade)
+    await tx.perfilProfissional.delete({
+      where: { id: perfil.id },
+    });
+  });
+
+  return { excluido: true, perfilId: perfil.id, slug: perfil.slug };
+}
