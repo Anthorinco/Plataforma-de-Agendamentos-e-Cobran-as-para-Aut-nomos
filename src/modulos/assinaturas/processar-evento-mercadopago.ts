@@ -46,6 +46,15 @@ async function reivindicar(
   const objetoId = extrairObjetoId(evento);
   const dataCriado = evento.date_created ? new Date(evento.date_created) : new Date();
 
+  if (evento.type === "payment" && objetoId && typeof prisma.eventoMercadoPagoRecebido.findFirst === "function") {
+    const jaProcessado = await prisma.eventoMercadoPagoRecebido.findFirst({
+      where: { objetoId, estado: "PROCESSADO" },
+    });
+    if (jaProcessado) {
+      return "REPETIDO";
+    }
+  }
+
   try {
     await prisma.eventoMercadoPagoRecebido.create({
       data: {

@@ -285,6 +285,19 @@ export async function obterPagamentoMercadoPago(
   );
 }
 
+export async function buscarUltimoPagamentoAprovadoMercadoPago(
+  perfilId: string,
+): Promise<PagamentoMercadoPagoDetalhado | null> {
+  try {
+    const busca = await executarChamadaMercadoPago<{ results?: PagamentoMercadoPagoDetalhado[] }>(
+      `/v1/payments/search?external_reference=${encodeURIComponent(perfilId)}&status=approved&sort=date_approved&criteria=desc&limit=1`,
+    );
+    return busca.results?.[0] ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export async function obterAssinaturaMercadoPago(
   preapprovalId: string,
 ): Promise<AssinaturaMercadoPagoDetalhada> {

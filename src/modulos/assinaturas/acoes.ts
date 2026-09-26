@@ -7,6 +7,7 @@ import { exigirPerfilProfissional } from "@/compartilhado/acesso-profissional";
 import type { ResultadoAction } from "@/compartilhado/contratos-action";
 import { ErroAplicacao } from "@/compartilhado/erro-aplicacao";
 import {
+  buscarUltimoPagamentoAprovadoMercadoPago,
   cancelarAssinaturaMercadoPago,
   criarCheckoutAssinaturaMercadoPago,
   criarPagamentoPixAssinatura,
@@ -127,6 +128,56 @@ export async function obterMinhaAssinaturaAction(): Promise<
     if (!assinatura) {
       throw new ErroAplicacao("NAO_ENCONTRADO", "A assinatura não foi encontrada.");
     }
+
+    // Auto-sincronização de contingência com Mercado Pago (se o webhook não chegou ou atrasou)
+    const precisaSincronizar =
+      assinatura.estado === "TESTE_ATIVO" ||
+      assinatura.estado === "INATIVA" ||
+      assinatura.estado === "PAGAMENTO_ATRASADO" ||
+      (assinatura.estado === "ATIVA" && !assinatura.fimPeriodoAtual);
+
+    if (precisaSincronizar && integracaoMercadoPagoConfigurada()) {
+      try {
+        const ultimoPagamento = await buscarUltimoPagamentoAprovadoMercadoPago(perfil.id);
+        if (ultimoPagamento && ultimoPagamento.status === "approved") {
+          const atualizacao = await normalizarEventoAssinaturaMercadoPago(
+            String(ultimoPagamento.id),
+            `payment_${ultimoPagamento.id}`,
+            "payment",
+          );
+          if (atualizacao) {
+            await processarAtualizacaoAssinaturaMercadoPago(atualizacao);
+            const atualizada = await obterPrisma().assinatura.findUnique({
+              where: { id: assinatura.id },
+            });
+            if (atualizada) {
+              assinatura = atualizada;
+            }
+          }
+        } else if (assinatura.mercadoPagoPreapprovalId) {
+          const subMp = await obterAssinaturaMercadoPago(assinatura.mercadoPagoPreapprovalId).catch(() => null);
+          if (subMp && subMp.status === "authorized") {
+            const atualizacao = await normalizarEventoAssinaturaMercadoPago(
+              assinatura.mercadoPagoPreapprovalId,
+              `preapproval_${assinatura.mercadoPagoPreapprovalId}`,
+              "subscription_preapproval",
+            );
+            if (atualizacao) {
+              await processarAtualizacaoAssinaturaMercadoPago(atualizacao);
+              const atualizada = await obterPrisma().assinatura.findUnique({
+                where: { id: assinatura.id },
+              });
+              if (atualizada) {
+                assinatura = atualizada;
+              }
+            }
+          }
+        }
+      } catch {
+        // Segue silenciosamente com a assinatura local em caso de instabilidade externa
+      }
+    }
+
     const agora = new Date();
     const testeVencido = assinatura.estado === "TESTE_ATIVO" && assinatura.fimTeste <= agora;
     const cancelamentoVencido = assinatura.estado === "CANCELAMENTO_AGENDADO" &&
@@ -388,7 +439,7 @@ export async function consultarStatusPagamentoPixAction(
       if (pagamento.status === "approved") {
         const atualizacao = await normalizarEventoAssinaturaMercadoPago(
           pagamentoId,
-          `pix_sync_${pagamentoId}`,
+          `payment_${pagamentoId}`,
           "payment",
         );
         if (atualizacao) {

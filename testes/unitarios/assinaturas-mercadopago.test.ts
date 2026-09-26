@@ -46,7 +46,14 @@ describe("eventos de assinatura do Mercado Pago", () => {
           { mercadoPagoPreapprovalId: "preapproval_123" },
         ],
       },
-      select: { id: true, perfilProfissionalId: true, estado: true, mercadoPagoPreapprovalId: true, fimPeriodoAtual: true },
+      select: {
+        id: true,
+        perfilProfissionalId: true,
+        estado: true,
+        mercadoPagoPreapprovalId: true,
+        fimPeriodoAtual: true,
+        fimTeste: true,
+      },
     });
     expect(updateMany).toHaveBeenCalledWith({
       where: {
@@ -183,6 +190,7 @@ describe("eventos de assinatura do Mercado Pago", () => {
       },
       data: {
         mercadoPagoPayerId: "payer_pix_1",
+        mercadoPagoPreapprovalId: null,
         estado: "ATIVA",
         fimPeriodoAtual: new Date("2026-10-25T12:00:00.000Z"),
         ultimoEventoMercadoPagoId: "evt_pix_123",
@@ -232,6 +240,104 @@ describe("eventos de assinatura do Mercado Pago", () => {
         data: expect.objectContaining({
           // 2026-10-10 + 30 dias = 2026-11-09
           fimPeriodoAtual: new Date("2026-11-09T12:00:00.000Z"),
+        }),
+      }),
+    );
+
+    vi.useRealTimers();
+  });
+
+  it("preserva dias de teste gratuito somando +30 dias a partir do fimTeste para plano mensal Pix", async () => {
+    const agora = new Date("2026-09-25T12:00:00.000Z");
+    const fimTesteFuturo = new Date("2026-10-08T12:00:00.000Z"); // faltam 13 dias de teste
+    vi.useFakeTimers();
+    vi.setSystemTime(agora);
+
+    const updateMany = vi.fn().mockResolvedValue({ count: 1 });
+    const findFirst = vi.fn().mockResolvedValue({
+      id: "assinatura-pix-teste",
+      perfilProfissionalId: "perfil-pix-teste",
+      estado: "TESTE_ATIVO",
+      mercadoPagoPreapprovalId: "preapp_antigo_pendente",
+      fimPeriodoAtual: null,
+      fimTeste: fimTesteFuturo,
+    });
+    const banco = {
+      assinatura: { findFirst, updateMany },
+    } as unknown as Pick<Prisma.TransactionClient, "assinatura">;
+
+    const aplicada = await processarAtualizacaoAssinaturaMercadoPago(
+      {
+        eventoId: "evt_pix_teste_mensal",
+        eventoCriadoEm: agora,
+        perfilProfissionalId: "perfil-pix-teste",
+        mercadoPagoPayerId: "payer_teste",
+        mercadoPagoPreapprovalId: null,
+        estado: "ATIVA",
+        fimPeriodoAtual: null,
+        diasAdicionaisPix: 30,
+        metodoPagamento: "pix",
+      },
+      banco,
+    );
+
+    expect(aplicada).toBe(true);
+    expect(updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          estado: "ATIVA",
+          mercadoPagoPreapprovalId: null,
+          // 2026-10-08 + 30 dias = 2026-11-07
+          fimPeriodoAtual: new Date("2026-11-07T12:00:00.000Z"),
+        }),
+      }),
+    );
+
+    vi.useRealTimers();
+  });
+
+  it("preserva dias de teste gratuito somando +365 dias a partir do fimTeste para plano anual Pix", async () => {
+    const agora = new Date("2026-09-25T12:00:00.000Z");
+    const fimTesteFuturo = new Date("2026-10-08T12:00:00.000Z");
+    vi.useFakeTimers();
+    vi.setSystemTime(agora);
+
+    const updateMany = vi.fn().mockResolvedValue({ count: 1 });
+    const findFirst = vi.fn().mockResolvedValue({
+      id: "assinatura-pix-anual",
+      perfilProfissionalId: "perfil-pix-anual",
+      estado: "TESTE_ATIVO",
+      mercadoPagoPreapprovalId: null,
+      fimPeriodoAtual: null,
+      fimTeste: fimTesteFuturo,
+    });
+    const banco = {
+      assinatura: { findFirst, updateMany },
+    } as unknown as Pick<Prisma.TransactionClient, "assinatura">;
+
+    const aplicada = await processarAtualizacaoAssinaturaMercadoPago(
+      {
+        eventoId: "evt_pix_teste_anual",
+        eventoCriadoEm: agora,
+        perfilProfissionalId: "perfil-pix-anual",
+        mercadoPagoPayerId: "payer_teste",
+        mercadoPagoPreapprovalId: null,
+        estado: "ATIVA",
+        fimPeriodoAtual: null,
+        diasAdicionaisPix: 365,
+        metodoPagamento: "pix",
+      },
+      banco,
+    );
+
+    expect(aplicada).toBe(true);
+    expect(updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          estado: "ATIVA",
+          mercadoPagoPreapprovalId: null,
+          // 2026-10-08 + 365 dias = 2027-10-08
+          fimPeriodoAtual: new Date("2027-10-08T12:00:00.000Z"),
         }),
       }),
     );

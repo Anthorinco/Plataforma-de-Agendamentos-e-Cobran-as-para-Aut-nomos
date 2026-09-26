@@ -253,7 +253,9 @@ export function PainelAssinatura({
                 ? "Retome seus agendamentos"
                 : assinatura.estado === "TESTE_ATIVO"
                   ? "Conheça sua nova rotina"
-                  : "Seu plano está aqui"}
+                  : assinatura.estado === "ATIVA"
+                    ? "Sua assinatura está ativa"
+                    : "Seu plano está aqui"}
           </CardTitle>
           <CardDescription>{estado.descricao}</CardDescription>
         </CardHeader>
@@ -431,26 +433,43 @@ export function PainelAssinatura({
                   )}
                 </div>
               ) : assinatura.estado === "ATIVA" && !assinatura.cobrancaMercadoPago ? (
-                <div className="space-y-3">
-                  <div className="rounded-lg border border-emerald-500/25 bg-emerald-500/5 p-4 space-y-2">
-                    <div className="flex items-center gap-2">
-                      <BadgeCheckIcon className="size-4 text-emerald-600" />
-                      <p className="text-sm font-semibold text-foreground">Plano Ativo via Pix</p>
+                <div className="space-y-4">
+                  <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-5 space-y-3 shadow-xs">
+                    <div className="flex items-center gap-2.5">
+                      <div className="rounded-full bg-emerald-500/20 p-1.5 text-emerald-600 dark:text-emerald-400">
+                        <BadgeCheckIcon className="size-5" />
+                      </div>
+                      <div>
+                        <p className="text-base font-semibold text-foreground">Plano Ativo via Pix</p>
+                        <p className="text-xs text-muted-foreground">
+                          Acesso completo liberado sem renovação automática no cartão de crédito
+                        </p>
+                      </div>
                     </div>
-                    <p className="text-xs text-muted-foreground leading-relaxed">
-                      Seu plano está liberado até{" "}
-                      <strong className="text-foreground">
-                        {assinatura.fimPeriodoAtual ? formatarDataHora(assinatura.fimPeriodoAtual, assinatura.fusoHorario) : "período vigente"}
-                      </strong>
-                      . Não há cobrança automática em fatura de cartão de crédito.
-                    </p>
-                    <div className="pt-2 flex flex-wrap gap-2">
+
+                    <div className="rounded-lg bg-background/80 p-3.5 border border-emerald-500/20 space-y-1">
+                      <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                        Acesso liberado até
+                      </p>
+                      <p className="text-lg font-semibold text-emerald-700 dark:text-emerald-400">
+                        {assinatura.fimPeriodoAtual
+                          ? formatarDataHora(assinatura.fimPeriodoAtual, assinatura.fusoHorario)
+                          : "Período vigente"}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {assinatura.fimTeste && new Date(assinatura.fimTeste) > new Date(assinatura.inicioTeste)
+                          ? "O seu período de teste grátis foi somado integralmente aos dias contratados."
+                          : "Seus agendamentos online continuam recebendo clientes normalmente."}
+                      </p>
+                    </div>
+
+                    <div className="pt-1 flex flex-wrap gap-2.5">
                       <Button
                         variant="outline"
                         size="sm"
                         onClick={() => gerarPix("MENSAL")}
                         disabled={pendente}
-                        className="gap-1.5 text-xs"
+                        className="gap-1.5 text-xs bg-background/80 hover:bg-background"
                       >
                         <QrCodeIcon className="size-3.5 text-emerald-600" />
                         Adicionar +30 dias via Pix
@@ -460,7 +479,7 @@ export function PainelAssinatura({
                         size="sm"
                         onClick={() => gerarPix("ANUAL")}
                         disabled={pendente}
-                        className="gap-1.5 text-xs"
+                        className="gap-1.5 text-xs bg-background/80 hover:bg-background"
                       >
                         <QrCodeIcon className="size-3.5 text-primary" />
                         Adicionar +365 dias via Pix (Economize)
@@ -555,18 +574,24 @@ export function PainelAssinatura({
               </dd>
             </div>
           ) : assinatura.fimPeriodoAtual ? (
-            <div className="border-t pt-4">
-              <dt className="text-muted-foreground">
+            <div className="border-t pt-4 rounded-md bg-emerald-500/5 -mx-4 px-4 py-3 border border-emerald-500/20">
+              <dt className="text-xs font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
+                <BadgeCheckIcon className="size-4" />
                 {assinatura.estado === "CANCELAMENTO_AGENDADO"
                   ? "Acesso até"
-                  : "Fim do período atual"}
+                  : "Acesso liberado até"}
               </dt>
-              <dd className="mt-1 font-medium">
+              <dd className="mt-1 font-semibold text-base text-foreground">
                 {formatarDataHora(
                   assinatura.fimPeriodoAtual,
                   assinatura.fusoHorario,
                 )}
               </dd>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {assinatura.cobrancaMercadoPago
+                  ? "Renovação automática no cartão"
+                  : "Pagamento único via Pix"}
+              </p>
             </div>
           ) : null}
         </dl>

@@ -10,21 +10,29 @@ export async function processarAtualizacaoAssinaturaMercadoPago(
   banco: BancoAssinaturas = obterPrisma(),
 ): Promise<boolean> {
   if (!atualizacao.estado) return false;
+  const filtrosOr = [
+    ...(atualizacao.perfilProfissionalId
+      ? [{ perfilProfissionalId: atualizacao.perfilProfissionalId }]
+      : []),
+    ...(atualizacao.mercadoPagoPreapprovalId
+      ? [{ mercadoPagoPreapprovalId: atualizacao.mercadoPagoPreapprovalId }]
+      : []),
+  ];
+
+  if (filtrosOr.length === 0) return false;
+
   const assinatura = await banco.assinatura.findFirst({
     where: {
-      OR: [
-        ...(atualizacao.perfilProfissionalId
-          ? [
-              {
-                perfilProfissionalId:
-                  atualizacao.perfilProfissionalId,
-              },
-            ]
-          : []),
-        { mercadoPagoPreapprovalId: atualizacao.mercadoPagoPreapprovalId },
-      ],
+      OR: filtrosOr,
     },
-    select: { id: true, perfilProfissionalId: true, estado: true, mercadoPagoPreapprovalId: true, fimPeriodoAtual: true },
+    select: {
+      id: true,
+      perfilProfissionalId: true,
+      estado: true,
+      mercadoPagoPreapprovalId: true,
+      fimPeriodoAtual: true,
+      fimTeste: true,
+    },
   });
 
   if (!assinatura) return false;
@@ -69,10 +77,15 @@ export async function processarAtualizacaoAssinaturaMercadoPago(
   let fimPeriodoAtual = atualizacao.fimPeriodoAtual;
   if (isPix && atualizacao.diasAdicionaisPix) {
     const agora = new Date();
+    // Se o usuário já tiver período pago futuro, estende a partir dele.
+    // Se estiver em período de teste gratuito ativo, estende a partir do final do teste (não perde os dias grátis!).
+    // Caso contrário, estende a partir de agora.
     const base =
       assinatura.fimPeriodoAtual && assinatura.fimPeriodoAtual > agora
         ? assinatura.fimPeriodoAtual
-        : agora;
+        : assinatura.fimTeste && assinatura.fimTeste > agora
+          ? assinatura.fimTeste
+          : agora;
     fimPeriodoAtual = new Date(
       base.getTime() + atualizacao.diasAdicionaisPix * 24 * 60 * 60 * 1000,
     );
@@ -111,11 +124,7 @@ export async function processarAtualizacaoAssinaturaMercadoPago(
       ...(atualizacao.mercadoPagoPayerId
         ? { mercadoPagoPayerId: atualizacao.mercadoPagoPayerId }
         : {}),
-      ...(isPix
-        ? {}
-        : {
-            mercadoPagoPreapprovalId: atualizacao.mercadoPagoPreapprovalId,
-          }),
+      mercadoPagoPreapprovalId: isPix ? null : atualizacao.mercadoPagoPreapprovalId,
       ...(estado ? { estado } : {}),
       ...(fimPeriodoAtual ? { fimPeriodoAtual } : {}),
       ultimoEventoMercadoPagoId: atualizacao.eventoId,

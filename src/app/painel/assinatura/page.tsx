@@ -1,4 +1,4 @@
-import { AlertTriangleIcon } from "lucide-react";
+import { AlertTriangleIcon, BadgeCheckIcon } from "lucide-react";
 import Link from "next/link";
 
 import { CabecalhoPagina } from "@/componentes/painel/cabecalho-pagina";
@@ -84,13 +84,25 @@ export default async function PaginaAssinatura({
         descricao="Veja seu acesso, as datas do plano e as opções de pagamento."
       />
       {resultadoCheckout === "sucesso" ? (
-        <Alert className="mb-6">
-          <AlertTitle>Pagamento em processamento</AlertTitle>
-          <AlertDescription>
-            O Mercado Pago concluiu o checkout. A ativação aparecerá assim que a
-            confirmação segura for recebida.
-          </AlertDescription>
-        </Alert>
+        contexto.assinatura?.estado === "ATIVA" ? (
+          <Alert className="mb-6 border-emerald-500/30 bg-emerald-500/10 text-foreground">
+            <BadgeCheckIcon className="size-4 text-emerald-600" />
+            <AlertTitle className="text-emerald-700 dark:text-emerald-400 font-semibold">
+              Pagamento confirmado com sucesso!
+            </AlertTitle>
+            <AlertDescription className="text-muted-foreground">
+              Sua assinatura foi ativada e seus agendamentos estão liberados.
+            </AlertDescription>
+          </Alert>
+        ) : (
+          <Alert className="mb-6">
+            <AlertTitle>Pagamento em processamento</AlertTitle>
+            <AlertDescription>
+              O Mercado Pago concluiu o checkout. A ativação aparecerá assim que a
+              confirmação segura for recebida.
+            </AlertDescription>
+          </Alert>
+        )
       ) : null}
       {resultadoCheckout === "cancelado" ? (
         <Alert className="mb-6">
