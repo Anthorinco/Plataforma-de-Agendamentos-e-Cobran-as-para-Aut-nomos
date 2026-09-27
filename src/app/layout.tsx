@@ -20,13 +20,47 @@ const fonteCorpo = Source_Sans_3({
   variable: "--font-corpo",
 });
 
+const urlBase = (process.env.NEXT_PUBLIC_APP_URL || "https://agendaja.hubb7.com").replace(/\/$/, "");
+
 export const metadata: Metadata = {
+  metadataBase: new URL(urlBase),
   title: {
-    default: "agendaJá",
+    default: "agendaJá — Agendamentos e Gestão para Barbearias e Salões",
     template: "%s | agendaJá",
   },
   description:
-    "Agendamentos e registro de cobranças para barbearias e salões de beleza.",
+    "Plataforma completa de agendamentos online e gestão para barbearias, salões de beleza e autônomos. Notificações automáticas via WhatsApp e controle de clientes.",
+  keywords: [
+    "agendaJá",
+    "agendamento online",
+    "sistema para barbearia",
+    "sistema para salão de beleza",
+    "agendamento whatsapp",
+    "gestão de clientes autônomos",
+  ],
+  authors: [{ name: "agendaJá" }],
+  creator: "agendaJá",
+  publisher: "agendaJá",
+  alternates: {
+    canonical: "/",
+  },
+  openGraph: {
+    type: "website",
+    locale: "pt_BR",
+    url: urlBase,
+    siteName: "agendaJá",
+    title: "agendaJá — Agendamentos e Gestão para Barbearias e Salões",
+    description:
+      "Plataforma completa de agendamentos online e gestão para barbearias, salões de beleza e autônomos.",
+    images: [
+      {
+        url: "/prints/dashboard-escuro-v3.webp",
+        width: 1200,
+        height: 630,
+        alt: "Painel agendaJá",
+      },
+    ],
+  },
   appleWebApp: { capable: true, statusBarStyle: "default", title: "agendaJá" },
   icons: {
     icon: [
