@@ -77,6 +77,9 @@ export const metadata: Metadata = {
       },
     ],
   },
+  verification: {
+    google: "cf3c72562a6cb214",
+  },
 };
 
 export const viewport: Viewport = {
