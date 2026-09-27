@@ -23,7 +23,8 @@ export async function excluirPerfilProfissionalPorClerkId(
     const idsReservas = reservas.map((r) => r.id);
 
     if (idsReservas.length > 0) {
-      // 2. Remove históricos das reservas (possuem onDelete: Restrict)
+      // 2. Permite a exclusão dos históricos nesta transação e os remove (possuem trigger imutável e onDelete: Restrict)
+      await tx.$executeRawUnsafe("SET LOCAL app.permitir_exclusao_historico = 'true'");
       await tx.historicoReserva.deleteMany({
         where: { reservaId: { in: idsReservas } },
       });

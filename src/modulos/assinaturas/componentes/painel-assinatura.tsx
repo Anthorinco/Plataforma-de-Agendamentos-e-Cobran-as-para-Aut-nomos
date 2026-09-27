@@ -16,7 +16,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState, useTransition } from "react";
+import { useCallback, useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 
 import { formatarDataHora, formatarDinheiro } from "@/compartilhado/formatacao";
@@ -37,7 +37,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/componentes/ui/dialog";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/componentes/ui/tabs";
 import {
   cancelarAssinaturaAction,
   consultarStatusPagamentoPixAction,
@@ -185,25 +184,28 @@ export function PainelAssinatura({
     }
   }
 
-  async function verificarStatusPix(pagamentoId: string) {
-    if (verificandoPix || pixPagoSucesso) return;
-    setVerificandoPix(true);
-    try {
-      const resultado = await consultarStatusPagamentoPixAction({ pagamentoId });
-      if (resultado.sucesso && resultado.dados.pago) {
-        setPixPagoSucesso(true);
-        setTimeout(() => {
-          setPixModalAberto(false);
-          router.refresh();
-          window.location.reload();
-        }, 1800);
+  const verificarStatusPix = useCallback(
+    async (pagamentoId: string) => {
+      if (verificandoPix || pixPagoSucesso) return;
+      setVerificandoPix(true);
+      try {
+        const resultado = await consultarStatusPagamentoPixAction({ pagamentoId });
+        if (resultado.sucesso && resultado.dados.pago) {
+          setPixPagoSucesso(true);
+          setTimeout(() => {
+            setPixModalAberto(false);
+            router.refresh();
+            window.location.reload();
+          }, 1800);
+        }
+      } catch {
+        // Ignora erro em polling
+      } finally {
+        setVerificandoPix(false);
       }
-    } catch {
-      // Ignora erro em polling
-    } finally {
-      setVerificandoPix(false);
-    }
-  }
+    },
+    [verificandoPix, pixPagoSucesso, router],
+  );
 
   useEffect(() => {
     if (!pixModalAberto || !dadosPix || pixPagoSucesso) return;
@@ -211,7 +213,7 @@ export function PainelAssinatura({
       verificarStatusPix(dadosPix.pagamentoId);
     }, 4000);
     return () => clearInterval(interval);
-  }, [pixModalAberto, dadosPix, pixPagoSucesso]);
+  }, [pixModalAberto, dadosPix, pixPagoSucesso, verificarStatusPix]);
 
   function cancelarPlano() {
     setErro(null);

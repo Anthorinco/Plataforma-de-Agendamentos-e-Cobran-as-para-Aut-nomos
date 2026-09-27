@@ -16,7 +16,7 @@ if [ -z "$DEST_SSH" ]; then
 fi
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-ROOT_DIR="$(dirname "$SCRIPT_DIR")"
+ROOT_DIR="$(dirname "$(dirname "$SCRIPT_DIR")")"
 BACKUP_DIR="$ROOT_DIR/.keys/backups"
 
 SQL_BACKUP="$(ls -t "$BACKUP_DIR"/evolution_backup_*.sql.gz 2>/dev/null | head -n 1 || true)"

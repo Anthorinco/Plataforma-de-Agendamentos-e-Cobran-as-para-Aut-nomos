@@ -1,0 +1,25 @@
+# Documentação do AgendaJá
+
+Os guias abaixo descrevem o checkout inspecionado em 27/09/2026. O código, o schema e as configurações versionadas devem ser conferidos quando houver mudanças.
+
+| Documento | Quando consultar |
+| --- | --- |
+| [Desenvolvimento](DESENVOLVIMENTO.md) | Primeiro acesso, ambiente e problemas locais comuns. |
+| [Arquitetura](ARQUITETURA.md) | Mapa de módulos, regras e pontos de entrada. |
+| [Contribuição](../CONTRIBUTING.md) | Convenções de implementação e revisão. |
+| [Operação](OPERACAO.md) | Deploy, banco, webhooks, notificações e VPS. |
+| [Organização](ORGANIZACAO.md) | Critérios da limpeza e destinos de arquivos. |
+| [Scripts](../scripts/README.md) | Finalidade das ferramentas e limites de execução. |
+| [Infraestrutura](../infra/README.md) | Serviços systemd e classificador auxiliar. |
+| [Componentes base](../src/componentes/ui/README.md) | Biblioteca de UI existente. |
+
+## Histórico
+
+Os arquivos em `historico/` foram preservados como contexto. Datas, checklists, números de testes e afirmações de prontidão nesses arquivos representam avaliações antigas, que podem estar desatualizadas.
+
+- [Backlog da IA](historico/O-QUE-A-IA-PODE-FAZER-AGORA.md).
+- [Pendências humanas](historico/O-QUE-SO-O-HUMANO-PODE-FAZER.md).
+- [Diagnóstico do SaaS](historico/O-QUE-FALTA-NO-SAAS.md).
+- [Plano de métricas](historico/PLANO-CLARITY-GA4-2026-09-25.md).
+
+Novas instruções de manutenção devem entrar nos guias atuais. Planos com data e resultados pontuais ficam no histórico e devem indicar seu contexto.

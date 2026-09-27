@@ -7,7 +7,7 @@
 import { performance } from "node:perf_hooks";
 import {
   dataHoraLocalParaUtc,
-} from "../src/modulos/agenda/calendario";
+} from "../../src/modulos/agenda/calendario";
 import {
   intervalosSeSobrepoem,
   respeitaAntecedenciaMinima,
@@ -15,14 +15,14 @@ import {
   calcularPermissoesReserva,
   mascararEmail,
   mascararTelefoneWhatsapp,
-} from "../src/modulos/agenda/regras";
+} from "../../src/modulos/agenda/regras";
 import {
   gerarHashOrigem,
   calcularInicioJanela,
-} from "../src/compartilhado/limite-publico";
-import { normalizarTelefoneParaE164 } from "../src/compartilhado/telefone";
-import { criarReservaSchema } from "../src/modulos/agenda/esquemas";
-import { salvarPerfilProfissionalSchema } from "../src/modulos/perfis/esquemas";
+} from "../../src/compartilhado/limite-publico";
+import { normalizarTelefoneParaE164 } from "../../src/compartilhado/telefone";
+import { criarReservaSchema } from "../../src/modulos/agenda/esquemas";
+import { salvarPerfilProfissionalSchema } from "../../src/modulos/perfis/esquemas";
 
 type MetricasBenchmark = {
   nome: string;

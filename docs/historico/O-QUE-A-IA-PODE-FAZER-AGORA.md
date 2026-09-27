@@ -1,7 +1,9 @@
+> Documento histórico movido em 27/09/2026. Descreve planos e avaliações da época; não comprova o estado atual do código, testes ou produção. Consulte [a documentação de manutenção](../README.md).
+
 # AgendaJá — Status do Backlog da IA: 100% IMPLEMENTADO & VALIDADO ✅
 
 > **Status Atual:** **TODOS OS 12 ITENS PLANEJADOS FORAM IMPLEMENTADOS E VALIDADOS COM SUCESSO.**
-> 
+>
 > **Resultado da Suíte de Qualidade:**
 > - `npm run lint`: 0 erros, 0 avisos.
 > - `npm run typecheck`: 0 erros de tipagem TypeScript.

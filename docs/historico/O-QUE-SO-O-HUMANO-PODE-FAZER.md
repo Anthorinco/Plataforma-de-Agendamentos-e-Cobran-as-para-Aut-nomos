@@ -1,3 +1,5 @@
+> Documento histórico movido em 27/09/2026. Descreve planos e avaliações da época; não comprova o estado atual do código, testes ou produção. Consulte [a documentação de manutenção](../README.md).
+
 # AgendaJá — O Que SÓ O HUMANO Consegue Resolver
 
 > **Objetivo deste documento:** Mapear rigorosamente todas as ações, contratações e configurações que dependem **exclusivamente de você (fundador/humano)** por envolverem CPF/CNPJ, cartão de crédito, titularidade legal ou acessos autenticados a painéis de terceiros (onde a IA não tem nem deve ter acesso).

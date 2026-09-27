@@ -15,6 +15,7 @@ const dependencias = vi.hoisted(() => ({
     historicoReserva: {
       deleteMany: vi.fn(),
     },
+    $executeRawUnsafe: vi.fn(),
     $transaction: vi.fn(async (cb: (tx: unknown) => unknown) => cb(dependencias.prisma)),
   },
 }));

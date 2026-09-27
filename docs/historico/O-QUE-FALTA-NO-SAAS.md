@@ -1,15 +1,17 @@
+> Documento histórico movido em 27/09/2026. Descreve planos e avaliações da época; não comprova o estado atual do código, testes ou produção. Consulte [a documentação de manutenção](../README.md).
+
 # AgendaJá — Diagnóstico Estratégico: O Que Falta para o SaaS
 
 > **Premissa da Análise:** Conforme solicitado, o **sistema de pagamentos e assinaturas do SaaS (Mercado Pago)** é considerado como **100% CONCLUÍDO**, restando apenas a inserção das credenciais de produção no momento do lançamento.
 >
-> **Data do Diagnóstico:** Setembro de 2026  
+> **Data do Diagnóstico:** Setembro de 2026
 > **Status Geral do Projeto:** MVP funcional avançado com backend blindado contra concorrência, autenticação live, integração WhatsApp operacional na VPS e interface moderna adaptada para barbearias, salões e profissionais autônomos.
 
 ---
 
 ## 📊 1. Resumo Executivo & Matriz de Priorização
 
-O **AgendaJá** já possui um núcleo técnico extremamente robusto (proteção de horário no PostgreSQL com `btree_gist`, autenticação Clerk em produção com proxy, checkout Mercado Pago e bot WhatsApp funcional). 
+O **AgendaJá** já possui um núcleo técnico extremamente robusto (proteção de horário no PostgreSQL com `btree_gist`, autenticação Clerk em produção com proxy, checkout Mercado Pago e bot WhatsApp funcional).
 
 Para o SaaS se tornar comercialmente viável, atrair autônomos pagantes e reter clientes com baixo churn, o que falta foi classificado em **4 níveis de prioridade**:
 
@@ -76,7 +78,7 @@ Para o SaaS se tornar comercialmente viável, atrair autônomos pagantes e reter
 * **Esforço:** Baixo (inserir 3 registros no DNS).
 
 #### 4. Notificação Imediata de Novo Agendamento para o Profissional
-* **O que é:** No momento em que um cliente cria uma reserva pública pelo site, disparar imediatamente um aviso para o WhatsApp ou e-mail do profissional:  
+* **O que é:** No momento em que um cliente cria uma reserva pública pelo site, disparar imediatamente um aviso para o WhatsApp ou e-mail do profissional:
   * *"🔔 Novo agendamento recebido! João agendou Corte de Cabelo para amanhã às 14:00. Clique para aprovar: [link do painel]"*.
 * **Por que falta:** O código atual só possui o agendador de `LEMBRETE_24_HORAS`. Se um cliente agendar para daqui a 3 horas ou para o dia seguinte, o profissional **não é avisado no celular**, a menos que fique com o painel web aberto dando F5. No mundo real de barbearias e salões, isso causaria perda de atendimentos e clientes insatisfeitos na porta.
 * **Impacto:** Crítico para a experiência do profissional e do cliente.
@@ -221,7 +223,7 @@ flowchart TD
 
 ## 🎯 4. Conclusão e Próximo Passo Imediato
 
-Seu sistema está tecnicamente **90% pronto** no que tange à lógica pesada de negócios e segurança. 
+Seu sistema está tecnicamente **90% pronto** no que tange à lógica pesada de negócios e segurança.
 
 O maior "ponto cego" do produto hoje não é código de backend nem pagamentos — é a **comunicação instantânea**:
 1. **O profissional precisa ser notificado na hora em que o agendamento acontece** (pelo WhatsApp), caso contrário o agendamento fica "invisível" até ele abrir o site.

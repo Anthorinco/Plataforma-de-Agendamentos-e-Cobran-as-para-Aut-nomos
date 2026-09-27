@@ -1,3 +1,5 @@
+> Documento histórico movido em 27/09/2026. Descreve planos e avaliações da época; não comprova o estado atual do código, testes ou produção. Consulte [a documentação de manutenção](../README.md).
+
 # Plano de implementação: Microsoft Clarity e Google Analytics 4 no agendaJá
 
 Data: 25/09/2026. Este documento é uma instrução de execução para outra IA. **Ainda não implementa os rastreadores.**

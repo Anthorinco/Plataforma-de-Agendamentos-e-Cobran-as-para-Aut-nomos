@@ -1,41 +1,54 @@
-# agendaJá
+# AgendaJá
 
-Monólito Next.js para reservas e assinaturas de profissionais individuais de Tatuagem, Barbearia e Maquiagem.
+Aplicação de agendamentos para profissionais autônomos, com perfil público, serviços, agenda, clientes, assinaturas e integração WhatsApp. Monólito em Next.js, React e TypeScript, com PostgreSQL/Prisma, Clerk e Mercado Pago.
 
-[`Planejamento/Arquitetura.md`](Planejamento/Arquitetura.md) é o contrato principal. O checklist de liberação fica em [`Planejamento/Checklist-Producao.md`](Planejamento/Checklist-Producao.md).
+## Comece aqui
 
-## Requisitos
+1. Leia [Desenvolvimento local](docs/DESENVOLVIMENTO.md) para instalar e configurar o ambiente.
+2. Consulte [Arquitetura](docs/ARQUITETURA.md) para localizar a funcionalidade que vai alterar.
+3. Siga [Manutenção e contribuição](CONTRIBUTING.md) para fazer mudanças consistentes.
+4. Para publicar ou investigar integrações, consulte [Operação](docs/OPERACAO.md).
 
-- Node.js 24 LTS
-- npm
-- Docker, somente para os testes de integração PostgreSQL
+Requisitos: Node.js **24.x** (ver `.nvmrc`) e npm. Docker é necessário apenas para os testes de integração PostgreSQL.
 
-Se você usa NVM, execute `nvm use` na raiz do projeto.
+```sh
+nvm use
+cp .env.example .env
+# Preencha as variáveis do seu ambiente de desenvolvimento antes de continuar.
+npm ci
+npm run dev
+```
 
-## Primeiros passos
+Abra `http://localhost:3000`. O `postinstall` gera o cliente Prisma. Configurar o ambiente não cria nem migra automaticamente o banco: siga o guia de desenvolvimento. Login e operações persistidas exigem as integrações correspondentes.
 
-1. Execute `npm ci`.
-2. Copie `.env.example` para `.env` e substitua somente as variáveis necessárias.
-3. Execute `npm run dev`.
-4. Abra `http://localhost:3000`.
+## Estrutura
 
-O site pode compilar sem ativar integrações externas. Operações reais exigem PostgreSQL e as credenciais correspondentes. O bot do WhatsApp fica desligado por padrão por meio de `WHATSAPP_BOT_ENABLED=false`.
-
-## Comandos
-
-| Comando | O que faz |
+| Pasta | Responsabilidade |
 | --- | --- |
-| `npm run dev` | Inicia o ambiente local. |
-| `npm run build` | Gera a versão de produção. |
-| `npm run lint` | Procura problemas de qualidade no código. |
-| `npm run typecheck` | Confere os tipos do TypeScript. |
-| `npm test` | Executa os testes rápidos. |
-| `npm run test:integracao` | Executa testes reais contra PostgreSQL Docker. |
-| `npm run test:e2e` | Abre a aplicação e executa o teste no navegador. |
-| `npm run prisma:validate` | Valida o arquivo do Prisma. |
-| `npm run secrets:scan` | Impede que segredos conhecidos sejam versionados. |
-| `npm run check` | Executa lint, tipos, testes rápidos e build. |
+| `src/app/` | Rotas, layouts, páginas e endpoints Next.js. |
+| `src/modulos/` | Funcionalidades e regras por domínio. |
+| `src/componentes/` | Interface reutilizada entre páginas e módulos. |
+| `src/compartilhado/` | Autenticação, banco, contratos e adaptadores comuns. |
+| `prisma/` | Schema e histórico de migrações. |
+| `public/` | Assets efetivamente usados pela aplicação. |
+| `testes/` | Testes unitários, integração e navegador. |
+| `scripts/` | Verificações, benchmark local e recuperação operacional. |
+| `infra/` | Serviços operacionais e ferramenta auxiliar de agentes. |
+| `docs/` | Guias atuais e planos históricos separados. |
 
-## Limites do primeiro piloto
+## Comandos usuais
 
-Google Agenda e Meta Cloud API não fazem parte do runtime. Existe somente um plano mensal. A Evolution API é a única integração de WhatsApp e cada instância pertence a exatamente um profissional.
+| Comando | Uso |
+| --- | --- |
+| `npm run dev` | Desenvolvimento local. |
+| `npm run lint` | Verificação básica de qualidade. |
+| `npm run typecheck` | Tipos TypeScript, quando necessário. |
+| `npm test -- testes/unitarios/telefone.test.ts` | Exemplo de teste dirigido a um arquivo. |
+| `npm run test:integracao` | Bancos descartáveis PostgreSQL em Docker. |
+| `npm run test:e2e` | Testes no navegador com Playwright. |
+| `npm run prisma:validate` | Validação do schema. |
+| `npm run secrets:scan` | Busca de padrões conhecidos de segredos. |
+| `npm run build` / `npm start` | Build e servidor de produção local. |
+| `npm run check` | Lint, tipos, schema, testes unitários e build; verificação ampla. |
+
+Use verificações proporcionais à mudança. O índice completo está em [docs/README.md](docs/README.md). Planos antigos não são comprovação de funcionamento em produção.
