@@ -9,6 +9,7 @@ set -euo pipefail
 DEST_SSH="${1:-}"
 KEY_PATH="${2:-.keys/ssh-key-2026-08-16.key}"
 
+
 if [ -z "$DEST_SSH" ]; then
   echo "Uso: $0 <usuario@ip_da_nova_vps> [caminho_da_chave_ssh]"
   echo "Exemplo: $0 ubuntu@123.45.67.89 .keys/ssh-key-2026-08-16.key"
@@ -18,6 +19,28 @@ fi
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(dirname "$(dirname "$SCRIPT_DIR")")"
 BACKUP_DIR="$ROOT_DIR/.keys/backups"
+SECRETS_FILE="${EVOLUTION_RESTORE_SECRETS_FILE:-$ROOT_DIR/.keys/evolution-restore.env}"
+KNOWN_HOSTS_FILE="${EVOLUTION_RESTORE_KNOWN_HOSTS:-$ROOT_DIR/.keys/known_hosts}"
+
+if [ ! -f "$SECRETS_FILE" ] || [ ! -f "$KNOWN_HOSTS_FILE" ]; then
+  echo "Informe um arquivo de segredos e known_hosts verificado fora de banda em .keys/" >&2
+  exit 1
+fi
+if [ "$(stat -c %a "$SECRETS_FILE")" != 600 ]; then
+  echo "O arquivo de segredos deve ter permissão 600." >&2
+  exit 1
+fi
+# Arquivo local, não versionado: EVOLUTION_POSTGRES_PASSWORD,
+# EVOLUTION_API_KEY, CLOUDFLARED_TUNNEL_TOKEN e EVOLUTION_SERVER_URL.
+set -a
+source "$SECRETS_FILE"
+set +a
+: "${EVOLUTION_POSTGRES_PASSWORD:?}"
+: "${EVOLUTION_API_KEY:?}"
+: "${CLOUDFLARED_TUNNEL_TOKEN:?}"
+: "${EVOLUTION_SERVER_URL:?}"
+SSH_OPTIONS=(-o StrictHostKeyChecking=yes -o UserKnownHostsFile="$KNOWN_HOSTS_FILE" -i "$KEY_PATH")
+
 
 SQL_BACKUP="$(ls -t "$BACKUP_DIR"/evolution_backup_*.sql.gz 2>/dev/null | head -n 1 || true)"
 INSTANCES_BACKUP="$(ls -t "$BACKUP_DIR"/evolution_instances_backup_*.tar.gz 2>/dev/null | head -n 1 || true)"
@@ -33,10 +56,11 @@ echo "📦 Backup Instâncias: $INSTANCES_BACKUP"
 
 # 1. Enviar arquivos de backup para a nova máquina
 echo "📤 Enviando backups para a nova VPS..."
-scp -o StrictHostKeyChecking=no -i "$KEY_PATH" "$SQL_BACKUP" "$INSTANCES_BACKUP" "$DEST_SSH:~/"
+scp "${SSH_OPTIONS[@]}" "$SQL_BACKUP" "$INSTANCES_BACKUP" "$DEST_SSH:~/"
+printf "%s\n%s\n%s\n%s\n" "$EVOLUTION_POSTGRES_PASSWORD" "$EVOLUTION_API_KEY" "$CLOUDFLARED_TUNNEL_TOKEN" "$EVOLUTION_SERVER_URL" | ssh "${SSH_OPTIONS[@]}" "$DEST_SSH" 'umask 077; cat > ~/evolution-restore-secrets.txt'
 
 # 2. Executar provisionamento remoto com Low-Memory Tuning
-ssh -o StrictHostKeyChecking=no -i "$KEY_PATH" "$DEST_SSH" 'bash -s' << 'ENDSSH'
+ssh "${SSH_OPTIONS[@]}" "$DEST_SSH" 'bash -s' << 'ENDSSH'
 set -euo pipefail
 
 echo "⚙️ [1/6] Configurando Swapfile de 4 GB e otimizando Kernel para 1 GB RAM..."
@@ -73,6 +97,16 @@ echo "📁 [3/6] Criando estrutura da Evolution API com Low-Memory Tuning..."
 mkdir -p ~/evolution-api
 cd ~/evolution-api
 
+mapfile -t RESTORE_SECRETS < ~/evolution-restore-secrets.txt
+rm -f ~/evolution-restore-secrets.txt
+POSTGRES_PASSWORD="${RESTORE_SECRETS[0]}"
+EVOLUTION_API_KEY="${RESTORE_SECRETS[1]}"
+TUNNEL_TOKEN="${RESTORE_SECRETS[2]}"
+EVOLUTION_SERVER_URL="${RESTORE_SECRETS[3]}"
+if [ -z "$POSTGRES_PASSWORD" ] || [ -z "$EVOLUTION_API_KEY" ] || [ -z "$TUNNEL_TOKEN" ] || [ -z "$EVOLUTION_SERVER_URL" ]; then
+  echo "Segredos de restauração incompletos." >&2
+  exit 1
+fi
 cat << 'EOF' > docker-compose.yml
 services:
   postgres:
@@ -89,7 +123,7 @@ services:
     environment:
       POSTGRES_DB: evolution
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: evolution_pg_local_secret_2026
+      POSTGRES_PASSWORD: ${EVOLUTION_POSTGRES_PASSWORD}
     volumes:
       - evolution_pgdata:/var/lib/postgresql/data
     networks:
@@ -133,10 +167,15 @@ networks:
     driver: bridge
 EOF
 
-cat << 'EOF' > .env
+if [[ ! "$POSTGRES_PASSWORD" =~ ^[A-Za-z0-9_-]+$ ]]; then
+  echo "Use uma senha PostgreSQL com letras, números, _ ou - para a URI." >&2
+  exit 1
+fi
+EVOLUTION_POSTGRES_PASSWORD="$POSTGRES_PASSWORD"
+cat << EOF > .env
 # Servidor
-SERVER_URL=https://skill-uses-leads-label.trycloudflare.com
-AUTHENTICATION_API_KEY=***EVOLUTION_API_KEY_REMOVIDA***
+SERVER_URL=${EVOLUTION_SERVER_URL}
+AUTHENTICATION_API_KEY=${EVOLUTION_API_KEY}
 
 # Seguranca Producao
 SWAGGER_ENABLED=false
@@ -146,7 +185,7 @@ MANAGER_ENABLED=false
 DATABASE_ENABLED=true
 DATABASE_PROVIDER=postgresql
 DATABASE_CLIENT_NAME=postgresql
-DATABASE_CONNECTION_URI=postgresql://postgres:evolution_pg_local_secret_2026@postgres:5432/evolution?schema=public
+DATABASE_CONNECTION_URI=postgresql://postgres:${EVOLUTION_POSTGRES_PASSWORD}@postgres:5432/evolution?schema=public
 DATABASE_SAVE_DATA_INSTANCE=true
 DATABASE_SAVE_DATA_NEW_MESSAGE=true
 DATABASE_SAVE_DATA_CONTACTS=true
@@ -156,6 +195,10 @@ DATABASE_SAVE_DATA_CHATS=true
 CACHE_REDIS_ENABLED=false
 CACHE_LOCAL_ENABLED=true
 EOF
+chmod 600 .env docker-compose.yml
+export EVOLUTION_POSTGRES_PASSWORD="$POSTGRES_PASSWORD"
+export EVOLUTION_API_KEY
+unset RESTORE_SECRETS POSTGRES_PASSWORD EVOLUTION_API_KEY
 
 echo "🔑 [4/6] Restaurando chaves criptográficas da sessão do WhatsApp..."
 sudo docker volume create evolution-api_evolution_instances || true
@@ -182,13 +225,10 @@ if ! command -v cloudflared &> /dev/null; then
 fi
 
 # Instalação do túnel permanente via systemd com o token existente
-sudo cloudflared service install eyJhIjoiNzNiNmEwMWE1OGRkNjZmNDFjNWM0OTJmMWNiOGRmYWIiLCJ0IjoiZWVjMTI1NzktNmI3MS00ZDRkLWJmNGQtMGFkOTQ2ODRkYTJiIiwicyI6Ik5XSTRPREl5WW1VdFlUaGtNQzAwWWpBMUxXRXpNekV0WmpKaFkyVTROakppTURObSJ9 || true
+sudo cloudflared service install "$TUNNEL_TOKEN"
 sudo systemctl enable cloudflared || true
 sudo systemctl restart cloudflared || true
 
-# Subir túnel temporário idêntico ao antigo para manter compatibilidade imediata
-cloudflared tunnel --url http://localhost:8080 > ~/cloudflared.log 2>&1 &
-sleep 5
 
 echo "📊 Verificação final de recursos e containers:"
 sudo docker ps --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"

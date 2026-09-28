@@ -7,6 +7,11 @@ const atribuicoesSensiveis = [
   "CLERK_WEBHOOK_SECRET",
   "CRON_SECRET",
   "EVOLUTION_API_KEY",
+  "EVOLUTION_POSTGRES_PASSWORD",
+  "CLOUDFLARED_TUNNEL_TOKEN",
+  "EVOLUTION_SERVER_URL",
+  "DATABASE_CONNECTION_URI",
+  "AUTHENTICATION_API_KEY",
   "ORIGEM_HMAC_SECRET",
   "RESEND_API_KEY",
   "SENTRY_AUTH_TOKEN",
@@ -25,6 +30,8 @@ const padroesDiretos = [
   { nome: "segredo Clerk", regex: /\bsk_(?:live|test)_[A-Za-z0-9]{20,}\b/g },
   { nome: "segredo Resend", regex: /\bre_[A-Za-z0-9]{20,}\b/g },
   { nome: "segredo Google", regex: /\bGOCSPX-[A-Za-z0-9_-]{16,}\b/g },
+  { nome: "token cloudflared", regex: /\beyJhIjoi[A-Za-z0-9_-]{40,}\b/g },
+  { nome: "URI PostgreSQL preenchida", regex: /\bpostgres(?:ql)?:\/\/[^\s:@/]+:[^\s@/{}]+@[^\s/]+/g },
 ];
 
 export function valorExemploSeguro(valor) {
@@ -48,6 +55,8 @@ export function analisarTexto(texto) {
   for (const { nome, regex } of padroesDiretos) {
     regex.lastIndex = 0;
     for (const correspondencia of texto.matchAll(regex)) {
+      if (nome === "URI PostgreSQL preenchida" &&
+          (valorExemploSeguro(correspondencia[0]) || correspondencia[0].includes("@127.0.0.1:"))) continue;
       achados.push({ nome, linha: linhaDoIndice(texto, correspondencia.index ?? 0) });
     }
   }
@@ -55,7 +64,7 @@ export function analisarTexto(texto) {
   const nomes = atribuicoesSensiveis.join("|");
   const regexAtribuicao = new RegExp(`^(${nomes})[ \\t]*=[ \\t]*(.*)$`, "gm");
   for (const correspondencia of texto.matchAll(regexAtribuicao)) {
-    if (!valorExemploSeguro(correspondencia[2])) {
+    if (!valorExemploSeguro(correspondencia[2]) && !correspondencia[2].trim().startsWith('"$')) {
       achados.push({
         nome: `valor preenchido em ${correspondencia[1]}`,
         linha: linhaDoIndice(texto, correspondencia.index ?? 0),

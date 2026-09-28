@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { obterPrisma } from "@/compartilhado/prisma";
+import { inclusaoSituacaoPerfil, obterPendenciasDoRegistro } from "@/modulos/perfis/consultas";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = (process.env.NEXT_PUBLIC_APP_URL || "https://agendaja.hubb7.com").replace(/\/$/, "");
@@ -46,13 +47,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   try {
     const prisma = obterPrisma();
     const perfis = await prisma.perfilProfissional.findMany({
-      select: {
-        slug: true,
-        atualizadoEm: true,
-      },
+      include: inclusaoSituacaoPerfil,
     });
 
-    const rotasPerfis: MetadataRoute.Sitemap = perfis.map((perfil) => ({
+    const agora = new Date();
+    const rotasPerfis: MetadataRoute.Sitemap = perfis.filter((perfil) =>
+      obterPendenciasDoRegistro(perfil, agora).length === 0,
+    ).map((perfil) => ({
       url: `${baseUrl}/p/${perfil.slug}`,
       lastModified: perfil.atualizadoEm,
       changeFrequency: "weekly",

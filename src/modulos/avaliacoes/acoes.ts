@@ -1,6 +1,7 @@
 "use server";
 
 import { createHmac } from "node:crypto";
+import { Prisma } from "@/gerado/prisma/client";
 
 import type {
   PaginaDTO,
@@ -112,7 +113,7 @@ export async function enviarAvaliacaoAction(
     const prisma = obterPrisma();
     const reserva = await prisma.reserva.findUnique({
       where: { tokenPublico: dados.tokenReserva },
-      select: { perfilProfissionalId: true, estado: true },
+      select: { id: true, perfilProfissionalId: true, estado: true },
     });
     if (!reserva || reserva.perfilProfissionalId !== perfil.id || reserva.estado !== "CONCLUIDA") {
       throw new ErroAplicacao(
@@ -122,14 +123,23 @@ export async function enviarAvaliacaoAction(
       );
     }
 
-    const avaliacao = await prisma.avaliacao.create({
-      data: {
-        perfilProfissionalId: perfil.id,
-        nomeAutor: dados.nomeAutor,
-        nota: dados.nota,
-        comentario: dados.comentario,
-      },
-    });
+    let avaliacao;
+    try {
+      avaliacao = await prisma.avaliacao.create({
+        data: {
+          perfilProfissionalId: perfil.id,
+          reservaId: reserva.id,
+          nomeAutor: dados.nomeAutor,
+          nota: dados.nota,
+          comentario: dados.comentario,
+        },
+      });
+    } catch (erro) {
+      if (erro instanceof Prisma.PrismaClientKnownRequestError && erro.code === "P2002") {
+        throw new ErroAplicacao("DADOS_INVALIDOS", "Este atendimento já foi avaliado.");
+      }
+      throw erro;
+    }
     return paraAvaliacaoDTO(avaliacao);
   });
 }

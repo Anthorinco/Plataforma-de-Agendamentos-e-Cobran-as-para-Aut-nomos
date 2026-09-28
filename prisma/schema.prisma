@@ -239,6 +239,7 @@ model Reserva {
   solicitacoesAlteracao         SolicitacaoAlteracaoReserva[]
   notificacoes                  NotificacaoReserva[]
   historico                     HistoricoReserva[]
+  avaliacao                     Avaliacao?
 
   @@index([perfilProfissionalId, inicio, fim])
   @@index([perfilProfissionalId, estado, inicio])
@@ -337,11 +338,13 @@ model ArquivoMigracaoStripe {
 model Avaliacao {
   id                   String              @id @default(cuid())
   perfilProfissionalId String
+  reservaId            String?             @unique
   nomeAutor            String
   nota                 Int
   comentario           String
   publicadaEm          DateTime            @default(now()) @db.Timestamptz(3)
   perfilProfissional   PerfilProfissional  @relation(fields: [perfilProfissionalId], references: [id], onDelete: Cascade)
+  reserva              Reserva?            @relation(fields: [reservaId], references: [id], onDelete: SetNull)
   denuncias            DenunciaAvaliacao[]
 
   @@index([perfilProfissionalId, publicadaEm])
