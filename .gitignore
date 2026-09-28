@@ -28,3 +28,4 @@ src/gerado/prisma/
 # clerk configuration (can include secrets)
 /.clerk/
 CONTEXT.md
+.longinus/
