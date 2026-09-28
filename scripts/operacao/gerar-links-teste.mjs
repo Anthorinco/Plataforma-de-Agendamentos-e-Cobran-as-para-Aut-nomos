@@ -48,12 +48,14 @@ async function main() {
     });
 
     const data = await res.json();
+    const appUrl = (process.env.NEXT_PUBLIC_APP_URL || "https://agendaja.hubb7.com").replace(/\/$/, "");
+    const loginUrl = `${appUrl}/entrar?__clerk_ticket=${data.token}`;
     console.log(`📌 ${user.perfil.toUpperCase()}`);
-    console.log(`- Perfil público: https://agendaja.hubb7.com/p/${user.slug}`);
+    console.log(`- Perfil público: ${appUrl}/p/${user.slug}`);
     console.log(`- Categoria: ${user.categoria}`);
     console.log(`- E-mail cadastrado: ${user.email}`);
     console.log(`- Link de Acesso Direto ao Painel (sem senha):`);
-    console.log(`  👉 ${data.url}\n`);
+    console.log(`  👉 ${loginUrl}\n`);
   }
 }
 
