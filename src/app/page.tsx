@@ -1,4 +1,3 @@
-import Image, { getImageProps } from "next/image";
 import {
   ArrowRightIcon,
   CheckIcon,
@@ -9,6 +8,7 @@ import Link from "next/link";
 
 import { formatarDinheiro } from "@/compartilhado/formatacao";
 import { CabecalhoPublico } from "@/componentes/cabecalho-publico";
+import { ImagemCenaOficios } from "@/componentes/landing/imagem-cena-oficios";
 import { MovimentoHome } from "@/componentes/landing/movimento-home";
 import { MolduraProduto } from "@/componentes/landing/moldura-produto";
 import { PreviaPainelMobile } from "@/componentes/landing/previa-painel-mobile";
@@ -40,15 +40,6 @@ const etapas = [
       "Confira o pagamento no seu banco quando houver valor antecipado e decida se confirma a reserva. O pedido não vira confirmação sozinho.",
   },
 ];
-
-const tamanhosCena =
-  "(min-width: 1280px) 747px, (min-width: 1024px) 58.33vw, 100vw";
-const { props: cenaDesktop } = getImageProps({
-  src: "/imagens/cenas-oficios-v2.webp",
-  alt: "",
-  fill: true,
-  sizes: tamanhosCena,
-});
 
 export default function PaginaInicial() {
   const ofertaNovaAtiva = integracaoMercadoPagoConfigurada();
@@ -94,22 +85,7 @@ export default function PaginaInicial() {
             </div>
             <figure className="home-produto-inicial flex min-w-0 flex-col border-t lg:col-span-7 lg:border-l lg:border-t-0">
               <div className="home-cena relative aspect-[3/2] overflow-hidden bg-muted lg:aspect-square">
-                <picture className="absolute inset-0">
-                  <source
-                    media="(min-width: 1024px)"
-                    srcSet={cenaDesktop.srcSet}
-                    sizes={tamanhosCena}
-                  />
-                  <Image
-                    src="/imagens/cenas-oficios-v1.webp"
-                    alt="Cena editorial ilustrativa: barbeiro corta o cabelo de um cliente enquanto profissional cuida de cabelos cacheados"
-                    fill
-                    loading="eager"
-                    fetchPriority="high"
-                    sizes={tamanhosCena}
-                    className="object-contain"
-                  />
-                </picture>
+                <ImagemCenaOficios />
               </div>
               <figcaption className="flex min-h-[3.25rem] flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-2 text-xs sm:px-6">
                 <span className="font-semibold">Uma agenda por profissional, do corte ao cuidado com os cabelos.</span>
