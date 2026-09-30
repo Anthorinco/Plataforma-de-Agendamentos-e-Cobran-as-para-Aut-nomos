@@ -73,7 +73,7 @@ export default function PaginaInicial() {
                 </Button>
                 <Link
                   href="#jornada"
-                  className="inline-flex min-h-11 items-center gap-2 whitespace-nowrap px-1 text-sm font-semibold underline-offset-4 hover:underline"
+                  className="home-link inline-flex min-h-11 items-center gap-2 whitespace-nowrap px-1 text-sm font-semibold underline-offset-4 hover:underline"
                 >
                   Ver como funciona
                   <ArrowRightIcon className="size-4" aria-hidden="true" />
@@ -84,8 +84,8 @@ export default function PaginaInicial() {
               </p>
             </div>
             <figure className="home-produto-inicial flex min-w-0 flex-col border-t lg:col-span-7 lg:border-l lg:border-t-0">
-              <div className="relative aspect-[3/2] bg-muted lg:aspect-square">
-                <picture>
+              <div className="home-cena relative aspect-[3/2] overflow-hidden bg-muted lg:aspect-square">
+                <picture className="absolute inset-0">
                   <source
                     media="(min-width: 1024px)"
                     srcSet="/imagens/cenas-oficios-v2.webp"
@@ -109,13 +109,13 @@ export default function PaginaInicial() {
             </figure>
           </div>
           <div className="border-t bg-background">
-            <ul className="mx-auto flex max-w-7xl flex-col gap-y-3 px-4 py-5 text-sm sm:px-6 md:flex-row md:flex-wrap md:justify-center md:gap-x-6 lg:px-8">
+            <ul className="home-sequencia mx-auto flex max-w-7xl flex-col gap-y-3 px-4 py-5 text-sm sm:px-6 md:flex-row md:flex-wrap md:justify-center md:gap-x-6 lg:px-8">
               {[
                 "Se houver pagamento antecipado, o Pix vai direto à sua conta",
                 "Horários livres atualizados na agenda",
                 "Você confere cada pedido antes de confirmar",
               ].map((texto) => (
-                <li key={texto} className="flex items-start gap-2 leading-snug">
+                <li key={texto} data-home-reveal="linha" className="flex items-start gap-2 leading-snug">
                   <CheckIcon
                     className="size-4 shrink-0 text-primary"
                     aria-hidden="true"
@@ -132,7 +132,7 @@ export default function PaginaInicial() {
           className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-24 lg:px-8"
         >
           <div className="grid gap-8 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-20">
-            <div>
+            <div data-home-reveal>
               <h2 className="max-w-lg font-display text-3xl font-semibold leading-tight tracking-tight sm:text-4xl lg:text-5xl">
                 Do primeiro interesse ao horário confirmado.
               </h2>
@@ -142,10 +142,11 @@ export default function PaginaInicial() {
                 serviços do seu salão.
               </p>
             </div>
-            <ol className="divide-y border-y">
+            <ol className="home-sequencia divide-y border-y">
               {etapas.map((etapa, indice) => (
                 <li
                   key={etapa.titulo}
+                  data-home-reveal="linha"
                   className="grid grid-cols-[2.5rem_1fr] gap-4 py-6"
                 >
                   <span className="pt-1 text-sm tabular-nums text-muted-foreground">
@@ -167,7 +168,7 @@ export default function PaginaInicial() {
 
         <section className="border-y bg-primary text-primary-foreground dark:bg-secondary dark:text-foreground">
           <div className="mx-auto grid max-w-7xl items-center gap-8 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-12 lg:gap-12 lg:px-8">
-            <div className="lg:col-span-4">
+            <div data-home-reveal className="lg:col-span-4">
               <h2 className="font-display text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">
                 Primeiro, o que precisa de você. Depois, quem vem atender.
               </h2>
@@ -178,13 +179,13 @@ export default function PaginaInicial() {
               </p>
               <Link
                 href="/profissionais"
-                className="mt-6 inline-flex min-h-11 items-center gap-2 border-b border-current text-sm font-semibold hover:opacity-75"
+                className="home-link mt-6 inline-flex min-h-11 items-center gap-2 border-b border-current text-sm font-semibold hover:opacity-75"
               >
                 Encontrar barbearias e salões
                 <ArrowRightIcon className="size-4" aria-hidden="true" />
               </Link>
             </div>
-            <figure className="min-w-0 max-sm:-mx-4 lg:col-span-8">
+            <figure data-home-reveal="visual" className="min-w-0 max-sm:-mx-4 lg:col-span-8">
               <PreviaPainelMobile />
               <div className="hidden sm:block">
                 <MolduraProduto
@@ -222,7 +223,7 @@ export default function PaginaInicial() {
 
         <section className="bg-muted/25">
           <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-20 lg:px-8">
-            <div className="max-w-2xl">
+            <div data-home-reveal className="max-w-2xl">
               <h2 className="font-display text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">
                 O cliente entende o serviço antes de escolher.
               </h2>
@@ -232,15 +233,15 @@ export default function PaginaInicial() {
                 público.
               </p>
             </div>
-            <div className="mt-10 grid border-y md:grid-cols-2">
-              <div className="py-6 md:pr-10">
+            <div className="home-sequencia mt-10 grid border-y md:grid-cols-2">
+              <div data-home-reveal="linha" className="py-6 md:pr-10">
                 <h3 className="font-display text-2xl font-semibold tracking-tight">Corte e barba</h3>
                 <p className="mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
                   Mostre cada atendimento separadamente, com seu tempo, valor
                   e regra de cobrança.
                 </p>
               </div>
-              <div className="border-t py-6 md:border-l md:border-t-0 md:pl-10">
+              <div data-home-reveal="linha" className="border-t py-6 md:border-l md:border-t-0 md:pl-10">
                 <h3 className="font-display text-2xl font-semibold tracking-tight">Cabelo e beleza</h3>
                 <p className="mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
                   Escova, manicure e outros serviços seguem o mesmo caminho de
@@ -250,7 +251,7 @@ export default function PaginaInicial() {
             </div>
           </div>
           <div className="border-t bg-background/60">
-            <div className="mx-auto grid max-w-7xl gap-5 px-4 py-6 sm:px-6 lg:grid-cols-[minmax(12rem,0.7fr)_1.3fr] lg:items-center lg:px-8">
+            <div data-home-reveal="linha" className="mx-auto grid max-w-7xl gap-5 px-4 py-6 sm:px-6 lg:grid-cols-[minmax(12rem,0.7fr)_1.3fr] lg:items-center lg:px-8">
               <div>
                 <p className="text-sm font-semibold text-primary">
                   Quando existe pagamento antecipado
@@ -284,7 +285,7 @@ export default function PaginaInicial() {
           id="precos"
           className="mx-auto grid max-w-7xl gap-10 px-4 py-14 sm:px-6 sm:py-20 lg:grid-cols-2 lg:items-start lg:gap-20 lg:px-8"
         >
-          <div>
+          <div data-home-reveal>
             <h2 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">
               Seu trabalho tem valor.
               <br />
@@ -315,7 +316,7 @@ export default function PaginaInicial() {
               </p>
             </div>
           </div>
-          <div className="rounded-xl border border-primary/30 bg-card p-6 sm:p-8">
+          <div data-home-reveal="visual" className="rounded-xl border border-primary/30 bg-card p-6 sm:p-8">
             <h3 className="font-display text-xl font-semibold">Todos os recursos incluídos</h3>
             <div className={ofertaNovaAtiva ? "mt-5 grid border-y sm:grid-cols-2" : "mt-5 border-y"}>
               <div className={ofertaNovaAtiva ? "py-5 sm:pr-5" : "py-5"}>

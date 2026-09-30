@@ -202,6 +202,12 @@
 }
 
 /* Movimento restrito à home: preserva rolagem nativa e conteúdo sem JavaScript. */
+[data-home-motion] {
+  --home-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --home-ease-feedback: cubic-bezier(0.23, 1, 0.32, 1);
+  --home-distancia: 1.25rem;
+}
+
 [data-home-motion] main section[id] {
   scroll-margin-top: 5.5rem;
 }
@@ -211,29 +217,106 @@
     scroll-behavior: smooth;
   }
 
-  .home-introducao > * {
-    animation: home-entrada 620ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  [data-home-motion] .home-introducao > * {
+    animation: home-entrada 640ms var(--home-ease-out) both;
   }
 
-  .home-introducao > :nth-child(2) {
-    animation-delay: 70ms;
-  }
-  .home-introducao > :nth-child(3) {
-    animation-delay: 140ms;
-  }
-  .home-produto-inicial {
-    animation: home-entrada 780ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  [data-home-motion] .home-introducao > :nth-child(2) {
+    animation-delay: 60ms;
   }
 
-  [data-home-motion] a[data-slot="button"] {
-    transition-property:
-      color, background-color, border-color, box-shadow, transform;
-    transition-duration: 180ms;
-    transition-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+  [data-home-motion] .home-introducao > :nth-child(3) {
+    animation-delay: 120ms;
   }
 
-  [data-home-motion] a[data-slot="button"]:active {
-    transform: translateY(1px) scale(0.98);
+  [data-home-motion] .home-introducao > :nth-child(4) {
+    animation-delay: 180ms;
+  }
+
+  [data-home-motion] .home-introducao > :nth-child(5) {
+    animation-delay: 220ms;
+  }
+
+  [data-home-motion] .home-produto-inicial {
+    animation: home-entrada 800ms var(--home-ease-out) both;
+  }
+
+  [data-home-motion] .home-cena img {
+    animation: home-cena-entrada 1200ms var(--home-ease-out) both;
+  }
+
+  [data-home-motion] [data-home-reveal] {
+    --home-reveal-inicio: translate3d(0, var(--home-distancia), 0);
+    --home-reveal-duracao: 640ms;
+    --home-reveal-atraso: 0ms;
+  }
+
+  [data-home-motion] [data-home-reveal="linha"] {
+    --home-reveal-inicio: translate3d(0, 0.75rem, 0);
+    --home-reveal-duracao: 520ms;
+  }
+
+  [data-home-motion] [data-home-reveal="visual"] {
+    --home-reveal-inicio: translate3d(0, var(--home-distancia), 0) scale(0.985);
+    --home-reveal-duracao: 760ms;
+  }
+
+  [data-home-motion] .home-sequencia > [data-home-reveal]:nth-child(2) {
+    --home-reveal-atraso: 60ms;
+  }
+
+  [data-home-motion] .home-sequencia > [data-home-reveal]:nth-child(3) {
+    --home-reveal-atraso: 120ms;
+  }
+
+  [data-home-motion] [data-home-reveal-state="pending"] {
+    opacity: 0;
+    transform: var(--home-reveal-inicio);
+  }
+
+  [data-home-motion] [data-home-reveal-state="visible"] {
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity 420ms ease-out var(--home-reveal-atraso),
+      transform var(--home-reveal-duracao) var(--home-ease-out) var(--home-reveal-atraso);
+  }
+
+  [data-home-motion] [data-home-reveal]:focus-within {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  [data-home-motion] :is(a, button)[data-slot="button"],
+  [data-home-motion] .home-link {
+    transition:
+      color 180ms ease,
+      background-color 180ms ease,
+      border-color 180ms ease,
+      box-shadow 180ms ease,
+      opacity 180ms ease,
+      transform 160ms var(--home-ease-feedback);
+  }
+
+  [data-home-motion] :is(a, button)[data-slot="button"]:active:not(:disabled):not([aria-disabled="true"]) {
+    transform: scale(0.97);
+    transition-duration: 100ms;
+  }
+
+  [data-home-motion] main :is(a[data-slot="button"], .home-link) > svg {
+    transition: transform 200ms var(--home-ease-feedback);
+  }
+
+  @media (max-width: 639px) {
+    [data-home-motion] {
+      --home-distancia: 0.75rem;
+    }
+
+    [data-home-motion] [data-home-reveal="visual"] {
+      --home-reveal-inicio: translate3d(0, var(--home-distancia), 0);
+      --home-reveal-duracao: 600ms;
+    }
   }
 
   @media (hover: hover) and (pointer: fine) {
@@ -241,12 +324,30 @@
       transform: translateY(-2px);
     }
 
-    [data-home-motion] main a[data-slot="button"] > svg {
-      transition: transform 180ms cubic-bezier(0.23, 1, 0.32, 1);
+    [data-home-motion] main :is(a[data-slot="button"], .home-link):hover > svg {
+      transform: translateX(3px);
     }
 
-    [data-home-motion] main a[data-slot="button"]:hover > svg {
-      transform: translateX(3px);
+    [data-home-motion] header nav[aria-label="Principal"] a[data-variant="ghost"] {
+      position: relative;
+    }
+
+    [data-home-motion] header nav[aria-label="Principal"] a[data-variant="ghost"]::after {
+      position: absolute;
+      right: 1rem;
+      bottom: 0.3rem;
+      left: 1rem;
+      height: 1px;
+      background: currentColor;
+      content: "";
+      opacity: 0.4;
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform 220ms var(--home-ease-out);
+    }
+
+    [data-home-motion] header nav[aria-label="Principal"] a[data-variant="ghost"]:hover::after {
+      transform: scaleX(1);
     }
   }
 }
@@ -254,9 +355,26 @@
 /* A entrada do hero não esconde título ou imagem durante o carregamento. */
 @keyframes home-entrada {
   from {
-    transform: translateY(16px);
+    transform: translate3d(0, 0.875rem, 0);
   }
   to {
-    transform: translateY(0);
+    transform: none;
+  }
+}
+
+@keyframes home-cena-entrada {
+  from {
+    transform: scale(1.025);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@media print {
+  [data-home-motion] [data-home-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
   }
 }
