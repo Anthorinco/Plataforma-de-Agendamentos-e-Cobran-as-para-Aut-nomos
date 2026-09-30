@@ -89,19 +89,19 @@ async function main() {
 
   try {
     // 1. Suporte a override manual explícito (ex: /effort max, /model sol, --model astra)
-    const effortMatch = prompt.match(/\b(?:--effort|\/effort|effort:)\s*(low|medium|high|xhigh|max)\b/i);
-    const modelMatch = prompt.match(/\b(?:--model|\/model|model:)\s*(gpt-6-luna|gpt-6-sol|gpt-6-astra|luna|sol|astra)\b/i);
+    const effortMatch = prompt.match(/(?:^|\s)(?:--effort|\/effort|effort:)\s*(low|medium|high|xhigh|max)\b/i);
+    const modelMatch = prompt.match(/(?:^|\s)(?:--model|\/model|model:)\s*(gpt-6(?:\.1)?-luna|gpt-6(?:\.1)?-sol|gpt-6(?:\.1)?-astra|6\.1|luna|sol|astra)\b/i);
 
     let res: ModelAndEffortResult;
 
     if (effortMatch || modelMatch) {
-      const explicitEffort = (effortMatch ? effortMatch[1].toLowerCase() : "medium") as ReasoningEffortLevel;
-      let explicitModel: CodexModelSlug = "gpt-6-sol";
+      const explicitEffort = (effortMatch ? effortMatch[1].toLowerCase() : "high") as ReasoningEffortLevel;
+      let explicitModel: CodexModelSlug = "gpt-6.1-sol";
       if (modelMatch) {
         const rawModel = modelMatch[1].toLowerCase();
         if (rawModel.includes("astra")) explicitModel = "gpt-6-astra";
         else if (rawModel.includes("luna")) explicitModel = "gpt-6-luna";
-        else explicitModel = "gpt-6-sol";
+        else explicitModel = "gpt-6.1-sol";
       }
 
       const scoreMap: Record<string, number> = { low: 1, medium: 2, high: 3, xhigh: 4, max: 5 };

@@ -94,7 +94,7 @@ export class JevDriver implements ClassifierDriver {
     contextoAdicional?: string;
   }): Promise<{
     effort: "low" | "medium" | "high" | "xhigh" | "max";
-    model: "gpt-6-luna" | "gpt-6-sol" | "gpt-6-astra";
+    model: "gpt-6-luna" | "gpt-6.1-sol" | "gpt-6-astra";
     confidence: number;
     score: number;
     rationale: string;
@@ -129,7 +129,7 @@ export class JevDriver implements ClassifierDriver {
     const score = scores[effort] ?? 3;
 
     // Regra estrita: gpt-6-astra apenas para complexidade absurda
-    let model: "gpt-6-luna" | "gpt-6-sol" | "gpt-6-astra" = "gpt-6-sol";
+    let model: "gpt-6-luna" | "gpt-6.1-sol" | "gpt-6-astra" = "gpt-6.1-sol";
     const promptLower = input.prompt.toLowerCase();
     const isAbsurdamenteComplexo =
       effort === "max" &&
@@ -143,21 +143,34 @@ export class JevDriver implements ClassifierDriver {
     } else if (effort === "low") {
       model = "gpt-6-luna";
     } else {
-      model = "gpt-6-sol";
+      model = "gpt-6.1-sol";
+    }
+
+    // Elevação de Reasoning Effort para o gpt-6.1-sol por maior economia
+    let finalEffort = effort;
+    let finalScore = score;
+    if (model === "gpt-6.1-sol") {
+      if (effort === "medium") {
+        finalEffort = "high";
+        finalScore = 3;
+      } else if (effort === "high") {
+        finalEffort = "xhigh";
+        finalScore = 4;
+      }
     }
 
     return {
-      effort,
+      effort: finalEffort,
       model,
-      score,
+      score: finalScore,
       confidence: dados.confidence,
-      rationale: `Classificado via Jev System-One para ${effort.toUpperCase()} e modelo ${model}.`,
+      rationale: `Classificado via Jev System-One para ${finalEffort.toUpperCase()} e modelo ${model}.`,
       suggested_approach:
         model === "gpt-6-luna"
           ? "Execução ágil e direta"
           : model === "gpt-6-astra"
             ? "Análise formal exaustiva e validação rigorosa de segurança"
-            : "Planejamento estruturado e desenvolvimento padrão",
+            : "Planejamento estruturado e desenvolvimento com reasoning effort ampliado",
       driver: this.nome,
     };
   }
@@ -167,7 +180,7 @@ export class JevDriver implements ClassifierDriver {
     contextoAdicional?: string;
   }): Promise<{
     effort: "low" | "medium" | "high" | "xhigh" | "max";
-    model: "gpt-6-luna" | "gpt-6-sol" | "gpt-6-astra";
+    model: "gpt-6-luna" | "gpt-6.1-sol" | "gpt-6-astra";
     confidence: number;
     score: number;
     rationale: string;

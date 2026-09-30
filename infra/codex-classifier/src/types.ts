@@ -38,7 +38,7 @@ export type NoulResult = Readonly<{
 
 export type ReasoningEffortLevel = "low" | "medium" | "high" | "xhigh" | "max";
 
-export type CodexModelSlug = "gpt-6-luna" | "gpt-6-sol" | "gpt-6-astra";
+export type CodexModelSlug = "gpt-6-luna" | "gpt-6.1-sol" | "gpt-6-astra";
 
 export type ReasoningEffortInput = Readonly<{
   prompt: string;

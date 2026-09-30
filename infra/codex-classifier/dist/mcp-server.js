@@ -108,7 +108,7 @@ const FERRAMENTAS = [
     },
     {
         name: "classificar_modelo_e_esforco",
-        description: "Classificador automatizado do Codex para Seleção de Modelo (gpt-6-luna, gpt-6-sol, gpt-6-astra) e Reasoning Effort (low, medium, high, xhigh, max). O Astra é restrito a tarefas com nível extremo de complexidade.",
+        description: "Classificador automatizado do Codex para Seleção de Modelo (gpt-6-luna, gpt-6.1-sol, gpt-6-astra) e Reasoning Effort (low, medium, high, xhigh, max). O Astra é restrito a tarefas com nível extremo de complexidade.",
         inputSchema: {
             type: "object",
             properties: {
@@ -126,7 +126,7 @@ const FERRAMENTAS = [
     },
     {
         name: "classify_model_and_effort",
-        description: "Automated Codex classifier for Model Selection ('gpt-6-luna', 'gpt-6-sol', 'gpt-6-astra') and Reasoning Effort ('low', 'medium', 'high', 'xhigh', 'max'). Astra is reserved strictly for absurdly complex tasks.",
+        description: "Automated Codex classifier for Model Selection ('gpt-6-luna', 'gpt-6.1-sol', 'gpt-6-astra') and Reasoning Effort ('low', 'medium', 'high', 'xhigh', 'max'). Astra is reserved strictly for absurdly complex tasks.",
         inputSchema: {
             type: "object",
             properties: {
