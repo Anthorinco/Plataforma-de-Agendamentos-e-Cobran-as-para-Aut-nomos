@@ -69,11 +69,22 @@ export function MovimentoHome({ children, className }: MovimentoHomeProps) {
       }
     }
 
-    prepararMovimento();
+    // Prepara os reveals fora do trabalho prioritário de hidratação da home.
+    let tarefaInativa: number | undefined;
+    let tarefaAdiada: ReturnType<typeof setTimeout> | undefined;
+    if ("requestIdleCallback" in window) {
+      tarefaInativa = window.requestIdleCallback(prepararMovimento, {
+        timeout: 1000,
+      });
+    } else {
+      tarefaAdiada = setTimeout(prepararMovimento, 200);
+    }
     preferencia.addEventListener("change", prepararMovimento);
     raiz.addEventListener("focusin", revelarAoFocar);
 
     return () => {
+      if (tarefaInativa !== undefined) window.cancelIdleCallback(tarefaInativa);
+      if (tarefaAdiada !== undefined) clearTimeout(tarefaAdiada);
       observador?.disconnect();
       preferencia.removeEventListener("change", prepararMovimento);
       raiz.removeEventListener("focusin", revelarAoFocar);

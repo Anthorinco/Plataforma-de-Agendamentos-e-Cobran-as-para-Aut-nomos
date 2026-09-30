@@ -25,7 +25,7 @@ export function Marca({ compacta = false, className, tamanho = 32 }: MarcaProps)
         alt=""
         width={tamanho}
         height={tamanho}
-        unoptimized
+        sizes={`${tamanho}px`}
         className="shrink-0 mix-blend-multiply dark:hidden"
       />
       <Image
@@ -33,7 +33,7 @@ export function Marca({ compacta = false, className, tamanho = 32 }: MarcaProps)
         alt=""
         width={tamanho}
         height={tamanho}
-        unoptimized
+        sizes={`${tamanho}px`}
         className="hidden shrink-0 mix-blend-screen dark:block"
       />
       {compacta ? null : (

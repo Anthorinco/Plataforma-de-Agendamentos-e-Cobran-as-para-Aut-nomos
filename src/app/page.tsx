@@ -1,4 +1,4 @@
-import Image from "next/image";
+import Image, { getImageProps } from "next/image";
 import {
   ArrowRightIcon,
   CheckIcon,
@@ -40,6 +40,15 @@ const etapas = [
       "Confira o pagamento no seu banco quando houver valor antecipado e decida se confirma a reserva. O pedido não vira confirmação sozinho.",
   },
 ];
+
+const tamanhosCena =
+  "(min-width: 1280px) 747px, (min-width: 1024px) 58.33vw, 100vw";
+const { props: cenaDesktop } = getImageProps({
+  src: "/imagens/cenas-oficios-v2.webp",
+  alt: "",
+  fill: true,
+  sizes: tamanhosCena,
+});
 
 export default function PaginaInicial() {
   const ofertaNovaAtiva = integracaoMercadoPagoConfigurada();
@@ -88,16 +97,16 @@ export default function PaginaInicial() {
                 <picture className="absolute inset-0">
                   <source
                     media="(min-width: 1024px)"
-                    srcSet="/imagens/cenas-oficios-v2.webp"
+                    srcSet={cenaDesktop.srcSet}
+                    sizes={tamanhosCena}
                   />
                   <Image
                     src="/imagens/cenas-oficios-v1.webp"
                     alt="Cena editorial ilustrativa: barbeiro corta o cabelo de um cliente enquanto profissional cuida de cabelos cacheados"
                     fill
-                    unoptimized
                     loading="eager"
                     fetchPriority="high"
-                    sizes="(max-width: 1023px) 100vw, 58vw"
+                    sizes={tamanhosCena}
                     className="object-contain"
                   />
                 </picture>

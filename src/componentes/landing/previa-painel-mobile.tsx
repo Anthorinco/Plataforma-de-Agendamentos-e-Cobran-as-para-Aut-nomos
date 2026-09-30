@@ -30,7 +30,7 @@ export function PreviaPainelMobile() {
               alt=""
               width={20}
               height={20}
-              unoptimized
+              sizes="20px"
               className="mix-blend-multiply dark:hidden"
             />
             <Image
@@ -38,7 +38,7 @@ export function PreviaPainelMobile() {
               alt=""
               width={20}
               height={20}
-              unoptimized
+              sizes="20px"
               className="hidden mix-blend-screen dark:block"
             />
             <span className="font-display text-sm font-bold">agendaJá</span>
