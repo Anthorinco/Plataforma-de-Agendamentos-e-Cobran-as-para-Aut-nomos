@@ -90,26 +90,26 @@ export function CabecalhoPublico() {
               <nav className="grid gap-1 px-4" aria-label="Menu móvel">
                 {links.map((link) => (
                   <SheetClose asChild key={link.href}>
-                    <Button asChild variant="ghost" className="justify-start">
+                    <Button asChild variant="ghost" className="min-h-11 justify-start">
                       <Link href={link.href}>{link.rotulo}</Link>
                     </Button>
                   </SheetClose>
                 ))}
                 <Show when="signed-out">
                   <SheetClose asChild>
-                    <Button asChild variant="ghost" className="justify-start">
+                    <Button asChild variant="ghost" className="min-h-11 justify-start">
                       <Link href="/entrar">Entrar</Link>
                     </Button>
                   </SheetClose>
                   <SheetClose asChild>
-                    <Button asChild className="mt-2">
+                    <Button asChild className="mt-2 min-h-11">
                       <Link href="/cadastro">Criar meu perfil grátis</Link>
                     </Button>
                   </SheetClose>
                 </Show>
                 <Show when="signed-in">
                   <SheetClose asChild>
-                    <Button asChild className="mt-2">
+                    <Button asChild className="mt-2 min-h-11">
                       <Link href="/painel">Abrir painel</Link>
                     </Button>
                   </SheetClose>

@@ -576,9 +576,9 @@ export function PainelAssinatura({
               </dd>
             </div>
           ) : assinatura.fimPeriodoAtual ? (
-            <div className="border-t pt-4 rounded-md bg-emerald-500/5 -mx-4 px-4 py-3 border border-emerald-500/20">
-              <dt className="text-xs font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
-                <BadgeCheckIcon className="size-4" />
+            <div className="-mx-4 rounded-md border border-success/25 bg-success-muted px-4 py-3">
+              <dt className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-success">
+                <BadgeCheckIcon className="size-4" aria-hidden="true" />
                 {assinatura.estado === "CANCELAMENTO_AGENDADO"
                   ? "Acesso até"
                   : "Acesso liberado até"}
@@ -676,8 +676,8 @@ export function PainelAssinatura({
                   <div className="flex items-center justify-between gap-3 rounded-lg border bg-muted/20 px-3 py-2.5">
                     <div className="flex items-center gap-2 text-xs text-muted-foreground">
                       <span className="relative flex size-2">
-                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-500 opacity-75"></span>
-                        <span className="relative inline-flex rounded-full size-2 bg-emerald-500"></span>
+                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-success opacity-75"></span>
+                        <span className="relative inline-flex rounded-full size-2 bg-success"></span>
                       </span>
                       <span>Aguardando transferência...</span>
                     </div>

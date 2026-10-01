@@ -7,7 +7,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 
-import { formatarDinheiro, formatarHora } from "@/compartilhado/formatacao";
+import { formatarDinheiro } from "@/compartilhado/formatacao";
 import { resolverContextoPainel } from "@/componentes/painel/contexto-painel";
 import { CabecalhoPagina } from "@/componentes/painel/cabecalho-pagina";
 import { ErroConteudo } from "@/componentes/estado-conteudo";
@@ -29,7 +29,7 @@ import { obterIntervaloSemanaNoFuso } from "@/modulos/agenda/calendario";
 import { ReservasPendentes } from "@/modulos/agenda/componentes/reservas-pendentes";
 import { auth } from "@clerk/nextjs/server";
 
-import { BadgeEstadoReserva } from "@/modulos/agenda/componentes/estado-reserva";
+import { ProximosAtendimentos } from "@/modulos/agenda/componentes/proximos-atendimentos";
 import { obterMinhaAssinaturaAction } from "@/modulos/assinaturas/acoes";
 import { obterMeuPerfilProfissionalAction } from "@/modulos/perfis/acoes";
 import { obterPrisma } from "@/compartilhado/prisma";
@@ -101,12 +101,6 @@ export default async function PaginaInicialPainel() {
   ]);
   const contexto = resolverContextoPainel({ perfil, assinatura });
   const proximas = agenda.sucesso ? agenda.dados.reservas.slice(0, 4) : [];
-  const formatadorDia = new Intl.DateTimeFormat("pt-BR", {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    timeZone: dadosPerfil.fusoHorario,
-  });
 
   return (
     <>
@@ -192,72 +186,13 @@ export default async function PaginaInicialPainel() {
         </Alert>
       ) : null}
 
-      <Card className="mt-8 gap-0 overflow-hidden py-0">
-        <CardHeader className="border-b px-4 py-4 sm:px-6">
-          <CardTitle className="font-display text-lg">
-            Próximos atendimentos
-          </CardTitle>
-          <CardDescription>
-            Horário local, serviço e situação de cada reserva.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="divide-y px-2 sm:px-4">
-          {agenda.sucesso && proximas.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-8 text-center">
-              <p className="text-sm text-muted-foreground">
-                Nenhum atendimento agendado para os próximos 7 dias.
-              </p>
-              <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-                <Button asChild variant="outline" size="sm">
-                  <Link href="/painel/agenda">
-                    <CalendarDaysIcon className="size-4" aria-hidden="true" />
-                    Consultar agenda completa
-                  </Link>
-                </Button>
-                {dadosPerfil.slug ? (
-                  <Button asChild variant="ghost" size="sm">
-                    <Link href={`/p/${dadosPerfil.slug}`}>
-                      Ver link de agendamentos
-                      <ArrowRightIcon className="size-4" aria-hidden="true" />
-                    </Link>
-                  </Button>
-                ) : null}
-              </div>
-            </div>
-          ) : null}
-          {proximas.map((reserva) => (
-            <Link
-              href="/painel/agenda"
-              key={reserva.id}
-              className="group grid grid-cols-[4.5rem_minmax(0,1fr)] gap-3 px-2 py-4 transition-colors hover:bg-muted/50 sm:grid-cols-[5.5rem_minmax(0,1fr)] sm:gap-5 sm:px-3"
-            >
-              <time dateTime={reserva.inicio} className="flex flex-col border-r pr-2 sm:pr-4">
-                <span className="font-display text-xl font-semibold tabular-nums leading-none">
-                  {formatarHora(reserva.inicio, dadosPerfil.fusoHorario)}
-                </span>
-                <span className="mt-1 text-xs text-muted-foreground">
-                  {formatadorDia.format(new Date(reserva.inicio))}
-                </span>
-              </time>
-              <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                <div className="min-w-0">
-                  <p className="break-words font-semibold">{reserva.cliente.nome}</p>
-                  <p className="mt-0.5 break-words text-sm text-muted-foreground">
-                    {reserva.servicos.map((item) => item.nome).join(", ")}
-                  </p>
-                </div>
-                <span className="flex shrink-0 items-center gap-3">
-                  <BadgeEstadoReserva estado={reserva.estado} />
-                  <ArrowRightIcon
-                    className="size-4 shrink-0 text-muted-foreground"
-                    aria-hidden="true"
-                  />
-                </span>
-              </div>
-            </Link>
-          ))}
-        </CardContent>
-      </Card>
+      <ProximosAtendimentos
+        className="mt-8"
+        reservas={proximas}
+        fusoHorario={dadosPerfil.fusoHorario}
+        perfilSlug={dadosPerfil.slug}
+        mostrarEstadoVazio={agenda.sucesso}
+      />
       <div className="mt-6">
         {agenda.sucesso ? (
           <section

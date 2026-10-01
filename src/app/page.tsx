@@ -14,7 +14,6 @@ import { MolduraProduto } from "@/componentes/landing/moldura-produto";
 import { PreviaPainelMobile } from "@/componentes/landing/previa-painel-mobile";
 import { RodapePublico } from "@/componentes/rodape-publico";
 import { Button } from "@/componentes/ui/button";
-import { integracaoMercadoPagoConfigurada } from "@/modulos/assinaturas/configuracao-precos";
 import { PLANO_ANUAL, PLANO_MENSAL } from "@/modulos/assinaturas/plano";
 
 export const metadata: Metadata = {
@@ -42,19 +41,18 @@ const etapas = [
 ];
 
 export default function PaginaInicial() {
-  const ofertaNovaAtiva = integracaoMercadoPagoConfigurada();
   const mensal = PLANO_MENSAL;
   return (
     <MovimentoHome className="min-h-dvh bg-background text-foreground">
       <CabecalhoPublico />
       <main id="conteudo-principal">
         <section className="border-b bg-card">
-          <div className="mx-auto grid max-w-7xl lg:min-h-[38rem] lg:grid-cols-12">
-            <div className="home-introducao flex flex-col justify-center px-4 py-8 sm:px-6 sm:py-14 lg:col-span-5 lg:px-8 lg:py-20">
+          <div className="mx-auto grid max-w-7xl lg:min-h-[34rem] lg:grid-cols-12">
+            <div className="home-introducao flex flex-col justify-center px-4 py-8 sm:px-6 sm:py-14 lg:col-span-6 lg:px-8 lg:py-16">
               <p className="mb-4 border-l-2 border-primary pl-3 text-sm font-semibold text-primary sm:mb-6">
                 Para quem atende em barbearias e salões
               </p>
-              <h1 className="max-w-xl font-display text-[clamp(2.4rem,5vw,4.2rem)] font-semibold leading-[1.04] tracking-[-0.035em]">
+              <h1 className="max-w-xl font-display text-[clamp(2.4rem,5vw,4.2rem)] font-semibold leading-[1.08] tracking-[-0.035em] lg:text-[clamp(2.25rem,3.5vw,2.75rem)]">
                 Seu serviço em destaque.
                 <span className="mt-1.5 block text-muted-foreground sm:mt-2">
                   Sua agenda nas suas mãos.
@@ -79,11 +77,8 @@ export default function PaginaInicial() {
                   <ArrowRightIcon className="size-4" aria-hidden="true" />
                 </Link>
               </div>
-              <p className="mt-3 text-sm text-muted-foreground sm:mt-4">
-                14 dias de teste a partir do salvamento do perfil.
-              </p>
             </div>
-            <figure className="home-produto-inicial flex min-w-0 flex-col border-t lg:col-span-7 lg:border-l lg:border-t-0">
+            <figure className="home-produto-inicial flex min-w-0 flex-col border-t lg:col-span-6 lg:border-l lg:border-t-0">
               <div className="home-cena relative aspect-[3/2] overflow-hidden bg-muted lg:aspect-square">
                 <ImagemCenaOficios />
               </div>
@@ -151,13 +146,13 @@ export default function PaginaInicial() {
           </div>
         </section>
 
-        <section className="border-y bg-primary text-primary-foreground dark:bg-secondary dark:text-foreground">
+        <section className="border-y bg-secondary/60 text-foreground">
           <div className="mx-auto grid max-w-7xl items-center gap-8 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-12 lg:gap-12 lg:px-8">
             <div data-home-reveal className="lg:col-span-4">
               <h2 className="font-display text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">
                 Primeiro, o que precisa de você. Depois, quem vem atender.
               </h2>
-              <p className="mt-5 max-w-md leading-relaxed opacity-85">
+              <p className="mt-5 max-w-md leading-relaxed text-muted-foreground">
                 Pedidos pendentes aparecem antes dos próximos atendimentos.
                 Hora, serviço e situação ficam juntos para você decidir com
                 segurança.
@@ -180,7 +175,7 @@ export default function PaginaInicial() {
                   sizes="(max-width: 1023px) 100vw, 66vw"
                 />
               </div>
-              <figcaption className="mt-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2 text-xs leading-relaxed text-primary-foreground/80 max-sm:px-4 dark:text-muted-foreground">
+              <figcaption className="mt-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2 text-xs leading-relaxed text-muted-foreground max-sm:px-4">
                 <span>
                   Prévia ilustrativa com dados fictícios. O painel real mostra as
                   reservas do seu perfil.
@@ -189,7 +184,7 @@ export default function PaginaInicial() {
                   href="/prints/dashboard-claro-v3.webp"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="hidden min-h-11 items-center font-semibold text-primary-foreground underline underline-offset-4 sm:inline-flex dark:hidden"
+                  className="hidden min-h-11 items-center font-semibold text-foreground underline underline-offset-4 sm:inline-flex dark:hidden"
                 >
                   Ampliar prévia <span className="sr-only">(abre em nova aba)</span>
                 </a>
@@ -268,7 +263,7 @@ export default function PaginaInicial() {
 
         <section
           id="precos"
-          className="mx-auto grid max-w-7xl gap-10 px-4 py-14 sm:px-6 sm:py-20 lg:grid-cols-2 lg:items-start lg:gap-20 lg:px-8"
+          className="mx-auto grid max-w-7xl gap-10 px-4 py-14 sm:px-6 sm:py-20 lg:grid-cols-[minmax(0,0.7fr)_minmax(0,1.3fr)] lg:items-start lg:gap-12 lg:px-8"
         >
           <div data-home-reveal>
             <h2 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">
@@ -278,10 +273,9 @@ export default function PaginaInicial() {
             </h2>
             <p className="mt-5 max-w-lg text-lg leading-relaxed text-muted-foreground">
               Experimente todos os recursos por 14 dias, contados a partir do
-              primeiro salvamento do seu perfil. Para continuar depois do teste,{" "}
-              {ofertaNovaAtiva
-                ? "escolha entre a cobrança mensal e a anual. Não cobramos comissão por atendimento."
-                : "assine o plano mensal. Não cobramos comissão por atendimento."}
+              primeiro salvamento do seu perfil. Para continuar depois do teste,
+              escolha entre a cobrança anual e a mensal. Não cobramos comissão
+              por atendimento.
             </p>
             <div className="mt-7 flex gap-3 border-t pt-6">
               <ShieldCheckIcon
@@ -301,35 +295,62 @@ export default function PaginaInicial() {
               </p>
             </div>
           </div>
-          <div data-home-reveal="visual" className="rounded-xl border border-primary/30 bg-card p-6 sm:p-8">
-            <h3 className="font-display text-xl font-semibold">Todos os recursos incluídos</h3>
-            <div className={ofertaNovaAtiva ? "mt-5 grid border-y sm:grid-cols-2" : "mt-5 border-y"}>
-              <div className={ofertaNovaAtiva ? "py-5 sm:pr-5" : "py-5"}>
-                <p className="text-sm font-semibold">Mensal</p>
-                <p className="mt-2 flex flex-wrap items-baseline gap-1">
-                  <strong className="font-display text-4xl font-semibold tracking-tight">
+          <div data-home-reveal="visual" className="min-w-0">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <article aria-labelledby="plano-anual" className="flex min-w-0 flex-col rounded-xl border border-primary/40 bg-primary/5 p-6 shadow-sm">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <h3 id="plano-anual" className="font-display text-xl font-semibold text-primary">
+                    Plano anual
+                  </h3>
+                  <p className="rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground">
+                    Economize {formatarDinheiro(PLANO_ANUAL.economiaAnualCentavos)}
+                  </p>
+                </div>
+                <p className="mt-6 flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                  <strong className="font-display text-[2.75rem] font-semibold leading-none tracking-tight sm:text-5xl">
+                    {formatarDinheiro(PLANO_ANUAL.precoMensalEquivalenteCentavos)}
+                  </strong>
+                  <span className="text-sm text-muted-foreground">/mês, em média</span>
+                </p>
+                <p className="mt-4 text-sm font-semibold">
+                  {formatarDinheiro(PLANO_ANUAL.precoCentavos)} cobrados uma vez por ano.
+                </p>
+                <p className="mb-6 mt-2 text-sm leading-relaxed text-muted-foreground">
+                  12 meses de acesso. A cobrança se repete a cada ano até você
+                  cancelar. A economia é comparada a 12 mensalidades.
+                </p>
+                <Button asChild size="lg" className="mt-auto h-12 w-full">
+                  <Link href="/cadastro">
+                    Criar meu perfil grátis
+                    <ArrowRightIcon aria-hidden="true" />
+                  </Link>
+                </Button>
+              </article>
+              <article aria-labelledby="plano-mensal" className="flex min-w-0 flex-col rounded-xl border bg-card p-6">
+                <h3 id="plano-mensal" className="font-display text-xl font-semibold">
+                  Plano mensal
+                </h3>
+                <p className="mt-6 flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                  <strong className="font-display text-4xl font-semibold leading-none tracking-tight sm:text-[2.5rem]">
                     {formatarDinheiro(mensal.precoCentavos)}
                   </strong>
                   <span className="text-sm text-muted-foreground">/mês</span>
                 </p>
-                <p className="mt-2 text-sm text-muted-foreground">Cobrado todo mês. Cancele a renovação quando quiser.</p>
-              </div>
-              {ofertaNovaAtiva ? (
-                <div className="border-t py-5 sm:border-l sm:border-t-0 sm:pl-5">
-                  <p className="text-sm font-semibold text-primary">Anual · economize {formatarDinheiro(PLANO_ANUAL.economiaAnualCentavos)} em 12 meses</p>
-                  <p className="mt-2 flex flex-wrap items-baseline gap-1">
-                    <strong className="font-display text-4xl font-semibold tracking-tight">
-                      {formatarDinheiro(PLANO_ANUAL.precoMensalEquivalenteCentavos)}
-                    </strong>
-                    <span className="text-sm text-muted-foreground">/mês, em média</span>
-                  </p>
-                  <p className="mt-2 text-sm text-muted-foreground">
-                    Você paga {formatarDinheiro(PLANO_ANUAL.precoCentavos)} por 12 meses de acesso. A cobrança se repete a cada ano até você cancelar.
-                  </p>
-                </div>
-              ) : null}
+                <p className="mt-4 text-sm font-semibold">Cobrado todo mês.</p>
+                <p className="mb-6 mt-2 text-sm leading-relaxed text-muted-foreground">
+                  Acesso a todos os recursos, com renovação mensal.
+                  Cancele a renovação quando quiser.
+                </p>
+                <Button asChild variant="outline" size="lg" className="mt-auto h-12 w-full">
+                  <Link href="/cadastro">
+                    Criar meu perfil grátis
+                    <ArrowRightIcon aria-hidden="true" />
+                  </Link>
+                </Button>
+              </article>
             </div>
-            <ul className="mb-7 grid gap-3 border-b py-6 text-sm">
+            <h3 className="mt-6 font-display text-base font-semibold">Todos os recursos nos dois planos</h3>
+            <ul className="grid gap-3 border-b py-6 text-sm">
               {[
                 "Perfil público e link para agendamento",
                 "Catálogo de serviços, preços e regras de cobrança",
@@ -346,17 +367,11 @@ export default function PaginaInicial() {
                 </li>
               ))}
             </ul>
-            <Button asChild size="lg" className="h-12 w-full text-base">
-              <Link href="/cadastro">
-                Criar meu perfil grátis
-                <ArrowRightIcon aria-hidden="true" />
-              </Link>
-            </Button>
-            <p className="mt-3 text-center text-sm text-muted-foreground">
+            <p className="mt-5 text-center text-sm text-muted-foreground">
               14 dias de teste. Sem cartão para começar.
             </p>
             <p className="mt-5 text-center text-xs leading-relaxed text-muted-foreground">
-              Assinatura {ofertaNovaAtiva ? "mensal ou anual" : "mensal"} processada pelo Mercado Pago.{" "}
+              Assinatura anual ou mensal processada pelo Mercado Pago.{" "}
               <Link href="/termos" className="underline underline-offset-4">
                 Termos de uso
               </Link>

@@ -10,7 +10,7 @@ import cena1280WebP from "../../../public/imagens/cenas-oficios-mobile-v1-1280.w
 
 const mediaCelular = "(max-width: 639px)";
 const tamanhosCena =
-  "(min-width: 1280px) 747px, (min-width: 1024px) 58.33vw, 100vw";
+  "(min-width: 1280px) 640px, (min-width: 1024px) 50vw, 100vw";
 const fontesAVIF = [cena480AVIF, cena828AVIF, cena1280AVIF]
   .map((imagem) => `${imagem.src} ${imagem.width}w`)
   .join(", ");

@@ -177,9 +177,11 @@
   }
 }
 
-@media (max-width: 767px) and (pointer: coarse) {
+@media (max-width: 767px), (pointer: coarse) {
   button,
   a[data-slot="button"],
+  a[data-slot="sheet-close"],
+  a[data-slot="dialog-close"],
   [role="button"],
   [role="menuitem"],
   [role="tab"],
@@ -188,16 +190,89 @@
   textarea {
     min-height: 44px;
   }
+
+  button,
+  a[data-slot="button"],
+  a[data-slot="sheet-close"],
+  a[data-slot="dialog-close"],
+  [role="button"],
+  [role="menuitem"],
+  [role="tab"] {
+    min-width: 44px;
+  }
 }
 
+/* Movimento reduzido preserva feedback de estado sem deslocar ou escalar. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     scroll-behavior: auto !important;
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    transition-property: color, background-color, border-color, box-shadow, opacity !important;
+    transition-duration: 120ms !important;
+    transition-delay: 0ms !important;
+  }
+
+  .animate-spin,
+  .animate-ping,
+  .animate-bounce,
+  [data-slot="skeleton"] {
+    animation: none !important;
+  }
+
+  :is(
+    [data-slot="sheet-content"],
+    [data-slot="sheet-overlay"],
+    [data-slot="dialog-content"],
+    [data-slot="dialog-overlay"],
+    [data-slot="dropdown-menu-content"],
+    [data-slot="dropdown-menu-sub-content"],
+    [data-slot="popover-content"]
+  )[data-state] {
+    animation-duration: 120ms !important;
+    animation-timing-function: ease-out !important;
+  }
+
+  :is(
+    [data-slot="sheet-content"],
+    [data-slot="sheet-overlay"],
+    [data-slot="dialog-content"],
+    [data-slot="dialog-overlay"],
+    [data-slot="dropdown-menu-content"],
+    [data-slot="dropdown-menu-sub-content"],
+    [data-slot="popover-content"]
+  )[data-state="open"] {
+    animation-name: estado-entrada !important;
+  }
+
+  :is(
+    [data-slot="sheet-content"],
+    [data-slot="sheet-overlay"],
+    [data-slot="dialog-content"],
+    [data-slot="dialog-overlay"],
+    [data-slot="dropdown-menu-content"],
+    [data-slot="dropdown-menu-sub-content"],
+    [data-slot="popover-content"]
+  )[data-state="closed"] {
+    animation-name: estado-saida !important;
+  }
+}
+
+@keyframes estado-entrada {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes estado-saida {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-slot="button"]:not([data-variant="link"]):active:not(:disabled):not([aria-disabled="true"]),
+  button[data-slot="sheet-close"]:active,
+  button[data-slot="dialog-close"]:active {
+    scale: 0.98;
   }
 }
 
@@ -231,10 +306,6 @@
 
   [data-home-motion] .home-introducao > :nth-child(4) {
     animation-delay: 180ms;
-  }
-
-  [data-home-motion] .home-introducao > :nth-child(5) {
-    animation-delay: 220ms;
   }
 
   [data-home-motion] .home-produto-inicial {
@@ -296,12 +367,8 @@
       border-color 180ms ease,
       box-shadow 180ms ease,
       opacity 180ms ease,
+      scale 150ms var(--home-ease-feedback),
       transform 160ms var(--home-ease-feedback);
-  }
-
-  [data-home-motion] :is(a, button)[data-slot="button"]:active:not(:disabled):not([aria-disabled="true"]) {
-    transform: scale(0.97);
-    transition-duration: 100ms;
   }
 
   [data-home-motion] main :is(a[data-slot="button"], .home-link) > svg {
