@@ -4,11 +4,15 @@ import path from "node:path";
 import os from "node:os";
 import { classificarModeloEEsforco } from "./adapter.js";
 function atualizarConfigToml(effort, model) {
-    const configPath = path.join(os.homedir(), ".codex", "config.toml");
+    const configPath = path.join(process.env.CODEX_HOME ?? path.join(os.homedir(), ".codex"), "config.toml");
     if (!fs.existsSync(configPath))
         return;
     try {
-        let conteudo = fs.readFileSync(configPath, "utf-8");
+        const original = fs.readFileSync(configPath, "utf-8");
+        // Só valores na raiz; uma expressão sobre o arquivo inteiro pode alterar um perfil.
+        const firstTable = original.search(/^\s*\[/m);
+        let conteudo = firstTable < 0 ? original : original.slice(0, firstTable);
+        const tables = firstTable < 0 ? "" : original.slice(firstTable);
         // Atualizar model_reasoning_effort
         if (/^model_reasoning_effort\s*=\s*.*$/m.test(conteudo)) {
             conteudo = conteudo.replace(/^model_reasoning_effort\s*=\s*.*$/m, `model_reasoning_effort = "${effort}"`);
@@ -25,7 +29,14 @@ function atualizarConfigToml(effort, model) {
                 conteudo = `model = "${model}"\n` + conteudo;
             }
         }
-        fs.writeFileSync(configPath, conteudo, "utf-8");
+        const temporary = `${configPath}.${process.pid}.tmp`;
+        try {
+            fs.writeFileSync(temporary, conteudo + tables, { mode: fs.statSync(configPath).mode & 0o777 });
+            fs.renameSync(temporary, configPath);
+        }
+        finally {
+            fs.rmSync(temporary, { force: true });
+        }
     }
     catch (err) {
         // Falha silenciosa para não travar o fluxo se o arquivo estiver bloqueado
@@ -33,6 +44,11 @@ function atualizarConfigToml(effort, model) {
     }
 }
 async function main() {
+    // Um classificador iniciado por codex exec não pode invocar outro classificador.
+    if (process.env.CLASSIFIER_ACTIVE === "1") {
+        process.stdout.write(JSON.stringify({ continue: true }) + "\n");
+        return;
+    }
     let rawInput = "";
     process.stdin.setEncoding("utf-8");
     for await (const chunk of process.stdin) {
@@ -55,36 +71,7 @@ async function main() {
         return;
     }
     try {
-        // 1. Suporte a override manual explícito (ex: /effort max, /model sol, --model astra)
-        const effortMatch = prompt.match(/(?:^|\s)(?:--effort|\/effort|effort:)\s*(low|medium|high|xhigh|max)\b/i);
-        const modelMatch = prompt.match(/(?:^|\s)(?:--model|\/model|model:)\s*(gpt-6(?:\.1)?-luna|gpt-6(?:\.1)?-sol|gpt-6(?:\.1)?-astra|6\.1|luna|sol|astra)\b/i);
-        let res;
-        if (effortMatch || modelMatch) {
-            const explicitEffort = (effortMatch ? effortMatch[1].toLowerCase() : "high");
-            let explicitModel = "gpt-6.1-sol";
-            if (modelMatch) {
-                const rawModel = modelMatch[1].toLowerCase();
-                if (rawModel.includes("astra"))
-                    explicitModel = "gpt-6-astra";
-                else if (rawModel.includes("luna"))
-                    explicitModel = "gpt-6-luna";
-                else
-                    explicitModel = "gpt-6.1-sol";
-            }
-            const scoreMap = { low: 1, medium: 2, high: 3, xhigh: 4, max: 5 };
-            res = {
-                effort: explicitEffort,
-                model: explicitModel,
-                score: scoreMap[explicitEffort] ?? 3,
-                confidence: 1.0,
-                rationale: `Definido manualmente pelo usuário via comando explícito no prompt.`,
-                suggested_approach: `Executar turn forçando Modelo '${explicitModel}' e Effort '${explicitEffort.toUpperCase()}'.`,
-                driver: "user-override",
-            };
-        }
-        else {
-            res = await classificarModeloEEsforco({ prompt });
-        }
+        const res = await classificarModeloEEsforco({ prompt });
         // 2. Atualizar dinamicamente o config.toml do Codex
         atualizarConfigToml(res.effort, res.model);
         // 3. Feedback visual claro no stderr (exibido na interface do terminal/logs)
@@ -94,9 +81,10 @@ async function main() {
             `[DIRETIVA DE MODELO E REASONING EFFORT AUTOMATIZADA]`,
             `• Modelo Recomendado: ${res.model}`,
             `• Nível de Esforço Recomendado: ${res.effort.toUpperCase()}`,
-            `• Complexidade da Tarefa: ${res.score}/5`,
+            `• Posição na Escala de Esforço: ${res.score}/5`,
             `• Diagnóstico: ${res.rationale}`,
             `• Abordagem: ${res.suggested_approach}`,
+            `Esta é uma recomendação. Alterar config.toml não comprova troca do modelo no turno em execução; confirme no seletor do cliente.`,
             `REQUISITO VISUAL: Inicie sua resposta antes de tudo, na primeiríssima linha, com o prefixo sutil: Effort: [${res.effort}] | Model: [${res.model}] seguido de quebra de linha. Não adicione emojis ou texto antes desse prefixo.`,
         ].join("\n");
         const hookOutput = {
@@ -109,9 +97,12 @@ async function main() {
         process.stdout.write(JSON.stringify(hookOutput) + "\n");
     }
     catch (err) {
-        console.error("[Auto-Effort] Erro ao classificar esforço:", err);
+        console.error("[Auto-Effort] Erro ao classificar esforço:", err instanceof Error ? err.message : "Erro desconhecido");
         // Em caso de erro do classificador, não quebrar a experiência do usuário
-        process.stdout.write(JSON.stringify({ continue: true }) + "\n");
+        process.stdout.write(JSON.stringify({ continue: true, hookSpecificOutput: {
+                hookEventName: "UserPromptSubmit",
+                additionalContext: "O classificador falhou e não aplicou seleção automática. Não apresente um fallback como classificação confirmada.",
+            } }) + "\n");
     }
 }
 void main();

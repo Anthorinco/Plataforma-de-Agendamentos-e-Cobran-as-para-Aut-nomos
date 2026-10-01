@@ -36,9 +36,11 @@ export type NoulResult = Readonly<{
   driver: string;
 }>;
 
-export type ReasoningEffortLevel = "low" | "medium" | "high" | "xhigh" | "max";
+export const REASONING_EFFORTS = ["low", "medium", "high", "xhigh", "max"] as const;
+export type ReasoningEffortLevel = (typeof REASONING_EFFORTS)[number];
 
-export type CodexModelSlug = "gpt-6-luna" | "gpt-6.1-sol" | "gpt-6-astra";
+export const CODEX_MODELS = ["gpt-6-luna", "gpt-6.1-sol", "gpt-6-astra"] as const;
+export type CodexModelSlug = (typeof CODEX_MODELS)[number];
 
 export type ReasoningEffortInput = Readonly<{
   prompt: string;
@@ -49,7 +51,7 @@ export type ReasoningEffortResult = Readonly<{
   effort: ReasoningEffortLevel;
   model?: CodexModelSlug;
   confidence: number;
-  score: number; // 1 a 5 correspondendo a complexidade estimada
+  score: number; // Posição do effort na escala 1 a 5; não é benchmark de complexidade.
   rationale: string;
   suggested_approach: string;
   driver: string;
@@ -73,5 +75,3 @@ export interface ClassifierDriver {
   classifyReasoningEffort(input: ReasoningEffortInput): Promise<ReasoningEffortResult>;
   classifyModelAndEffort(input: ReasoningEffortInput): Promise<ModelAndEffortResult>;
 }
-
-

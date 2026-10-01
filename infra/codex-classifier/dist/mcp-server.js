@@ -3,7 +3,7 @@ import { classificarEscolha, pontuarEscala, validarProposicao, classificarEsforc
 const FERRAMENTAS = [
     {
         name: "classificar_intencao",
-        description: "Classifica um texto, solicitação ou código escolhendo a categoria mais adequada dentre uma lista estrita (primitivo Choice do Jev/Gemini). Retorna a escolha e o índice de confiança.",
+        description: "Classifica um texto, solicitação ou código entre opções estritas usando Codex. Retorna a escolha e confiança estimada.",
         inputSchema: {
             type: "object",
             properties: {
@@ -26,7 +26,7 @@ const FERRAMENTAS = [
     },
     {
         name: "pontuar_complexidade",
-        description: "Avalia uma tarefa ou código atribuindo uma nota numérica restrita dentro de um intervalo (primitivo Score do Jev/Gemini). Útil para estimar complexidade, risco ou prioridade.",
+        description: "Avalia uma tarefa ou código numa escala numérica restrita usando Codex. Útil para estimar complexidade, risco ou prioridade.",
         inputSchema: {
             type: "object",
             properties: {
@@ -54,7 +54,7 @@ const FERRAMENTAS = [
     },
     {
         name: "validar_condicao",
-        description: "Valida se uma afirmação é verdadeira ou falsa com base no contexto, retornando resultado booleano e probabilidade calculada (primitivo Noul do Jev/Gemini).",
+        description: "Avalia uma afirmação pelo contexto usando Codex, retornando resultado booleano e probabilidade estimada.",
         inputSchema: {
             type: "object",
             properties: {
@@ -72,7 +72,7 @@ const FERRAMENTAS = [
     },
     {
         name: "classificar_esforco_raciocinio",
-        description: "Classificador automatizado de Reasoning Effort do Codex (low, medium, high, xhigh, max). Avalia um prompt ou tarefa e retorna o nível de esforço ideal, pontuação de complexidade (1 a 5), justificativa e abordagem recomendada.",
+        description: "Classificador automatizado de Reasoning Effort do Codex (low, medium, high, xhigh, max). Avalia um prompt ou tarefa e retorna o esforço recomendado, posição na escala (1 a 5), justificativa e abordagem.",
         inputSchema: {
             type: "object",
             properties: {
@@ -90,7 +90,7 @@ const FERRAMENTAS = [
     },
     {
         name: "classify_reasoning_effort",
-        description: "Automated Reasoning Effort classifier for Codex. Evaluates a prompt/task and returns the optimal reasoning effort ('low', 'medium', 'high', 'xhigh', or 'max'), complexity score, rationale, and suggested approach.",
+        description: "Automated Reasoning Effort classifier for Codex. Returns recommended effort ('low', 'medium', 'high', 'xhigh', or 'max'), effort scale position, rationale, and suggested approach.",
         inputSchema: {
             type: "object",
             properties: {
@@ -180,7 +180,7 @@ export function iniciarServidorMCP() {
                     },
                     serverInfo: {
                         name: "codex-decision-classifier",
-                        version: "1.0.0",
+                        version: "1.1.0",
                     },
                 },
             });

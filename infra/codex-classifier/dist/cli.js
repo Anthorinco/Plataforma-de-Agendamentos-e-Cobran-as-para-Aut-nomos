@@ -52,7 +52,7 @@ Exemplos:
                 console.log(`─────────────────────────────────────────────────`);
                 console.log(`• Modelo Recomendado: \x1b[1m\x1b[35m${res.model}\x1b[0m`);
                 console.log(`• Nível de Esforço:   \x1b[1m\x1b[36m${res.effort.toUpperCase()}\x1b[0m`);
-                console.log(`• Complexidade:       ${res.score}/5`);
+                console.log(`• Escala de Esforço:  ${res.score}/5`);
                 console.log(`• Confiança:          ${(res.confidence * 100).toFixed(0)}%`);
                 console.log(`• Prefixo no Chat:    \x1b[32mEffort: [${res.effort}] | Model: [${res.model}]\x1b[0m`);
                 console.log(`• Justificativa:      ${res.rationale}`);
