@@ -4,6 +4,9 @@ Os guias abaixo descrevem o checkout inspecionado em 27/09/2026. O código, o sc
 
 | Documento | Quando consultar |
 | --- | --- |
+| [Requisitos e Features](REQUISITOS-E-FEATURES.md) | Especificação funcional e não-funcional, regras de negócio e personas. |
+| [Diagramas de Atividades](DIAGRAMAS-DE-ATIVIDADES.md) | Fluxos de ponta a ponta em diagramas visuais (agendamento, WhatsApp, checkout). |
+| [Modelagem do Banco de Dados](MODELAGEM-BANCO-DE-DADOS.md) | Diagrama ERD, dicionário de tabelas/campos, enums, triggers e constraints SQL. |
 | [Desenvolvimento](DESENVOLVIMENTO.md) | Primeiro acesso, ambiente e problemas locais comuns. |
 | [Arquitetura](ARQUITETURA.md) | Mapa de módulos, regras e pontos de entrada. |
 | [Contribuição](../CONTRIBUTING.md) | Convenções de implementação e revisão. |
