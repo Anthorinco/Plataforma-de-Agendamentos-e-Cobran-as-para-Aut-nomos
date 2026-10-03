@@ -80,6 +80,17 @@ export const metadata: Metadata = {
   verification: {
     google: "cf3c72562a6cb214",
   },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-video-preview": -1,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+    },
+  },
 };
 
 export const viewport: Viewport = {
@@ -141,10 +152,27 @@ const localizacaoClerk = {
   },
 };
 
+const dadosEstruturados = {
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  name: "agendaJá",
+  alternateName: ["agendajahubb7", "agendaJá hubb7", "AgendaJá"],
+  url: urlBase,
+  description:
+    "Plataforma completa de agendamentos online e gestão para barbearias, salões de beleza e autônomos. Notificações automáticas via WhatsApp e controle de clientes.",
+  applicationCategory: "BusinessApplication",
+  operatingSystem: "All",
+  inLanguage: "pt-BR",
+};
+
 export default function LayoutRaiz({ children }: LayoutRaizProps) {
   return (
     <html lang="pt-BR" suppressHydrationWarning>
       <body className={`${fonteDisplay.variable} ${fonteCorpo.variable}`}>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(dadosEstruturados) }}
+        />
         <ClerkProvider
           dynamic
           localization={localizacaoClerk}
