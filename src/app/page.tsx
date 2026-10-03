@@ -52,13 +52,13 @@ export default function PaginaInicial() {
               <p className="mb-4 border-l-2 border-primary pl-3 text-sm font-semibold text-primary sm:mb-6">
                 Para quem atende em barbearias e salões
               </p>
-              <h1 className="max-w-xl font-display text-[clamp(2.4rem,5vw,4.2rem)] font-semibold leading-[1.08] tracking-[-0.035em] lg:text-[clamp(2.25rem,3.5vw,2.75rem)]">
+              <h1 className="max-w-xl text-balance font-display text-[clamp(2.4rem,5vw,4.2rem)] font-semibold leading-[1.06] tracking-[-0.035em] lg:text-[clamp(2.4rem,3.2vw,2.9rem)]">
                 Seu serviço em destaque.
                 <span className="mt-1.5 block text-muted-foreground sm:mt-2">
                   Sua agenda nas suas mãos.
                 </span>
               </h1>
-              <p className="mt-4 max-w-md text-base leading-relaxed text-muted-foreground sm:mt-6 sm:text-lg">
+              <p className="mt-4 max-w-md text-pretty text-base leading-relaxed text-muted-foreground sm:mt-6 sm:text-lg">
                 Mostre seus serviços e horários. O cliente envia um pedido;
                 você confere e decide quando confirmar.
               </p>
@@ -113,7 +113,7 @@ export default function PaginaInicial() {
         >
           <div className="grid gap-8 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-20">
             <div data-home-reveal>
-              <h2 className="max-w-lg font-display text-3xl font-semibold leading-tight tracking-tight sm:text-4xl lg:text-5xl">
+              <h2 className="max-w-lg text-balance font-display text-3xl font-semibold leading-tight tracking-tight sm:text-4xl lg:text-5xl">
                 Do primeiro interesse ao horário confirmado.
               </h2>
               <p className="mt-5 max-w-md leading-relaxed text-muted-foreground">
@@ -129,7 +129,7 @@ export default function PaginaInicial() {
                   data-home-reveal="linha"
                   className="grid grid-cols-[2.5rem_1fr] gap-4 py-6"
                 >
-                  <span className="pt-1 text-sm tabular-nums text-muted-foreground">
+                  <span className="pt-1 font-display text-sm font-semibold tabular-nums text-primary">
                     0{indice + 1}
                   </span>
                   <div>
@@ -149,7 +149,7 @@ export default function PaginaInicial() {
         <section className="border-y bg-secondary/60 text-foreground">
           <div className="mx-auto grid max-w-7xl items-center gap-8 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-12 lg:gap-12 lg:px-8">
             <div data-home-reveal className="lg:col-span-4">
-              <h2 className="font-display text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">
+              <h2 className="text-balance font-display text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">
                 Primeiro, o que precisa de você. Depois, quem vem atender.
               </h2>
               <p className="mt-5 max-w-md leading-relaxed text-muted-foreground">
@@ -204,7 +204,7 @@ export default function PaginaInicial() {
         <section className="bg-muted/25">
           <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-20 lg:px-8">
             <div data-home-reveal className="max-w-2xl">
-              <h2 className="font-display text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">
+              <h2 className="text-balance font-display text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">
                 O cliente entende o serviço antes de escolher.
               </h2>
               <p className="mt-4 max-w-lg leading-relaxed text-muted-foreground">
@@ -263,10 +263,10 @@ export default function PaginaInicial() {
 
         <section
           id="precos"
-          className="mx-auto grid max-w-7xl gap-10 px-4 py-14 sm:px-6 sm:py-20 lg:grid-cols-[minmax(0,0.7fr)_minmax(0,1.3fr)] lg:items-start lg:gap-12 lg:px-8"
+          className="mx-auto grid max-w-7xl gap-10 px-4 py-14 sm:px-6 sm:py-20 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:items-start lg:gap-12 lg:px-8"
         >
           <div data-home-reveal>
-            <h2 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">
+            <h2 className="text-balance font-display text-3xl font-semibold tracking-tight sm:text-4xl">
               Seu trabalho tem valor.
               <br />
               Sua agenda tem preço fixo.
@@ -297,7 +297,7 @@ export default function PaginaInicial() {
           </div>
           <div data-home-reveal="visual" className="min-w-0">
             <div className="grid gap-4 sm:grid-cols-2">
-              <article aria-labelledby="plano-anual" className="flex min-w-0 flex-col rounded-xl border border-primary/40 bg-primary/5 p-6 shadow-sm">
+              <article aria-labelledby="plano-anual" className="flex min-w-0 flex-col home-plano rounded-xl border border-primary/40 bg-primary/5 p-6 shadow-sm">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <h3 id="plano-anual" className="font-display text-xl font-semibold text-primary">
                     Plano anual
@@ -307,7 +307,7 @@ export default function PaginaInicial() {
                   </p>
                 </div>
                 <p className="mt-6 flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                  <strong className="font-display text-[2.75rem] font-semibold leading-none tracking-tight sm:text-5xl">
+                  <strong className="font-display text-[2.75rem] font-semibold leading-none tracking-tight tabular-nums sm:text-5xl">
                     {formatarDinheiro(PLANO_ANUAL.precoMensalEquivalenteCentavos)}
                   </strong>
                   <span className="text-sm text-muted-foreground">/mês, em média</span>
@@ -326,12 +326,12 @@ export default function PaginaInicial() {
                   </Link>
                 </Button>
               </article>
-              <article aria-labelledby="plano-mensal" className="flex min-w-0 flex-col rounded-xl border bg-card p-6">
+              <article aria-labelledby="plano-mensal" className="home-plano flex min-w-0 flex-col rounded-xl border bg-card p-6">
                 <h3 id="plano-mensal" className="font-display text-xl font-semibold">
                   Plano mensal
                 </h3>
                 <p className="mt-6 flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                  <strong className="font-display text-4xl font-semibold leading-none tracking-tight sm:text-[2.5rem]">
+                  <strong className="font-display text-4xl font-semibold leading-none tracking-tight tabular-nums sm:text-[2.5rem]">
                     {formatarDinheiro(mensal.precoCentavos)}
                   </strong>
                   <span className="text-sm text-muted-foreground">/mês</span>
