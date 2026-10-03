@@ -341,7 +341,7 @@ export async function obterPerfilPublicoAction(
         perfil.telefoneWhatsapp?.replace(/\D/g, "") ?? "";
 
       const urlAtendimentoWhatsapp = botHabilitado
-        ? `https://wa.me/${numeroAtendimento}?text=${encodeURIComponent(`AGENDAJA ${integracao.codigoAtivacaoPublico}`)}`
+        ? `https://wa.me/${numeroAtendimento}?text=${encodeURIComponent(`AGENDAJA ${integracao.codigoAtivacaoPublico} (Necessário enviar essa mensagem para ativar o bot de atendimento)`)}`
         : numeroWhatsappDireto.length >= 10
           ? `https://wa.me/${numeroWhatsappDireto}?text=${encodeURIComponent(`Olá, ${perfil.nomePublico}! Gostaria de agendar um horário.`)}`
           : null;

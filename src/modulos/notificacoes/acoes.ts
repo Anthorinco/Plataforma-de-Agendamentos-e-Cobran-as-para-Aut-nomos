@@ -50,7 +50,7 @@ export async function obterAtalhoWhatsappAction(
 
         mensagem =
           botConectado && integracao.codigoAtivacaoPublico
-            ? `AGENDAJA ${integracao.codigoAtivacaoPublico}\n${saudacao}`
+            ? `AGENDAJA ${integracao.codigoAtivacaoPublico} (Necessário enviar essa mensagem para ativar o bot de atendimento)\n${saudacao}`
             : saudacao;
       } else {
         const perfil = await exigirPerfilProfissional(false);

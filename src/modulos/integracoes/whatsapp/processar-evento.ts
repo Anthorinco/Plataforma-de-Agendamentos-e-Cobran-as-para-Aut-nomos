@@ -232,7 +232,7 @@ function extrairDataDigitada(
 }
 
 function codigoRecebido(texto: string): string | null {
-  const resultado = /\bAGENDAJA\s+([A-Za-z0-9_-]{8,64})\b/i.exec(texto.trim());
+  const resultado = /\bAGENDAJA\s+([A-Za-z0-9_-]{8,64})(?![A-Za-z0-9_-])/i.exec(texto.trim());
   return resultado?.[1] ?? null;
 }
 
