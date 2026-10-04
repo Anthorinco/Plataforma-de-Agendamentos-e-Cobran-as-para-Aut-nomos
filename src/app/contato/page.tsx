@@ -51,10 +51,10 @@ export default function PaginaContato() {
                 </p>
                 <p className="pt-2 font-medium text-foreground">
                   <a
-                    href="mailto:anthonicarvalho30@gmail.com"
+                    href="mailto:agendajahubb7.com@gmail.com"
                     className="text-primary hover:underline text-base"
                   >
-                    anthonicarvalho30@gmail.com
+                    agendajahubb7.com@gmail.com
                   </a>
                 </p>
                 <p className="text-xs text-muted-foreground">

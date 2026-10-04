@@ -48,7 +48,7 @@ A lista de nomes está em [`.env.example`](../.env.example). Não copie valores 
 | Login Clerk | `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`; webhook usa `CLERK_WEBHOOK_SECRET`. |
 | Assinaturas | `MERCADOPAGO_ACCESS_TOKEN`, `MERCADOPAGO_WEBHOOK_SECRET`. |
 | WhatsApp | `WHATSAPP_BOT_ENABLED`, variáveis `EVOLUTION_*` e limite de instâncias. |
-| E-mail | `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `SUPPORT_EMAIL`. |
+| E-mail | `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `SUPPORT_EMAIL=agendajahubb7.com@gmail.com`. |
 | Entradas públicas | `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`, `ORIGEM_HMAC_SECRET`. |
 | Notificações periódicas | `CRON_SECRET`. |
 | Métricas opcionais | `NEXT_PUBLIC_GA_MEASUREMENT_ID`, `NEXT_PUBLIC_CLARITY_PROJECT_ID`. |

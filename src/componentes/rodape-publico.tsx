@@ -123,10 +123,10 @@ export function RodapePublico() {
               </li>
               <li>
                 <a
-                  href="mailto:anthonicarvalho30@gmail.com"
+                  href="mailto:agendajahubb7.com@gmail.com"
                   className="text-muted-foreground transition-colors hover:text-foreground"
                 >
-                  anthonicarvalho30@gmail.com
+                  agendajahubb7.com@gmail.com
                 </a>
               </li>
               <li className="text-xs text-muted-foreground">

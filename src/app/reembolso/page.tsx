@@ -142,10 +142,10 @@ export default function PaginaReembolso() {
               <p>
                 Para exercer esse direito, basta enviar um e-mail para{" "}
                 <a
-                  href="mailto:anthonicarvalho30@gmail.com"
+                  href="mailto:agendajahubb7.com@gmail.com"
                   className="text-primary font-medium hover:underline"
                 >
-                  anthonicarvalho30@gmail.com
+                  agendajahubb7.com@gmail.com
                 </a>{" "}
                 com o assunto{" "}
                 <em className="text-foreground">
@@ -260,10 +260,10 @@ export default function PaginaReembolso() {
                 <p className="mt-1">
                   E-mail:{" "}
                   <a
-                    href="mailto:anthonicarvalho30@gmail.com"
+                    href="mailto:agendajahubb7.com@gmail.com"
                     className="text-primary hover:underline"
                   >
-                    anthonicarvalho30@gmail.com
+                    agendajahubb7.com@gmail.com
                   </a>
                 </p>
                 <p className="text-sm">

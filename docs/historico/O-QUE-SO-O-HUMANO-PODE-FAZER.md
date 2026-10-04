@@ -136,7 +136,7 @@
 
   # E-mail Produção
   RESEND_FROM_EMAIL=AgendaJá <contato@seudominio.com.br>
-  SUPPORT_EMAIL=suporte@seudominio.com.br
+  SUPPORT_EMAIL=agendajahubb7.com@gmail.com
   RESEND_SIMULATION_ENABLED=false
   ```
 * Após salvar, clique em **Deployments** ➔ Selecione o último commit ➔ **Redeploy**.

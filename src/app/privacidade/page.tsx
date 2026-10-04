@@ -253,10 +253,10 @@ export default function PaginaPrivacidade() {
                 nossa política de privacidade, envie um e-mail para nosso canal
                 oficial de privacidade:{" "}
                 <a
-                  href="mailto:anthonicarvalho30@gmail.com"
+                  href="mailto:agendajahubb7.com@gmail.com"
                   className="text-primary hover:underline"
                 >
-                  anthonicarvalho30@gmail.com
+                  agendajahubb7.com@gmail.com
                 </a>
                 . Responderemos à sua solicitação em até 2 (dois) dias úteis.
               </p>

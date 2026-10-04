@@ -257,10 +257,10 @@ export default function PaginaTermosDeUso() {
                 Para dúvidas, esclarecimentos ou notificações referentes a estes
                 Termos de Uso, entre em contato pelo e-mail{" "}
                 <a
-                  href="mailto:anthonicarvalho30@gmail.com"
+                  href="mailto:agendajahubb7.com@gmail.com"
                   className="text-primary hover:underline"
                 >
-                  anthonicarvalho30@gmail.com
+                  agendajahubb7.com@gmail.com
                 </a>
                 .
               </p>
