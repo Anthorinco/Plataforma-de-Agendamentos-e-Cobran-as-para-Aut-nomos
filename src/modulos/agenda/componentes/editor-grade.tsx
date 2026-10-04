@@ -71,7 +71,7 @@ function validarGrade(linhas: readonly LinhaGrade[]):
     if (inicioMinutos === null || fimMinutos === null) {
       campos.push({
         campo: `janelas.${indice}`,
-        mensagens: ["Informe o horário de início e de término."],
+        mensagens: ["Informe o início e o término no formato 24 horas (ex.: 18:30)."],
       });
       return;
     }
@@ -186,7 +186,8 @@ export function EditorGrade({
       <CardHeader>
         <CardTitle>Disponibilidade semanal</CardTitle>
         <CardDescription>
-          Adicione um ou mais intervalos para cada dia de atendimento.
+          Adicione um ou mais intervalos para cada dia de atendimento. Use o
+          formato 24 horas (ex.: 09:00 até 18:30).
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -242,9 +243,14 @@ export function EditorGrade({
                           <Input
                             id={`inicio-grade-${linha.chave}`}
                             name={`janelas.${indice}.inicio`}
-                            type="time"
+                            type="text"
+                            placeholder="HH:mm"
+                            pattern="([01][0-9]|2[0-3]):[0-5][0-9]"
+                            maxLength={5}
+                            title="Informe um horário de 00:00 a 23:59."
+                            required
                             autoComplete="off"
-                            aria-label={`Início de ${nome}`}
+                            aria-label={`Início de ${nome} (24 horas)`}
                             aria-invalid={Boolean(erroLinha)}
                             aria-describedby={
                               erroLinha ? `erro-grade-${linha.chave}` : undefined
@@ -263,9 +269,14 @@ export function EditorGrade({
                           <Input
                             id={`fim-grade-${linha.chave}`}
                             name={`janelas.${indice}.fim`}
-                            type="time"
+                            type="text"
+                            placeholder="HH:mm"
+                            pattern="([01][0-9]|2[0-3]):[0-5][0-9]"
+                            maxLength={5}
+                            title="Informe um horário de 00:00 a 23:59."
+                            required
                             autoComplete="off"
-                            aria-label={`Fim de ${nome}`}
+                            aria-label={`Fim de ${nome} (24 horas)`}
                             aria-invalid={Boolean(erroLinha)}
                             aria-describedby={
                               erroLinha ? `erro-grade-${linha.chave}` : undefined

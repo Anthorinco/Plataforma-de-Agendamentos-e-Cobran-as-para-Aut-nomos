@@ -71,11 +71,11 @@ export function EditorBloqueios({
     let fim: string;
     try {
       inicio = dataHoraLocalParaUtc(
-        String(formulario.get("inicio") ?? ""),
+        `${formulario.get("inicioData") ?? ""}T${formulario.get("inicioHora") ?? ""}`,
         fusoHorario,
       ).toISOString();
       fim = dataHoraLocalParaUtc(
-        String(formulario.get("fim") ?? ""),
+        `${formulario.get("fimData") ?? ""}T${formulario.get("fimHora") ?? ""}`,
         fusoHorario,
       ).toISOString();
     } catch {
@@ -177,21 +177,42 @@ export function EditorBloqueios({
         <Card>
         <CardHeader>
           <CardTitle>Novo bloqueio</CardTitle>
-          <CardDescription>Feche um período específico da agenda.</CardDescription>
+          <CardDescription>
+            Feche um período específico da agenda. Use o formato 24 horas
+            (ex.: 18:30).
+          </CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={criar} className="grid gap-4">
             <div className="grid gap-2">
               <Label htmlFor="inicio-bloqueio">Início</Label>
-              <Input
-                id="inicio-bloqueio"
-                name="inicio"
-                type="datetime-local"
-                required
-                disabled={somenteLeitura || pendente}
-                aria-invalid={Boolean(erroInicio)}
-                aria-describedby={erroInicio ? "erro-inicio-bloqueio" : undefined}
-              />
+              <div className="grid grid-cols-[minmax(0,1fr)_6rem] gap-2">
+                <Input
+                  id="inicio-bloqueio"
+                  name="inicioData"
+                  type="date"
+                  aria-label="Data de início"
+                  required
+                  disabled={somenteLeitura || pendente}
+                  aria-invalid={Boolean(erroInicio)}
+                  aria-describedby={erroInicio ? "erro-inicio-bloqueio" : undefined}
+                />
+                <Input
+                  id="inicio-hora-bloqueio"
+                  name="inicioHora"
+                  type="text"
+                  placeholder="HH:mm"
+                  pattern="([01][0-9]|2[0-3]):[0-5][0-9]"
+                  maxLength={5}
+                  title="Informe um horário de 00:00 a 23:59."
+                  autoComplete="off"
+                  aria-label="Horário de início (24 horas)"
+                  required
+                  disabled={somenteLeitura || pendente}
+                  aria-invalid={Boolean(erroInicio)}
+                  aria-describedby={erroInicio ? "erro-inicio-bloqueio" : undefined}
+                />
+              </div>
               {erroInicio ? (
                 <p id="erro-inicio-bloqueio" className="text-sm text-destructive">
                   {erroInicio}
@@ -200,15 +221,33 @@ export function EditorBloqueios({
             </div>
             <div className="grid gap-2">
               <Label htmlFor="fim-bloqueio">Fim</Label>
-              <Input
-                id="fim-bloqueio"
-                name="fim"
-                type="datetime-local"
-                required
-                disabled={somenteLeitura || pendente}
-                aria-invalid={Boolean(erroFim)}
-                aria-describedby={erroFim ? "erro-fim-bloqueio" : undefined}
-              />
+              <div className="grid grid-cols-[minmax(0,1fr)_6rem] gap-2">
+                <Input
+                  id="fim-bloqueio"
+                  name="fimData"
+                  type="date"
+                  aria-label="Data de término"
+                  required
+                  disabled={somenteLeitura || pendente}
+                  aria-invalid={Boolean(erroFim)}
+                  aria-describedby={erroFim ? "erro-fim-bloqueio" : undefined}
+                />
+                <Input
+                  id="fim-hora-bloqueio"
+                  name="fimHora"
+                  type="text"
+                  placeholder="HH:mm"
+                  pattern="([01][0-9]|2[0-3]):[0-5][0-9]"
+                  maxLength={5}
+                  title="Informe um horário de 00:00 a 23:59."
+                  autoComplete="off"
+                  aria-label="Horário de término (24 horas)"
+                  required
+                  disabled={somenteLeitura || pendente}
+                  aria-invalid={Boolean(erroFim)}
+                  aria-describedby={erroFim ? "erro-fim-bloqueio" : undefined}
+                />
+              </div>
               {erroFim ? (
                 <p id="erro-fim-bloqueio" className="text-sm text-destructive">
                   {erroFim}

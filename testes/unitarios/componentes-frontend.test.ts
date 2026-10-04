@@ -132,7 +132,9 @@ describe("estados iniciais dos módulos visuais", () => {
 
     expect(grade).toContain('value="09:00"');
     expect(grade).toContain('value="18:00"');
-    expect(bloqueios).toContain('type="datetime-local"');
+    expect(bloqueios).toContain('type="date"');
+    expect(bloqueios).toContain('aria-label="Horário de início (24 horas)"');
+    expect(bloqueios).toContain('aria-label="Horário de término (24 horas)"');
     expect(bloqueios).toContain("Nenhum bloqueio nesta semana");
   });
 
