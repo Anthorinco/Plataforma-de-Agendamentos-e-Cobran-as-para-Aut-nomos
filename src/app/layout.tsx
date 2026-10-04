@@ -62,21 +62,6 @@ export const metadata: Metadata = {
     ],
   },
   appleWebApp: { capable: true, statusBarStyle: "default", title: "agendaJá" },
-  icons: {
-    icon: [
-      {
-        url: "/favicon-light-v2.png?v=2",
-        type: "image/png",
-        sizes: "64x64",
-      },
-      {
-        url: "/favicon-dark-v2.png?v=2",
-        type: "image/png",
-        sizes: "64x64",
-        media: "(prefers-color-scheme: dark)",
-      },
-    ],
-  },
   verification: {
     google: "cf3c72562a6cb214",
   },

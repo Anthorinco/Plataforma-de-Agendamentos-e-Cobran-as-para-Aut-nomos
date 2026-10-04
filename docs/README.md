@@ -12,6 +12,7 @@ Os guias abaixo descrevem o checkout inspecionado em 27/09/2026. O código, o sc
 | [Contribuição](../CONTRIBUTING.md) | Convenções de implementação e revisão. |
 | [Operação](OPERACAO.md) | Deploy, banco, webhooks, notificações e VPS. |
 | [Organização](ORGANIZACAO.md) | Critérios da limpeza e destinos de arquivos. |
+| [Imagens](IMAGENS.md) | Marca vetorial, ícones e consumidores das imagens preservadas. |
 | [Scripts](../scripts/README.md) | Finalidade das ferramentas e limites de execução. |
 | [Infraestrutura](../infra/README.md) | Serviços systemd e classificador auxiliar. |
 | [Componentes base](../src/componentes/ui/README.md) | Biblioteca de UI existente. |
