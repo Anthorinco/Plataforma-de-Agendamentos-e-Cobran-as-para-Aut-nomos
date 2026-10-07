@@ -36,6 +36,7 @@ import {
 import { assinaturaPermiteReservas } from "@/modulos/perfis/regras";
 import { CATEGORIAS_ANTIGAS_SALAO, CATEGORIAS_NEGOCIO_PERMITIDAS, normalizarCategoriaNegocio } from "@/modulos/perfis/categorias";
 import { botWhatsAppEstaHabilitado } from "@/modulos/integracoes/whatsapp/configuracao";
+import { FILTRO_PERFIS_VISIVEIS } from "@/modulos/perfis/visibilidade";
 
 type PerfilComSituacao = {
   id: string;
@@ -184,7 +185,7 @@ export async function buscarDiretorioAction(
       { categoria: { in: CATEGORIAS_NEGOCIO_PERMITIDAS } },
       { servicos: { some: { ativo: true } } },
       { janelasAtendimento: { some: {} } },
-      { clerkUsuarioId: { not: "user_3IhSYOv3tvR0sFoNq4ayAUrmlXc" } },
+      FILTRO_PERFIS_VISIVEIS,
       {
         OR: [
           {

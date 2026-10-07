@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import type { CSSProperties } from "react";
 import { notFound } from "next/navigation";
+import { criarMetadadosPagina, ROBOTS_NAO_INDEXAR } from "@/compartilhado/seo";
 
-import { CabecalhoPublico } from "@/componentes/cabecalho-publico";
+import { CabecalhoPublico } from "@/componentes/publico/cabecalho-publico";
 import { ErroConteudo } from "@/componentes/estado-conteudo";
 import { listarAvaliacoesPublicasAction } from "@/modulos/avaliacoes/acoes";
 import { FluxoReserva } from "@/modulos/agenda/componentes/fluxo-reserva";
@@ -14,6 +15,7 @@ import {
 import { listarServicosPublicosAction } from "@/modulos/servicos/acoes";
 import { obterRotuloCategoriaProfissional } from "@/modulos/perfis/categorias";
 import { obterCoresPerfil } from "@/modulos/perfis/cores-perfil";
+import { perfilPermiteIndexacao } from "@/modulos/perfis/consultas";
 
 export const dynamic = "force-dynamic";
 
@@ -32,18 +34,19 @@ export async function generateMetadata({
       robots: { index: false, follow: false },
     };
   }
-  const { nomePublico, categoria, cidade, estado, fotoUrl } = perfil.dados;
+  const { nomePublico, categoria, cidade, estado, fotoUrl, slug: slugPublico } = perfil.dados;
   const title = `Agende com ${nomePublico} — agendaJá`;
   const description = `${obterRotuloCategoriaProfissional(categoria)} em ${cidade}/${estado}. Escolha o serviço e agende seu horário online.`;
+  const indexavel = await perfilPermiteIndexacao(slugPublico);
   return {
-    title: { absolute: title },
-    description,
-    openGraph: {
-      title,
-      description,
-      ...(fotoUrl ? { images: [fotoUrl] } : {}),
-    },
-    twitter: { card: fotoUrl ? "summary_large_image" : "summary", title, description, ...(fotoUrl ? { images: [fotoUrl] } : {}) },
+    ...criarMetadadosPagina({
+      caminho: `/p/${encodeURIComponent(slugPublico)}`,
+      titulo: title,
+      descricao: description,
+      imagemUrl: fotoUrl,
+      tituloAbsoluto: true,
+    }),
+    ...(!indexavel ? { robots: ROBOTS_NAO_INDEXAR } : {}),
   };
 }
 

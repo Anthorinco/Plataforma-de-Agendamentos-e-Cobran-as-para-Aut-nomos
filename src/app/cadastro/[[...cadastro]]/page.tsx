@@ -2,7 +2,7 @@
 
 import { SignUp } from "@clerk/nextjs";
 
-import { ShellAutenticacao } from "@/componentes/shell-autenticacao";
+import { ShellAutenticacao } from "@/componentes/publico/shell-autenticacao";
 
 export default function PaginaCadastro() {
   return (

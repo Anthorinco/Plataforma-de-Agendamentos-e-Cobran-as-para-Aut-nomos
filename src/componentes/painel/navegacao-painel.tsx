@@ -9,7 +9,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { combinarClasses } from "@/compartilhado/utils";
-import { BotaoTema } from "@/componentes/botao-tema";
+import { BotaoTema } from "@/componentes/tema/botao-tema";
 import { Marca } from "@/componentes/marca";
 import { LinksNavegacaoPainel } from "@/componentes/painel/links-navegacao-painel";
 

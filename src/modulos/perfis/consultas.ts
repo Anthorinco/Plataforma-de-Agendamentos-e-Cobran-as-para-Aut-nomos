@@ -1,6 +1,7 @@
 import { ErroAplicacao } from "@/compartilhado/erro-aplicacao";
 import { obterPrisma } from "@/compartilhado/prisma";
 import { calcularPendenciasPerfil } from "@/modulos/perfis/regras";
+import { FILTRO_PERFIS_VISIVEIS } from "@/modulos/perfis/visibilidade";
 
 export const inclusaoSituacaoPerfil = {
   servicos: {
@@ -59,4 +60,13 @@ export async function obterPerfilPublicavelPorSlug(slug: string) {
   }
 
   return perfil;
+}
+
+export async function perfilPermiteIndexacao(slug: string): Promise<boolean> {
+  const perfil = await obterPrisma().perfilProfissional.findFirst({
+    where: { slug, ...FILTRO_PERFIS_VISIVEIS },
+    select: { id: true },
+  });
+
+  return perfil !== null;
 }

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { CabecalhoPublico } from "@/componentes/cabecalho-publico";
+import { CabecalhoPublico } from "@/componentes/publico/cabecalho-publico";
 import { ErroConteudo } from "@/componentes/estado-conteudo";
 import { obterReservaPublicaAction } from "@/modulos/agenda/acoes";
 import { PainelReservaCliente } from "@/modulos/agenda/componentes/painel-reserva-cliente";

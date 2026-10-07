@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
+import { criarMetadadosPagina } from "@/compartilhado/seo";
 
-import { CabecalhoPublico } from "@/componentes/cabecalho-publico";
-import { RodapePublico } from "@/componentes/rodape-publico";
+import { CabecalhoPublico } from "@/componentes/publico/cabecalho-publico";
+import { RodapePublico } from "@/componentes/publico/rodape-publico";
 
-export const metadata: Metadata = {
-  title: "Termos de Uso - agendaJá",
-  description:
+export const metadata: Metadata = criarMetadadosPagina({
+  caminho: "/termos",
+  titulo: "Termos de Uso",
+  descricao:
     "Termos e condições gerais de contratação e uso do software de agendamento agendaJá.",
-};
+});
 
 export default function PaginaTermosDeUso() {
   return (

@@ -1,6 +1,6 @@
 "use client";
 
-import { ErroRotaPublica } from "@/componentes/erro-rota-publica";
+import { ErroRotaPublica } from "@/componentes/publico/erro-rota-publica";
 
 export default function ErroProfissionais({
   error,

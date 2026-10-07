@@ -4,9 +4,16 @@ import { ptBR } from "@clerk/localizations";
 import { Archivo, Source_Sans_3 } from "next/font/google";
 import type { ReactNode } from "react";
 
-import { ProvedorTema } from "@/componentes/provedor-tema";
+import { ProvedorTema } from "@/componentes/tema/provedor-tema";
 import { Toaster } from "@/componentes/ui/sonner";
-import { ConsentimentoMetricas } from "@/componentes/consentimento-metricas";
+import { ConsentimentoMetricas } from "@/componentes/metricas/consentimento-metricas";
+import {
+  DESCRICAO_HOME,
+  IMAGEM_COMPARTILHAMENTO,
+  NOME_SITE,
+  TITULO_HOME,
+  URL_BASE_PUBLICA,
+} from "@/compartilhado/seo";
 
 import "./globals.css";
 
@@ -20,18 +27,16 @@ const fonteCorpo = Source_Sans_3({
   variable: "--font-corpo",
 });
 
-const urlBase = (process.env.NEXT_PUBLIC_APP_URL || "https://agendaja.hubb7.com").replace(/\/$/, "");
-
 export const metadata: Metadata = {
-  metadataBase: new URL(urlBase),
+  metadataBase: new URL(URL_BASE_PUBLICA),
   title: {
-    default: "agendaJá — Agendamentos e Gestão para Barbearias e Salões",
+    default: TITULO_HOME,
     template: "%s | agendaJá",
   },
-  description:
-    "Plataforma completa de agendamentos online e gestão para barbearias, salões de beleza e autônomos. Notificações automáticas via WhatsApp e controle de clientes.",
+  description: DESCRICAO_HOME,
   keywords: [
     "agendaJá",
+    "agendaJá Hubb7",
     "agendamento online",
     "sistema para barbearia",
     "sistema para salão de beleza",
@@ -41,25 +46,20 @@ export const metadata: Metadata = {
   authors: [{ name: "agendaJá" }],
   creator: "agendaJá",
   publisher: "agendaJá",
-  alternates: {
-    canonical: "/",
-  },
   openGraph: {
     type: "website",
     locale: "pt_BR",
-    url: urlBase,
-    siteName: "agendaJá",
-    title: "agendaJá — Agendamentos e Gestão para Barbearias e Salões",
-    description:
-      "Plataforma completa de agendamentos online e gestão para barbearias, salões de beleza e autônomos.",
-    images: [
-      {
-        url: "/prints/dashboard-escuro-v3.webp",
-        width: 1200,
-        height: 630,
-        alt: "Painel agendaJá",
-      },
-    ],
+    url: URL_BASE_PUBLICA,
+    siteName: NOME_SITE,
+    title: TITULO_HOME,
+    description: DESCRICAO_HOME,
+    images: [IMAGEM_COMPARTILHAMENTO],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: TITULO_HOME,
+    description: DESCRICAO_HOME,
+    images: [IMAGEM_COMPARTILHAMENTO],
   },
   appleWebApp: { capable: true, statusBarStyle: "default", title: "agendaJá" },
   verification: {
@@ -137,27 +137,10 @@ const localizacaoClerk = {
   },
 };
 
-const dadosEstruturados = {
-  "@context": "https://schema.org",
-  "@type": "WebApplication",
-  name: "agendaJá",
-  alternateName: ["agendajahubb7", "agendaJá hubb7", "AgendaJá"],
-  url: urlBase,
-  description:
-    "Plataforma completa de agendamentos online e gestão para barbearias, salões de beleza e autônomos. Notificações automáticas via WhatsApp e controle de clientes.",
-  applicationCategory: "BusinessApplication",
-  operatingSystem: "All",
-  inLanguage: "pt-BR",
-};
-
 export default function LayoutRaiz({ children }: LayoutRaizProps) {
   return (
     <html lang="pt-BR" suppressHydrationWarning>
       <body className={`${fonteDisplay.variable} ${fonteCorpo.variable}`}>
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(dadosEstruturados) }}
-        />
         <ClerkProvider
           dynamic
           localization={localizacaoClerk}

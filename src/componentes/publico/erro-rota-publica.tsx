@@ -3,8 +3,8 @@
 import { AlertCircleIcon } from "lucide-react";
 import { useEffect } from "react";
 
-import { RodapePublico } from "@/componentes/rodape-publico";
-import { CabecalhoPublico } from "@/componentes/cabecalho-publico";
+import { RodapePublico } from "@/componentes/publico/rodape-publico";
+import { CabecalhoPublico } from "@/componentes/publico/cabecalho-publico";
 import { Alert, AlertDescription, AlertTitle } from "@/componentes/ui/alert";
 import { Button } from "@/componentes/ui/button";
 

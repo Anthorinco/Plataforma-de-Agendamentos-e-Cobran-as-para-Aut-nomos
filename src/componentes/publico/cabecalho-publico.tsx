@@ -5,7 +5,7 @@ import { MenuIcon } from "lucide-react";
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
 
-import { BotaoTema } from "@/componentes/botao-tema";
+import { BotaoTema } from "@/componentes/tema/botao-tema";
 import { Marca } from "@/componentes/marca";
 import { Button } from "@/componentes/ui/button";
 import {

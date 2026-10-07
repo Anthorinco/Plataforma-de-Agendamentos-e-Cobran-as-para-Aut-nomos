@@ -1,19 +1,14 @@
 import type { Metadata } from "next";
+import { criarMetadadosPagina, ROBOTS_NAO_INDEXAR } from "@/compartilhado/seo";
 
-import { CabecalhoPublico } from "@/componentes/cabecalho-publico";
-import { RodapePublico } from "@/componentes/rodape-publico";
+import { CabecalhoPublico } from "@/componentes/publico/cabecalho-publico";
+import { RodapePublico } from "@/componentes/publico/rodape-publico";
 import { buscarDiretorioAction } from "@/modulos/perfis/acoes";
 import { ehCategoriaPadrao } from "@/modulos/perfis/categorias";
 import {
   DiretorioProfissionais,
   type FiltrosIniciaisDiretorio,
 } from "@/modulos/perfis/componentes/diretorio-profissionais";
-
-export const metadata: Metadata = {
-  title: "Encontre barbearias e salões",
-  description:
-    "Encontre barbearias e salões de beleza por nome ou cidade e agende seu horário.",
-};
 
 export const dynamic = "force-dynamic";
 
@@ -23,6 +18,35 @@ type PaginaProfissionaisProps = Readonly<{
 
 function primeiroValor(valor: string | string[] | undefined): string {
   return (Array.isArray(valor) ? valor[0] : valor)?.trim() ?? "";
+}
+
+export async function generateMetadata({
+  searchParams,
+}: PaginaProfissionaisProps): Promise<Metadata> {
+  const parametros = await searchParams;
+  const consulta = new URLSearchParams();
+  for (const campo of ["busca", "cidade"] as const) {
+    const valor = primeiroValor(parametros[campo]);
+    if (valor) consulta.set(campo, valor);
+  }
+  const categoria = primeiroValor(parametros.categoria);
+  if (ehCategoriaPadrao(categoria)) consulta.set("categoria", categoria);
+  const possuiFiltros = consulta.size > 0;
+  const pagina = Number.parseInt(primeiroValor(parametros.pagina), 10);
+  if (Number.isInteger(pagina) && pagina > 1) {
+    consulta.set("pagina", String(pagina));
+  }
+
+  const busca = consulta.toString();
+  return {
+    ...criarMetadadosPagina({
+      caminho: `/profissionais${busca ? `?${busca}` : ""}`,
+      titulo: "Encontre barbearias e salões",
+      descricao:
+        "Encontre barbearias e salões de beleza por nome ou cidade e agende seu horário.",
+    }),
+    ...(possuiFiltros ? { robots: ROBOTS_NAO_INDEXAR } : {}),
+  };
 }
 
 export default async function PaginaProfissionais({

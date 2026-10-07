@@ -1,7 +1,7 @@
 import { ArrowLeftIcon, CalendarXIcon } from "lucide-react";
 import Link from "next/link";
 
-import { CabecalhoPublico } from "@/componentes/cabecalho-publico";
+import { CabecalhoPublico } from "@/componentes/publico/cabecalho-publico";
 import { Button } from "@/componentes/ui/button";
 import {
   Card,

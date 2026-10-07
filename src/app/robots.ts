@@ -1,7 +1,8 @@
 import type { MetadataRoute } from "next";
+import { URL_BASE_PUBLICA } from "@/compartilhado/seo";
 
 export default function robots(): MetadataRoute.Robots {
-  const baseUrl = (process.env.NEXT_PUBLIC_APP_URL || "https://agendaja.hubb7.com").replace(/\/$/, "");
+  const baseUrl = URL_BASE_PUBLICA;
 
   return {
     rules: [

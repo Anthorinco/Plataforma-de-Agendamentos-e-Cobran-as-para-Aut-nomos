@@ -7,19 +7,52 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { formatarDinheiro } from "@/compartilhado/formatacao";
-import { CabecalhoPublico } from "@/componentes/cabecalho-publico";
+import {
+  criarMetadadosPagina,
+  DESCRICAO_HOME,
+  NOME_SITE,
+  TITULO_HOME,
+  URL_BASE_PUBLICA,
+} from "@/compartilhado/seo";
+import { CabecalhoPublico } from "@/componentes/publico/cabecalho-publico";
 import { ImagemCenaOficios } from "@/componentes/landing/imagem-cena-oficios";
 import { MovimentoHome } from "@/componentes/landing/movimento-home";
 import { MolduraProduto } from "@/componentes/landing/moldura-produto";
 import { PreviaPainelMobile } from "@/componentes/landing/previa-painel-mobile";
-import { RodapePublico } from "@/componentes/rodape-publico";
+import { RodapePublico } from "@/componentes/publico/rodape-publico";
 import { Button } from "@/componentes/ui/button";
 import { PLANO_ANUAL, PLANO_MENSAL } from "@/modulos/assinaturas/plano";
 
-export const metadata: Metadata = {
-  title: "agendaJá para barbearias e salões de beleza",
-  description:
-    "Divulgue seus serviços, receba pedidos de horário e confirme cada reserva no seu tempo. Para barbearias e salões de beleza.",
+export const metadata: Metadata = criarMetadadosPagina({
+  caminho: "/",
+  titulo: TITULO_HOME,
+  descricao: DESCRICAO_HOME,
+  tituloAbsoluto: true,
+});
+
+const dadosEstruturados = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": `${URL_BASE_PUBLICA}/#website`,
+      name: NOME_SITE,
+      alternateName: ["agendaJá Hubb7", "AgendaJá", "agendaja.hubb7.com"],
+      url: `${URL_BASE_PUBLICA}/`,
+      inLanguage: "pt-BR",
+    },
+    {
+      "@type": "WebApplication",
+      "@id": `${URL_BASE_PUBLICA}/#app`,
+      name: NOME_SITE,
+      url: `${URL_BASE_PUBLICA}/`,
+      description: DESCRICAO_HOME,
+      applicationCategory: "BusinessApplication",
+      operatingSystem: "All",
+      inLanguage: "pt-BR",
+      isPartOf: { "@id": `${URL_BASE_PUBLICA}/#website` },
+    },
+  ],
 };
 
 const etapas = [
@@ -44,13 +77,19 @@ export default function PaginaInicial() {
   const mensal = PLANO_MENSAL;
   return (
     <MovimentoHome className="min-h-dvh bg-background text-foreground">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(dadosEstruturados).replace(/</g, "\\u003c"),
+        }}
+      />
       <CabecalhoPublico />
       <main id="conteudo-principal">
         <section className="border-b bg-card">
           <div className="mx-auto grid max-w-7xl lg:min-h-[34rem] lg:grid-cols-12">
             <div className="home-introducao flex flex-col justify-center px-4 py-8 sm:px-6 sm:py-14 lg:col-span-6 lg:px-8 lg:py-16">
               <p className="mb-4 border-l-2 border-primary pl-3 text-sm font-semibold text-primary sm:mb-6">
-                Para quem atende em barbearias e salões
+                agendaJá Hubb7 para barbearias e salões
               </p>
               <h1 className="max-w-xl text-balance font-display text-[clamp(2.4rem,5vw,4.2rem)] font-semibold leading-[1.06] tracking-[-0.035em] lg:text-[clamp(2.4rem,3.2vw,2.9rem)]">
                 Seu serviço em destaque.
@@ -59,7 +98,7 @@ export default function PaginaInicial() {
                 </span>
               </h1>
               <p className="mt-4 max-w-md text-pretty text-base leading-relaxed text-muted-foreground sm:mt-6 sm:text-lg">
-                Mostre seus serviços e horários. O cliente envia um pedido;
+                No agendaJá, mostre seus serviços e horários. O cliente envia um pedido;
                 você confere e decide quando confirmar.
               </p>
               <div className="mt-6 flex flex-col items-start gap-2 sm:mt-8 sm:gap-3 xl:flex-row xl:items-center">

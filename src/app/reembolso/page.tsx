@@ -1,9 +1,10 @@
 import { CheckCircle2Icon, RotateCcwIcon, ShieldCheckIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { criarMetadadosPagina } from "@/compartilhado/seo";
 
-import { CabecalhoPublico } from "@/componentes/cabecalho-publico";
-import { RodapePublico } from "@/componentes/rodape-publico";
+import { CabecalhoPublico } from "@/componentes/publico/cabecalho-publico";
+import { RodapePublico } from "@/componentes/publico/rodape-publico";
 import { Button } from "@/componentes/ui/button";
 import {
   Card,
@@ -12,11 +13,12 @@ import {
   CardTitle,
 } from "@/componentes/ui/card";
 
-export const metadata: Metadata = {
-  title: "Política de Cancelamento e Reembolso - agendaJá",
-  description:
+export const metadata: Metadata = criarMetadadosPagina({
+  caminho: "/reembolso",
+  titulo: "Política de Cancelamento e Reembolso",
+  descricao:
     "Conheça as regras de cancelamento e a política de reembolso com prazo de 7 dias da agendaJá.",
-};
+});
 
 export default function PaginaReembolso() {
   return (

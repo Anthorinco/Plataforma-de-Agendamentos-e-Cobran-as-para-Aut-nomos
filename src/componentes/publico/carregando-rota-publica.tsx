@@ -1,4 +1,4 @@
-import { CabecalhoPublico } from "@/componentes/cabecalho-publico";
+import { CabecalhoPublico } from "@/componentes/publico/cabecalho-publico";
 import { Skeleton } from "@/componentes/ui/skeleton";
 
 export function CarregandoRotaPublica() {

@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { ArrowLeftIcon } from "lucide-react";
 
-import { BotaoTema } from "@/componentes/botao-tema";
+import { BotaoTema } from "@/componentes/tema/botao-tema";
 import { Marca } from "@/componentes/marca";
 
 export function ShellAutenticacao({

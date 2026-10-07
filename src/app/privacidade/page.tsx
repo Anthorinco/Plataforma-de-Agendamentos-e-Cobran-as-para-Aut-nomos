@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
+import { criarMetadadosPagina } from "@/compartilhado/seo";
 
-import { CabecalhoPublico } from "@/componentes/cabecalho-publico";
-import { RodapePublico } from "@/componentes/rodape-publico";
+import { CabecalhoPublico } from "@/componentes/publico/cabecalho-publico";
+import { RodapePublico } from "@/componentes/publico/rodape-publico";
 
-export const metadata: Metadata = {
-  title: "Política de Privacidade - agendaJá",
-  description:
+export const metadata: Metadata = criarMetadadosPagina({
+  caminho: "/privacidade",
+  titulo: "Política de Privacidade",
+  descricao:
     "Informações sobre a coleta, uso, tratamento e proteção de dados pessoais na plataforma agendaJá conforme a LGPD.",
-};
+});
 
 export default function PaginaPrivacidade() {
   return (

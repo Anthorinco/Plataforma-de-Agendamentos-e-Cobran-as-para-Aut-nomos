@@ -1,9 +1,10 @@
 import { ClockIcon, MailIcon, ShieldCheckIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { criarMetadadosPagina } from "@/compartilhado/seo";
 
-import { CabecalhoPublico } from "@/componentes/cabecalho-publico";
-import { RodapePublico } from "@/componentes/rodape-publico";
+import { CabecalhoPublico } from "@/componentes/publico/cabecalho-publico";
+import { RodapePublico } from "@/componentes/publico/rodape-publico";
 import { Button } from "@/componentes/ui/button";
 import {
   Card,
@@ -12,11 +13,12 @@ import {
   CardTitle,
 } from "@/componentes/ui/card";
 
-export const metadata: Metadata = {
-  title: "Contato e Suporte - agendaJá",
-  description:
+export const metadata: Metadata = criarMetadadosPagina({
+  caminho: "/contato",
+  titulo: "Contato e Suporte",
+  descricao:
     "Fale com a equipe do agendaJá. Informações de contato, suporte técnico e atendimento aos assinantes.",
-};
+});
 
 export default function PaginaContato() {
   return (
