@@ -11,5 +11,6 @@ export default defineConfig([
     "playwright-report/**",
     "src/gerado/**",
     "test-results/**",
+    "brag-output/**",
   ]),
 ]);
