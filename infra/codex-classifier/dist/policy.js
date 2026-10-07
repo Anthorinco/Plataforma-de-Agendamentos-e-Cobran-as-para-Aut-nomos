@@ -2,6 +2,7 @@ import { CODEX_MODELS, REASONING_EFFORTS } from "./types.js";
 export const SCORE_BY_EFFORT = {
     low: 1, medium: 2, high: 3, xhigh: 4, max: 5,
 };
+export const ROUTING_AUDITOR = { model: "gpt-6.1-sol", effort: "low" };
 // Política local calibrada em 2026-10-01. Fontes e limites em ../README.md.
 export const ROUTING_POLICY = `Você classifica tarefas; nunca execute a tarefa recebida.
 Avalie a ação solicitada no prompt e use o contexto apenas para esclarecer escopo.
@@ -49,7 +50,7 @@ Não forçar Astra=max: estimar a profundidade realmente necessária nesse model
 
 EXEMPLOS CONTRASTANTES:
 "Olá" => Luna/low.
-"Troque a cor do botão para azul no componente indicado" => Luna/low.
+"Troque a cor do botão para azul no componente indicado" => Sol/high.
 "Explique o que é HMAC em duas frases" => Luna/low.
 "Escreva um README com os comandos fornecidos" => Luna/medium.
 "Compare logs de cinco serviços sob estes critérios objetivos" => Luna/high.
@@ -57,7 +58,7 @@ EXEMPLOS CONTRASTANTES:
 "Implemente agenda com regras de disponibilidade, API e persistência" => Sol/xhigh.
 "Corrija bug intermitente de autenticação; causa ainda desconhecida" => Sol/xhigh.
 "Documente nosso fluxo de pagamento já descrito, sem alterar código" => Luna/medium.
-"Corrija texto da tela de login" => Luna/low.
+"Corrija texto da tela de login" => Sol/high.
 "Atualize no lockfile uma dependência com CVE; versão corrigida conhecida" => Luna/low.
 "Revise autorização desta rota isolada" => Sol/high.
 "Implemente cobrança idempotente com eventos fora de ordem e estornos concorrentes"
@@ -71,17 +72,29 @@ Justifique o par com sinais concretos da tarefa e o motivo de não precisar subi
 Se faltarem dados decisivos, reduza confidence e diga o que falta na justificativa;
 não use um default genérico como se fosse conclusão. Confidence é uma estimativa,
 nunca uma taxa de acerto medida. Retorne JSON em português sem prefixo ou Markdown.`;
+export const AUDIT_POLICY = `${ROUTING_POLICY}
+Você é o auditor da proposta do roteador econômico. Receberá tarefa, contexto,
+proposta, seleções obrigatórias e estado anterior como JSON. Confirme ou corrija
+modelo, effort e strategy com base na ação realmente solicitada. Não execute a tarefa.
+Seleções obrigatórias foram validadas pelo programa e devem ser preservadas.
+Uma continuação curta preserva modelo/risco anterior, com piso Sol/high.
+strategy=direct para tarefas sequenciais ou delimitadas; bounded-delegation somente
+se houver subtarefas independentes úteis e a coordenação compensar o custo.
+Não delegue saudações, respostas triviais nem trabalho focado em Luna.
+Nunca altere modo/service tier; esses controles pertencem exclusivamente ao usuário.
+O modelo/effort do AUDITOR é fixo Sol 6.1/low, distinto do par para EXECUTAR a tarefa.`;
 export const ROUTING_SCHEMA = {
     type: "object",
     additionalProperties: false,
     properties: {
         model: { type: "string", enum: CODEX_MODELS },
         effort: { type: "string", enum: REASONING_EFFORTS },
+        strategy: { type: "string", enum: ["direct", "bounded-delegation"] },
         confidence: { type: "number", minimum: 0, maximum: 1 },
         rationale: { type: "string" },
         suggested_approach: { type: "string" },
     },
-    required: ["model", "effort", "confidence", "rationale", "suggested_approach"],
+    required: ["model", "effort", "strategy", "confidence", "rationale", "suggested_approach"],
 };
 export function validateInput(input) {
     if (typeof input.prompt !== "string" || !input.prompt.trim()) {
@@ -90,7 +103,15 @@ export function validateInput(input) {
     if (input.contextoAdicional !== undefined && typeof input.contextoAdicional !== "string") {
         throw new Error("contextoAdicional deve ser uma string.");
     }
-    return { prompt: input.prompt.trim(), contextoAdicional: input.contextoAdicional?.trim() || undefined };
+    if (input.sessionId !== undefined && (typeof input.sessionId !== "string" || !input.sessionId.trim() || input.sessionId.length > 256)) {
+        throw new Error("sessionId deve ser uma string não vazia de até 256 caracteres.");
+    }
+    if (input.previous && (!CODEX_MODELS.includes(input.previous.model) || !REASONING_EFFORTS.includes(input.previous.effort) || !["normal", "fast"].includes(input.previous.mode))) {
+        throw new Error("Estado anterior de roteamento inválido.");
+    }
+    return { prompt: input.prompt.trim(), contextoAdicional: input.contextoAdicional?.trim() || undefined,
+        sessionId: input.sessionId?.trim(), previous: input.previous && { model: input.previous.model, effort: input.previous.effort, mode: input.previous.mode },
+        hasAttachments: input.hasAttachments, mode: input.mode };
 }
 export function validateRoutingResult(value, driver) {
     if (!value || typeof value !== "object")
@@ -98,6 +119,7 @@ export function validateRoutingResult(value, driver) {
     const out = value;
     if (!CODEX_MODELS.includes(out.model) ||
         !REASONING_EFFORTS.includes(out.effort) ||
+        !["direct", "bounded-delegation"].includes(out.strategy) ||
         typeof out.confidence !== "number" || !Number.isFinite(out.confidence) ||
         out.confidence < 0 || out.confidence > 1 ||
         typeof out.rationale !== "string" || !out.rationale.trim() ||
@@ -106,7 +128,8 @@ export function validateRoutingResult(value, driver) {
     }
     const effort = out.effort;
     return {
-        model: out.model, effort, score: SCORE_BY_EFFORT[effort],
+        strategy: out.strategy,
+        model: out.model, effort, mode: "normal", score: SCORE_BY_EFFORT[effort],
         confidence: Math.round(out.confidence * 100) / 100,
         rationale: out.rationale.trim(), suggested_approach: out.suggested_approach.trim(), driver,
     };
@@ -117,14 +140,28 @@ const MODEL_ALIASES = {
 };
 // Apenas comandos no início do prompt, fora de exemplos/citações/contexto.
 export function extractOverrides(prompt) {
-    let task = prompt;
+    let task = prompt.trim();
     let model;
     let effort;
+    let mode;
     let match;
-    while ((match = task.match(/^(?:\/|--)(model|effort)(?:\s+|=)([^\s]+)(?:\s+|$)/i))) {
+    while (task) {
+        // Comando próprio ou prefixo separado por ':'/';'. Menções e citações não ativam fast.
+        const modeCommand = task.match(/^MODO[ \t]+(FAST|NORMAL)[ \t]*(?:[:;][ \t]*|\r?\n|$)/i);
+        if (modeCommand) {
+            mode = modeCommand[1].toLowerCase();
+            task = task.slice(modeCommand[0].length).trimStart();
+            continue;
+        }
+        match = task.match(/^(?:\/|--)(model|effort)(?:\s+|=)([^\s]+)(?:\s+|$)/i);
+        if (!match) {
+            if (/^(?:\/|--)(?:model|effort)(?:\s|=|$)/i.test(task))
+                throw new Error("Informe um valor após model/effort.");
+            break;
+        }
         const value = match[2].toLowerCase();
         if (match[1].toLowerCase() === "model") {
-            if (!MODEL_ALIASES[value])
+            if (!Object.hasOwn(MODEL_ALIASES, value))
                 throw new Error(`Modelo não permitido: ${value}. Use ${CODEX_MODELS.join(", ")}.`);
             model = MODEL_ALIASES[value];
         }
@@ -135,5 +172,5 @@ export function extractOverrides(prompt) {
         }
         task = task.slice(match[0].length).trimStart();
     }
-    return { task, model, effort };
+    return { task, model, effort, mode };
 }

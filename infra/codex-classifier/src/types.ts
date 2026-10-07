@@ -42,14 +42,38 @@ export type ReasoningEffortLevel = (typeof REASONING_EFFORTS)[number];
 export const CODEX_MODELS = ["gpt-6-luna", "gpt-6.1-sol", "gpt-6-astra"] as const;
 export type CodexModelSlug = (typeof CODEX_MODELS)[number];
 
+export type ExecutionMode = "normal" | "fast";
+
+export type RoutingStrategy = "direct" | "bounded-delegation";
+export type RouteDecision = Readonly<{
+  model: CodexModelSlug;
+  effort: ReasoningEffortLevel;
+  mode: ExecutionMode;
+  reason: string;
+  source: string;
+  strategy: RoutingStrategy;
+  maxWorkers: number;
+  attempts: number;
+}>;
+export type RoutingOptions = Readonly<{
+  previous?: Pick<RouteDecision, "model" | "effort" | "mode">;
+  hasAttachments?: boolean;
+  mode?: ExecutionMode;
+}>;
+
 export type ReasoningEffortInput = Readonly<{
   prompt: string;
   contextoAdicional?: string;
+  sessionId?: string;
+  previous?: RoutingOptions["previous"];
+  hasAttachments?: boolean;
+  mode?: ExecutionMode;
 }>;
 
 export type ReasoningEffortResult = Readonly<{
   effort: ReasoningEffortLevel;
   model?: CodexModelSlug;
+  mode: ExecutionMode;
   confidence: number;
   score: number; // Posição do effort na escala 1 a 5; não é benchmark de complexidade.
   rationale: string;
@@ -58,8 +82,17 @@ export type ReasoningEffortResult = Readonly<{
 }>;
 
 export type ModelAndEffortResult = Readonly<{
+  strategy: RoutingStrategy;
+  maxWorkers?: number;
+  attempts?: number;
+  reason?: string;
+  source?: string;
+  orchestration?: "economic";
+  audit?: Readonly<{ model: "gpt-6.1-sol"; effort: "low"; adjusted: boolean }>;
+
   effort: ReasoningEffortLevel;
   model: CodexModelSlug;
+  mode: ExecutionMode;
   confidence: number;
   score: number;
   rationale: string;

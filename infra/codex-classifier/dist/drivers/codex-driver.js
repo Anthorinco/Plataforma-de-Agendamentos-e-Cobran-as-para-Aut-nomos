@@ -3,7 +3,7 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { CODEX_MODELS, REASONING_EFFORTS } from "../types.js";
-import { ROUTING_POLICY, ROUTING_SCHEMA, validateRoutingResult } from "../policy.js";
+import { AUDIT_POLICY, ROUTING_AUDITOR, ROUTING_POLICY, ROUTING_SCHEMA, validateRoutingResult } from "../policy.js";
 class CodexFailure extends Error {
     transient;
     constructor(message, transient = false) {
@@ -22,9 +22,9 @@ export class CodexDriver {
     model;
     effort;
     timeout;
-    constructor() {
-        const model = process.env.CLASSIFIER_MODEL ?? "gpt-6-luna";
-        const effort = process.env.CLASSIFIER_REASONING_EFFORT ?? "high";
+    constructor(options = {}) {
+        const model = options.model ?? process.env.CLASSIFIER_MODEL ?? ROUTING_AUDITOR.model;
+        const effort = options.effort ?? process.env.CLASSIFIER_REASONING_EFFORT ?? ROUTING_AUDITOR.effort;
         const timeout = Number(process.env.CLASSIFIER_TIMEOUT_MS ?? 45000);
         if (!CODEX_MODELS.includes(model))
             throw new Error("CLASSIFIER_MODEL deve ser GPT-6 Luna, GPT-6.1 Sol ou GPT-6 Astra (slug exato).");
@@ -37,11 +37,13 @@ export class CodexDriver {
         this.timeout = timeout;
         this.nome = `codex:${model}`;
     }
-    async run(directory, timeout) {
+    async run(directory, timeout, signal) {
+        signal?.throwIfAborted();
         const args = ["exec", "--ignore-user-config", "--ignore-rules", "--ephemeral",
             "--sandbox", "read-only", "--skip-git-repo-check", "--color", "never", "--json",
             "--cd", directory, "--model", this.model,
             "--config", `model_reasoning_effort="${this.effort}"`,
+            "--config", "service_tier=\"default\"",
             "--config", "project_doc_max_bytes=0", "--config", "web_search=\"disabled\"",
             "--config", `model_instructions_file=${JSON.stringify(path.join(directory, "instructions.md"))}`,
             "--output-schema", path.join(directory, "schema.json"),
@@ -54,8 +56,7 @@ export class CodexDriver {
             let diagnostics = "";
             let events = "";
             let expired = false;
-            const timer = setTimeout(() => {
-                expired = true;
+            const kill = () => {
                 if (child.pid && process.platform !== "win32") {
                     try {
                         process.kill(-child.pid, "SIGKILL");
@@ -66,7 +67,11 @@ export class CodexDriver {
                 }
                 else
                     child.kill("SIGKILL");
-            }, timeout);
+            };
+            const timer = setTimeout(() => { expired = true; kill(); }, timeout);
+            signal?.addEventListener("abort", kill, { once: true });
+            if (signal?.aborted)
+                kill();
             const collect = (chunk) => { diagnostics = (diagnostics + chunk.toString()).slice(-16000); };
             // --json comunica algumas falhas pelo stdout. Só eventos de erro interessam;
             // respostas da tarefa não devem ser confundidas com diagnósticos de transporte.
@@ -87,10 +92,14 @@ export class CodexDriver {
             child.stderr.on("data", collect);
             child.on("error", () => {
                 clearTimeout(timer);
+                signal?.removeEventListener("abort", kill);
                 reject(new CodexFailure("Não foi possível iniciar Codex. Verifique instalação e CLASSIFIER_CODEX_BIN."));
             });
             child.on("close", (code) => {
                 clearTimeout(timer);
+                signal?.removeEventListener("abort", kill);
+                if (signal?.aborted)
+                    return reject(new Error("Auditoria cancelada; nenhuma tarefa foi enviada."));
                 if (expired)
                     return reject(new CodexFailure("Classificação excedeu o timeout; nenhuma seleção genérica foi aplicada."));
                 if (code === 0)
@@ -117,7 +126,8 @@ export class CodexDriver {
                 .catch(() => { child.stdin.destroy(); child.kill("SIGKILL"); });
         });
     }
-    async request(policy, data, schema) {
+    async request(policy, data, schema, signal) {
+        signal?.throwIfAborted();
         const directory = await mkdtemp(path.join(tmpdir(), "codex-classifier-"));
         try {
             await Promise.all([
@@ -128,7 +138,7 @@ export class CodexDriver {
             const deadline = Date.now() + this.timeout;
             for (let attempt = 0; attempt < 2; attempt++) {
                 try {
-                    await this.run(directory, Math.max(1, deadline - Date.now()));
+                    await this.run(directory, Math.max(1, deadline - Date.now()), signal);
                     break;
                 }
                 catch (error) {
@@ -151,6 +161,9 @@ export class CodexDriver {
     }
     async classifyModelAndEffort(input) {
         return validateRoutingResult(await this.request(ROUTING_POLICY, input, ROUTING_SCHEMA), this.nome);
+    }
+    async auditRouting(data, signal) {
+        return validateRoutingResult(await this.request(AUDIT_POLICY, data, ROUTING_SCHEMA, signal), this.nome);
     }
     async classifyReasoningEffort(input) {
         return this.classifyModelAndEffort(input);

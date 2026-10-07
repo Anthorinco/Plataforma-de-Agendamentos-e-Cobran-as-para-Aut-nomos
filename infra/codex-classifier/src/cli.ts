@@ -25,6 +25,8 @@ Uso do Codex Reasoning Effort & Model Decision Classifier:
    codex-classify effort "<prompt da task>" [contexto adicional]
    codex-classify model "<prompt da task>"
    codex-effort "<prompt da task>"
+   codex-classify model "MODO FAST: <prompt>" --session <id-da-conversa>
+   codex-classify model "MODO NORMAL" --session <id-da-conversa>
 
 2. Primitivo CHOICE (Escolha entre opções):
    codex-classify choice "<contexto>" <opcao1> <opcao2> ...
@@ -46,7 +48,15 @@ Exemplos:
   try {
     if (comando === "effort" || comando === "model" || comando === "route") {
       const prompt = args[1];
-      const contextoAdicional = args.slice(2).join(" ");
+      const remaining = args.slice(2);
+      const sessionIndex = remaining.indexOf("--session");
+      let sessionId: string | undefined;
+      if (sessionIndex >= 0) {
+        sessionId = remaining[sessionIndex + 1];
+        if (!sessionId || sessionId.startsWith("--")) throw new Error("Forneça um ID após --session.");
+        remaining.splice(sessionIndex, 2);
+      }
+      const contextoAdicional = remaining.join(" ");
       if (!prompt) {
         console.error("Erro: forneça o prompt ou descrição da tarefa para classificar.");
         process.exit(1);
@@ -54,6 +64,7 @@ Exemplos:
       const res = await classificarModeloEEsforco({
         prompt,
         contextoAdicional: contextoAdicional || undefined,
+        sessionId,
       });
 
       // Se saída for interativa no terminal, exibir resumo visual limpo
@@ -62,9 +73,12 @@ Exemplos:
         console.log(`─────────────────────────────────────────────────`);
         console.log(`• Modelo Recomendado: \x1b[1m\x1b[35m${res.model}\x1b[0m`);
         console.log(`• Nível de Esforço:   \x1b[1m\x1b[36m${res.effort.toUpperCase()}\x1b[0m`);
+        console.log(`• Modo:              ${res.mode}`);
+        console.log(`• Estratégia econômica: ${res.strategy}`);
+        console.log(`• Auditor:           ${res.audit ? `${res.audit.model}/${res.audit.effort}` : "controle de modo, sem auditoria"}`);
         console.log(`• Escala de Esforço:  ${res.score}/5`);
         console.log(`• Confiança:          ${(res.confidence * 100).toFixed(0)}%`);
-        console.log(`• Prefixo no Chat:    \x1b[32mEffort: [${res.effort}] | Model: [${res.model}]\x1b[0m`);
+        console.log(`• Prefixo no Chat:    \x1b[32mEffort: [${res.effort}] | Model: [${res.model}] | Mode: [${res.mode}]\x1b[0m`);
         console.log(`• Justificativa:      ${res.rationale}`);
         console.log(`• Abordagem:          ${res.suggested_approach}`);
         console.log(`• Motor Utilizado:    ${res.driver}\n`);

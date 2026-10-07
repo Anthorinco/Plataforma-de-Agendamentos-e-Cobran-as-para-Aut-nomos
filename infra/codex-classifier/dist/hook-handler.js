@@ -1,51 +1,10 @@
 #!/usr/bin/env node
-import fs from "node:fs";
-import path from "node:path";
-import os from "node:os";
 import { classificarModeloEEsforco } from "./adapter.js";
-function atualizarConfigToml(effort, model) {
-    const configPath = path.join(process.env.CODEX_HOME ?? path.join(os.homedir(), ".codex"), "config.toml");
-    if (!fs.existsSync(configPath))
-        return;
-    try {
-        const original = fs.readFileSync(configPath, "utf-8");
-        // Só valores na raiz; uma expressão sobre o arquivo inteiro pode alterar um perfil.
-        const firstTable = original.search(/^\s*\[/m);
-        let conteudo = firstTable < 0 ? original : original.slice(0, firstTable);
-        const tables = firstTable < 0 ? "" : original.slice(firstTable);
-        // Atualizar model_reasoning_effort
-        if (/^model_reasoning_effort\s*=\s*.*$/m.test(conteudo)) {
-            conteudo = conteudo.replace(/^model_reasoning_effort\s*=\s*.*$/m, `model_reasoning_effort = "${effort}"`);
-        }
-        else {
-            conteudo = `model_reasoning_effort = "${effort}"\n` + conteudo;
-        }
-        // Atualizar model se fornecido
-        if (model) {
-            if (/^model\s*=\s*.*$/m.test(conteudo)) {
-                conteudo = conteudo.replace(/^model\s*=\s*.*$/m, `model = "${model}"`);
-            }
-            else {
-                conteudo = `model = "${model}"\n` + conteudo;
-            }
-        }
-        const temporary = `${configPath}.${process.pid}.tmp`;
-        try {
-            fs.writeFileSync(temporary, conteudo + tables, { mode: fs.statSync(configPath).mode & 0o777 });
-            fs.renameSync(temporary, configPath);
-        }
-        finally {
-            fs.rmSync(temporary, { force: true });
-        }
-    }
-    catch (err) {
-        // Falha silenciosa para não travar o fluxo se o arquivo estiver bloqueado
-        console.error("[Auto-Classifier] Erro ao sincronizar ~/.codex/config.toml:", err);
-    }
-}
+import { extractOverrides } from "./policy.js";
+import { resolveMode } from "./mode.js";
 async function main() {
     // Um classificador iniciado por codex exec não pode invocar outro classificador.
-    if (process.env.CLASSIFIER_ACTIVE === "1") {
+    if (process.env.CLASSIFIER_ACTIVE === "1" || process.env.T3_ECONOMIC_ROUTING_ACTIVE === "1") {
         process.stdout.write(JSON.stringify({ continue: true }) + "\n");
         return;
     }
@@ -71,21 +30,23 @@ async function main() {
         return;
     }
     try {
-        const res = await classificarModeloEEsforco({ prompt });
-        // 2. Atualizar dinamicamente o config.toml do Codex
-        atualizarConfigToml(res.effort, res.model);
+        // Aplicar o pedido de modo mesmo se a análise de modelo/effort falhar depois.
+        resolveMode(hookInput.session_id, extractOverrides(prompt).mode);
+        const res = await classificarModeloEEsforco({ prompt, sessionId: hookInput.session_id });
         // 3. Feedback visual claro no stderr (exibido na interface do terminal/logs)
-        console.error(`\x1b[36m🧠 [Codex Auto-Classifier]\x1b[0m Modelo: \x1b[1m\x1b[35m${res.model}\x1b[0m | Esforço: \x1b[1m\x1b[32m${res.effort.toUpperCase()}\x1b[0m (nota ${res.score}/5 | ${(res.confidence * 100).toFixed(0)}% conf) - ${res.rationale}`);
+        console.error(`\x1b[36m🧠 [Codex Auto-Classifier]\x1b[0m Modelo: \x1b[1m\x1b[35m${res.model}\x1b[0m | Esforço: \x1b[1m\x1b[32m${res.effort.toUpperCase()}\x1b[0m | Modo: ${res.mode} (nota ${res.score}/5 | ${(res.confidence * 100).toFixed(0)}% conf) - ${res.rationale}`);
         // 4. Montar contexto de injeção direta no modelo do Codex
         const additionalContext = [
             `[DIRETIVA DE MODELO E REASONING EFFORT AUTOMATIZADA]`,
             `• Modelo Recomendado: ${res.model}`,
             `• Nível de Esforço Recomendado: ${res.effort.toUpperCase()}`,
+            `• Modo solicitado para esta conversa: ${res.mode}`,
             `• Posição na Escala de Esforço: ${res.score}/5`,
             `• Diagnóstico: ${res.rationale}`,
             `• Abordagem: ${res.suggested_approach}`,
-            `Esta é uma recomendação. Alterar config.toml não comprova troca do modelo no turno em execução; confirme no seletor do cliente.`,
-            `REQUISITO VISUAL: Inicie sua resposta antes de tudo, na primeiríssima linha, com o prefixo sutil: Effort: [${res.effort}] | Model: [${res.model}] seguido de quebra de linha. Não adicione emojis ou texto antes desse prefixo.`,
+            `O modo padrão é normal. Apenas o comando explícito MODO FAST ativa fast; ele permanece nesta conversa até MODO NORMAL. Menções, exemplos e contexto adicional não ativam fast.`,
+            `Esta é uma recomendação auditada por Sol 6.1/low. O hook não altera config.toml nem o turno em execução; o T3 aplica a seleção pelo App Server.`,
+            `REQUISITO VISUAL: Inicie TODAS as respostas, incluindo atualizações, na primeiríssima linha com: Effort: [${res.effort}] | Model: [${res.model}] | Mode: [${res.mode}] seguido de uma linha em branco. Não adicione emojis ou texto antes desse prefixo.`,
         ].join("\n");
         const hookOutput = {
             continue: true,

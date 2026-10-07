@@ -1,126 +1,112 @@
-# Codex Classifier
+# Codex Classifier + Orquestrador Econômico
 
-Classificador de tarefas por MCP, CLI ou hook. Recomenda **somente** `gpt-6-luna`,
-`gpt-6.1-sol` ou `gpt-6-astra`, com `low`, `medium`, `high`, `xhigh` ou `max`.
-O motor também usa apenas um desses modelos: por padrão, Codex com Luna/high.
-Gemini, Jev e suas credenciais deixaram de ser necessários.
+Versão **1.3.0**, integrada globalmente ao T3 em 2026-10-07.
+O pacote possui a política compartilhada. Seu `dist/` é implantado em
+`~/.local/share/t3-economic-orchestrator/classifier/dist/`, usado por T3, VS Code
+e terminal em qualquer diretório, sem depender do checkout do AgendaJá.
 
-## Critério de seleção
+## Fluxo único
 
-Modelo e esforço são avaliados separadamente pelo trabalho solicitado, considerando
-profundidade lógica, dependências, clareza, investigação, consequências de erro e
-restrições. Termos técnicos, tamanho do prompt e número de arquivos não bastam.
-Negação, exemplos, logs e contexto não podem se transformar em pedidos de execução.
+```text
+Prompt → proposta compartilhada → auditor Sol 6.1/low → modelo + effort + estratégia → execução
+```
 
-| Trabalho solicitado | Modelo e esforço de partida |
+- `src/routing.ts`: proposta local, interpretação de controles e prévia das subtarefas.
+- `src/policy.ts`: política, schema e validação do resultado do auditor.
+- `src/adapter.ts`: uma auditoria semântica, cache e preservação dos controles do usuário.
+- `src/drivers/codex-driver.ts`: auditor via Codex efêmero, sem ferramentas nem delegação.
+- Orquestrador global: valida o catálogo da conta e aplica o resultado ao App Server.
+
+O auditor de roteamento é fixo em **`gpt-6.1-sol` / `low`**. Ele confirma ou corrige
+modelo, effort e estratégia da proposta. Seu effort não limita o effort de execução:
+uma integração pode executar em Sol/xhigh e uma lógica financeira em Sol/max.
+A auditoria consome uso de Sol e acrescenta latência; não há economia medida.
+Comandos que apenas alteram modo não exigem uma decisão semântica.
+
+| Ação solicitada | Proposta de execução |
 | --- | --- |
-| Saudação, comando pontual, troca de cor ou correção de texto | Luna / low |
-| README a partir de informações fornecidas | Luna / medium |
-| Combinação de dados sob critérios claros | Luna / high, podendo chegar a xhigh |
-| Validação condicional, utilitário ou revisão de rota isolada | Sol 6.1 / high |
-| Feature completa, integração ou diagnóstico sem causa conhecida | Sol 6.1 / xhigh |
-| Cobrança idempotente, estornos e eventos concorrentes complexos | Sol 6.1 / max |
-| Auditoria corporativa massiva ou protocolo crítico com invariantes formais | Astra / xhigh ou max |
+| Saudação, pergunta direta, comando simples | Luna / low |
+| Documentação, síntese, tradução | Luna / medium |
+| Engenharia ou alteração visual delimitada | Sol 6.1 / high |
+| Feature completa, integração, investigação | Sol 6.1 / xhigh |
+| Mudança financeira, autenticação/sessão, concorrência crítica | Sol 6.1 / max |
+| Complexidade excepcional demonstrada | Astra / max |
 
-Esses pares são a **política deste projeto**, não uma tabela de garantias da OpenAI.
-O piso high do Sol e a restrição de Astra aos casos extremos preservam as diretrizes
-do usuário. A OpenAI também documenta Sol/medium e Astra/low; por isso, overrides
-podem solicitar esses esforços. Não há aumento automático de high para xhigh,
-nem ligação automática entre max e Astra. Luna pode receber esforços altos quando
-a tarefa continua focada e bem especificada.
+`strategy=direct` mantém a tarefa no coordenador. `bounded-delegation` permite
+subtarefas independentes, com limite de dois auxiliares. O Gemini continua disponível
+como worker de texto; o coordenador revisa e aplica as mudanças. O auditor nunca é Gemini.
 
-O classificador estima uma recomendação; não existe nível universalmente exato
-dedutível só pelo prompt. `confidence` é estimativa do motor, não acurácia medida;
-`score` é a posição do effort na escala 1–5. Só uma avaliação com tarefas reais,
-resultados revisados e custos medidos permite comparar a precisão das escolhas.
+## Controles e isolamento
 
-## Como funciona sem fallback genérico
+Overrides `/model` e `/effort` (também `--model`/`--effort`) só valem no início do
+prompt. Aliases: `luna`, `sol`, `astra` e os slugs exatos. Overrides têm prioridade,
+inclusive efforts abaixo do piso automático Sol/high.
 
-1. Valida prompt, contexto e overrides.
-2. Resolve localmente saudações isoladas e overrides completos, sem inferência.
-3. Para outras tarefas, consulta Codex com schema JSON e política compartilhada.
-4. Valida enums, confiança e justificativas em runtime; deriva score pelo effort.
-5. Preserva overrides parciais e avalia o parâmetro restante pela tarefa.
+`MODO FAST` é opt-in explícito e persiste na conversa até `MODO NORMAL`. Citações,
+exemplos, urgência e decisões do auditor não ativam fast. Passe o ID real da conversa
+em `sessionId` / `--session`; sem ID, o modo começa em normal. O T3 passa seu thread ID.
 
-Não troca de modelo por timeout, falta de acesso ou resposta inválida. Erros são
-explícitos no CLI/MCP; o hook permite continuar sem alterar a configuração e avisa
-que não houve seleção. Há uma única repetição no mesmo modelo para erro transitório
-(429/502/503/504), dentro do timeout total. Não há extração por regex de respostas
-livres nem default silencioso para Sol/xhigh.
+O hook nunca escreve em `config.toml`. Fora do T3, fornece uma recomendação auditada;
+em processos com `T3_ECONOMIC_ROUTING_ACTIVE=1`, deixa o roteamento para o App Server,
+evita outra classificação e retorna imediatamente. Turnos ativos conservam o par
+com que começaram. Não há fallback de modelo se auditor ou catálogo falharem.
 
-Pedidos idênticos compartilham a mesma chamada em andamento e cache em memória de
-cinco minutos, limitado a 128 entradas. O contexto faz parte da chave. Erros não
-são armazenados. O cache é por processo: MCP reutiliza; invocações independentes
-de CLI/hook não compartilham o cache.
-
-O processo de inferência usa diretório temporário, sandbox de leitura, schema de
-saída, instruções próprias, configuração do usuário desativada e sessão efêmera.
-`CLASSIFIER_ACTIVE=1` impede recursão. Os arquivos temporários são removidos;
-autenticação e estado operacional continuam sob o controle do CLI Codex.
+Pedidos idênticos compartilham cache por processo de cinco minutos, até 128 entradas.
+Prompt, contexto, estado anterior, sessão e modo fazem parte da chave. Falhas não são
+armazenadas. Uma falha transitória pode repetir no mesmo auditor, dentro do timeout total.
+No T3, interrupções cancelam a auditoria pendente; mensagens de protocolo continuam fluindo.
 
 ## Uso
 
-Pré-requisitos: Node 24, dependências do repositório instaladas, Codex CLI atual
-(com `--ignore-user-config`, `--ignore-rules`, `--ephemeral` e `--output-schema`)
-e `codex login` com acesso ao modelo escolhido para a inferência.
-
-```bash
-cd '/home/anthoni/Coding/AgendaJÁ/infra/codex-classifier'
+```sh
 npm run build
-node dist/cli.js effort 'Implemente uma agenda com disponibilidade e persistência'
-node dist/cli.js model '/model sol /effort high Ajuste a validação do formulário'
-node dist/index.js  # servidor MCP stdio
+node dist/cli.js route 'Implemente uma integração de agendamento'
+node dist/cli.js model '/model sol /effort high Ajuste a validação'
+node dist/cli.js model 'MODO FAST: Documente os comandos' --session <id-real>
+node dist/index.js
 ```
 
-`/model` e `/effort` (ou `--model` e `--effort`) devem aparecer **no início** do
-prompt. Aliases aceitos: `luna`, `sol`, `astra`, além dos três slugs exatos.
-Comandos citados no corpo ou no contexto não são overrides. Modelos antigos ou
-inventados são rejeitados. As ferramentas em português e inglês usam a mesma
-política; `choice`, `score` e `noul` continuam disponíveis pelo motor Codex.
+A saída inclui `model`, `effort`, `mode`, `strategy`, `orchestration`, `audit`,
+`confidence`, `rationale` e `suggested_approach`. `confidence` é estimativa do auditor;
+`score` é a posição do effort na escala 1–5. Nenhum deles mede acurácia.
 
 | Variável | Padrão | Função |
 | --- | --- | --- |
-| `CLASSIFIER_DRIVER` | `codex` | Único driver aceito |
-| `CLASSIFIER_MODEL` | `gpt-6-luna` | Modelo que avalia o pedido; só os três slugs permitidos |
-| `CLASSIFIER_REASONING_EFFORT` | `high` | Esforço do avaliador, distinto do esforço recomendado |
+| `CLASSIFIER_DRIVER` | `codex` | Driver das ferramentas primitivas |
+| `CLASSIFIER_MODEL` | `gpt-6.1-sol` | Modelo de `choice`, `score` e `noul`; não troca o auditor de roteamento |
+| `CLASSIFIER_REASONING_EFFORT` | `low` | Effort das ferramentas primitivas |
 | `CLASSIFIER_TIMEOUT_MS` | `45000` | Timeout total, entre 1000 e 120000 ms |
-| `CLASSIFIER_CODEX_BIN` | `codex` | Caminho do executável |
+| `CLASSIFIER_CODEX_BIN` | `codex` | Executável real, não o wrapper do T3 |
 
-Para priorizar a análise semântica em pedidos muito ambíguos, configure
-`CLASSIFIER_MODEL=gpt-6.1-sol`; a troca é explícita, não um fallback. Cada pedido
-não resolvido localmente/cache consome uso da conta no modelo avaliador.
+Depois de mudar `src/` e executar build, implante o runtime com
+`node ~/.local/share/t3-economic-orchestrator/install-clients.mjs --refresh-classifier`.
 
-## Configuração MCP e hook
+A configuração local mantém **`decisionClassifier`** como MCP ativo e desativa o alias
+duplicado **`smartRouter`**. Novos processos carregam a versão 1.3.0; clientes abertos
+precisam ser reiniciados para recarregar MCPs e o wrapper. O AppImage com Limits é independente.
 
-Inicialmente, em 2026-10-01, os MCPs `decisionClassifier` e `smartRouter` desta máquina apontavam
-para `/home/anthoni/.codex/tools/codex-smart-router/index.mjs`, uma implementação
-separada. Editar esta pasta não atualiza essa outra cópia.
-Para usar este pacote, substitua o ponto de entrada da seção existente, por exemplo:
+## Verificação básica
 
-```toml
-[mcp_servers.decisionClassifier]
-command = "node"
-args = ["/home/anthoni/Coding/AgendaJÁ/infra/codex-classifier/dist/index.js"]
-
-[mcp_servers.decisionClassifier.env]
-CLASSIFIER_DRIVER = "codex"
-CLASSIFIER_MODEL = "gpt-6-luna"
+```sh
+npm run build
+npm run lint
+npm run smoke
+node /home/anthoni/.local/share/t3-economic-orchestrator/smoke.mjs
 ```
 
-Use um único servidor para evitar ferramentas duplicadas e reinicie o cliente após
-alterar a configuração. Não adicione novamente uma seção TOML que já existe.
+Os smokes usam transporte simulado, verificam auditor fixo, controles, cache, isolamento,
+cancelamento e preservação do protocolo. `dist/` é versionado e deve acompanhar `src/`.
+A documentação do contrato é o [App Server da OpenAI](https://learn.chatgpt.com/docs/app-server).
 
-A ativação local foi feita em 2026-10-01: os dois nomes foram preservados por
-compatibilidade e agora apontam para `dist/index.js` deste pacote, com driver Codex
-e avaliador Luna/high. Foi criado um backup protegido do `config.toml`, e uma nova
-instância MCP respondeu como versão 1.1.0 pelo caminho configurado. Sessões que já
-tinham o processo antigo carregado precisam ser reiniciadas para usar a nova versão.
+## Evidência da integração em 2026-10-07
 
-O hook mantém `node dist/hook-handler.js` como entrada. Sincroniza apenas chaves
-na raiz do `config.toml` com escrita atômica, preservando perfis e seções. Respeita
-o `CODEX_HOME` já configurado. Alterar esse arquivo estabelece defaults futuros;
-isso não comprova mudança do modelo de um turno já iniciado. O prefixo da resposta
-indica a recomendação; confirme o modelo em execução no seletor do cliente.
+Build, lint e os dois smokes básicos passaram. Uma auditoria real de ajuste visual
+retornou Sol/high. Em um turno mínimo pelo App Server real, o auditor Sol 6.1/low
+corrigiu a proposta para Luna/low; a execução concluiu e o registro `turn_context`
+do próprio Codex confirmou Luna/low. O relatório sem prompts está em
+`~/.local/state/t3-economic-orchestrator/unification-validation.json`.
+Essa verificação usa uma conversa isolada; a UI já aberta do T3 precisa recarregar
+seus processos. A qualidade das escolhas em tarefas arbitrárias não foi medida.
 
 ## Fontes consultadas em 2026-10-01
 
@@ -159,7 +145,7 @@ indica a recomendação; confirme o modelo em execução no seletor do cliente.
   sugere comparar Sol e Astra na mesma tarefa exigente antes de adotar um padrão.
   Conteúdo secundário; especificações foram verificadas na documentação oficial.
 
-### Verificação básica
+### Verificação histórica de 2026-10-01
 
 ```bash
 npm run build

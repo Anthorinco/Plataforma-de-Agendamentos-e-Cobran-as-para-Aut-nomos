@@ -101,7 +101,7 @@ const FERRAMENTAS = [
   {
     name: "classificar_esforco_raciocinio",
     description:
-      "Classificador automatizado de Reasoning Effort do Codex (low, medium, high, xhigh, max). Avalia um prompt ou tarefa e retorna o esforço recomendado, posição na escala (1 a 5), justificativa e abordagem.",
+      "Classificador automatizado de Reasoning Effort do Codex. Retorna modelo, effort e mode (normal por padrão; fast somente por comando MODO FAST). Use sessionId para manter o modo nesta conversa até MODO NORMAL.",
     inputSchema: {
       type: "object",
       properties: {
@@ -120,7 +120,7 @@ const FERRAMENTAS = [
   {
     name: "classify_reasoning_effort",
     description:
-      "Automated Reasoning Effort classifier for Codex. Returns recommended effort ('low', 'medium', 'high', 'xhigh', or 'max'), effort scale position, rationale, and suggested approach.",
+      "Automated Codex classifier. Returns model, effort and mode (normal by default; fast only after an explicit MODO FAST command). Use sessionId to retain the conversation mode until MODO NORMAL.",
     inputSchema: {
       type: "object",
       properties: {
@@ -139,7 +139,7 @@ const FERRAMENTAS = [
   {
     name: "classificar_modelo_e_esforco",
     description:
-      "Classificador automatizado do Codex para Seleção de Modelo (gpt-6-luna, gpt-6.1-sol, gpt-6-astra) e Reasoning Effort (low, medium, high, xhigh, max). O Astra é restrito a tarefas com nível extremo de complexidade.",
+      "Classificador Codex de modelo (gpt-6-luna, gpt-6.1-sol, gpt-6-astra), effort e mode. Astra é restrito a complexidade extrema. Modo normal por padrão; somente MODO FAST explícito ativa fast. Use sessionId para persistir até MODO NORMAL na mesma conversa.",
     inputSchema: {
       type: "object",
       properties: {
@@ -158,7 +158,7 @@ const FERRAMENTAS = [
   {
     name: "classify_model_and_effort",
     description:
-      "Automated Codex classifier for Model Selection ('gpt-6-luna', 'gpt-6.1-sol', 'gpt-6-astra') and Reasoning Effort ('low', 'medium', 'high', 'xhigh', 'max'). Astra is reserved strictly for absurdly complex tasks.",
+      "Codex classifier for model ('gpt-6-luna', 'gpt-6.1-sol', 'gpt-6-astra'), effort and mode. Astra is restricted to extreme complexity. Normal by default; fast requires an explicit MODO FAST command. Use sessionId to persist until MODO NORMAL in the same conversation.",
     inputSchema: {
       type: "object",
       properties: {
@@ -175,6 +175,16 @@ const FERRAMENTAS = [
     },
   },
 ];
+
+for (const tool of FERRAMENTAS) {
+  if ("prompt" in tool.inputSchema.properties) {
+    tool.description += " Shared economic router: model, effort and strategy are audited by GPT-6.1 Sol/low. The T3 App Server applies the same decision automatically.";
+    Object.assign(tool.inputSchema.properties, {
+      sessionId: { type: "string", maxLength: 256,
+        description: "ID estável desta conversa. Mantém o modo entre chamadas e isola conversas; sem ID, cada chamada começa em normal." },
+    });
+  }
+}
 
 function responder(res: JsonRpcResponse) {
   process.stdout.write(JSON.stringify(res) + "\n");
@@ -215,7 +225,7 @@ export function iniciarServidorMCP() {
           },
           serverInfo: {
             name: "codex-decision-classifier",
-            version: "1.1.0",
+            version: "1.3.0",
           },
         },
       });
@@ -299,6 +309,7 @@ export function iniciarServidorMCP() {
           const resultado = await classificarEsforcoRaciocinio({
             prompt: String(args?.prompt ?? ""),
             contextoAdicional: args?.contextoAdicional ? String(args.contextoAdicional) : undefined,
+            sessionId: args?.sessionId as string | undefined,
           });
           responder({
             jsonrpc: "2.0",
@@ -314,6 +325,7 @@ export function iniciarServidorMCP() {
           const resultado = await classificarModeloEEsforco({
             prompt: String(args?.prompt ?? ""),
             contextoAdicional: args?.contextoAdicional ? String(args.contextoAdicional) : undefined,
+            sessionId: args?.sessionId as string | undefined,
           });
           responder({
             jsonrpc: "2.0",
