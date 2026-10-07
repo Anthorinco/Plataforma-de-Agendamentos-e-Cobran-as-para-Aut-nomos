@@ -76,7 +76,7 @@ describe("etapas da reserva pública", () => {
 describe("descrição humana do fuso horário", () => {
   it("descreve o fuso horário com cidade e estado do profissional", async () => {
     const { descreverFusoHorarioHumano } = await import(
-      "../../src/modulos/agenda/componentes/fluxo-reserva"
+      "@/modulos/agenda/componentes/fluxo-reserva"
     );
 
     expect(

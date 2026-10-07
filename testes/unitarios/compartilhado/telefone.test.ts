@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 import {
   formatarTelefoneVisual,
   normalizarTelefoneParaE164,
-} from "../../src/compartilhado/telefone";
-import { mascararTelefoneWhatsapp } from "../../src/modulos/agenda/regras";
+} from "@/compartilhado/telefone";
+import { mascararTelefoneWhatsapp } from "@/modulos/agenda/regras";
 
 describe("utilitários de telefone e E.164", () => {
   it("normaliza números com e sem DDI 55 para o padrão E.164", () => {

@@ -7,7 +7,7 @@ vi.mock("@clerk/nextjs", () => ({
   UserButton: () => createElement("span", null, "Conta"),
 }));
 
-import { ErroRotaPublica } from "@/componentes/erro-rota-publica";
+import { ErroRotaPublica } from "@/componentes/publico/erro-rota-publica";
 
 describe("ErroRotaPublica (BUG-03)", () => {
   it("renderiza mensagem de erro e preserva a propriedade retry para nova tentativa", () => {

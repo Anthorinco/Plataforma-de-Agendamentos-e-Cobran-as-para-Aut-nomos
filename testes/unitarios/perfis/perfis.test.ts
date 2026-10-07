@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { validarPerfilProfissional } from "../../src/modulos/perfis";
+import { validarPerfilProfissional } from "@/modulos/perfis";
 
 const perfilValido = {
   slug: "barbearia-do-joao",
@@ -40,7 +40,7 @@ describe("perfil profissional", () => {
 describe("formatação limpa de endereço público", () => {
   it("remove fragmentos pendentes de número e inclui cidade/UF quando necessário", async () => {
     const { formatarEnderecoPublico } = await import(
-      "../../src/modulos/perfis/componentes/perfil-publico"
+      "@/modulos/perfis/componentes/perfil-publico"
     );
 
     // Quando não inclui cidade/UF, anexa no mesmo contexto
@@ -76,7 +76,7 @@ describe("formatação limpa de endereço público", () => {
 describe("apresentação de reputação no perfil público", () => {
   it("SecaoAvaliacoesPublicas diferencia erro de carregamento de ausência de avaliações", async () => {
     const { SecaoAvaliacoesPublicas } = await import(
-      "../../src/modulos/perfis/componentes/perfil-publico"
+      "@/modulos/perfis/componentes/perfil-publico"
     );
 
     // Renderiza elemento com erro de carregamento sem quebrar

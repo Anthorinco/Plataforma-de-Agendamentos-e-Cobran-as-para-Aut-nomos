@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { salvarPerfilProfissionalSchema } from "../../src/modulos/perfis/esquemas";
-import { calcularPendenciasPerfil } from "../../src/modulos/perfis/regras";
-import { salvarServicoSchema } from "../../src/modulos/servicos/esquemas";
+import { salvarPerfilProfissionalSchema } from "@/modulos/perfis/esquemas";
+import { calcularPendenciasPerfil } from "@/modulos/perfis/regras";
+import { salvarServicoSchema } from "@/modulos/servicos/esquemas";
 
 describe("contratos de perfis e serviços", () => {
   it("recusa um perfil cujo link público não é seguro", () => {

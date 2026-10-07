@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { gerarHorariosDisponiveis } from "../../src/modulos/agenda";
+import { gerarHorariosDisponiveis } from "@/modulos/agenda";
 import {
   dataEstaNaJanelaAgendamento,
   intervaloTerminaNoMesmoDia,
   intervalosSeSobrepoem,
-} from "../../src/modulos/agenda/regras";
+} from "@/modulos/agenda/regras";
 
 describe("horários disponíveis", () => {
   it("remove horários que cruzam bloqueios ou ocupações", () => {

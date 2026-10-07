@@ -3,14 +3,14 @@ import { describe, expect, it } from "vitest";
 import {
   criarReservaSchema,
   solicitarAlteracaoReservaSchema,
-} from "../../src/modulos/agenda/esquemas";
-import { dataLocalParaUtc } from "../../src/modulos/agenda/consultas";
+} from "@/modulos/agenda/esquemas";
+import { dataLocalParaUtc } from "@/modulos/agenda/consultas";
 import {
   calcularPermissoesReserva,
   decidirEstadoReserva,
   mascararEmail,
   mascararTelefoneWhatsapp,
-} from "../../src/modulos/agenda/regras";
+} from "@/modulos/agenda/regras";
 
 describe("contratos da agenda", () => {
   it("recusa uma reserva sem serviços", () => {

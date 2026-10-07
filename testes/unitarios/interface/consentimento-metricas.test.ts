@@ -11,8 +11,8 @@ vi.mock("next/script", () => ({
     createElement("script", { "data-testid": id, src }),
 }));
 
-import { BotaoPreferenciasMetricas } from "@/componentes/botao-preferencias-metricas";
-import { ConsentimentoMetricas } from "@/componentes/consentimento-metricas";
+import { BotaoPreferenciasMetricas } from "@/componentes/metricas/botao-preferencias-metricas";
+import { ConsentimentoMetricas } from "@/componentes/metricas/consentimento-metricas";
 
 describe("componentes de consentimento e métricas", () => {
   it("renderiza o botão de preferências no rodapé com rótulo acessível", () => {

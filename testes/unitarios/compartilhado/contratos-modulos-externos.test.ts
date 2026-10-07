@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { enviarAvaliacaoSchema } from "../../src/modulos/avaliacoes/esquemas";
-import { iniciarCheckoutAssinaturaSchema } from "../../src/modulos/assinaturas/esquemas";
-import { obterAtalhoWhatsappSchema } from "../../src/modulos/notificacoes/esquemas";
+import { enviarAvaliacaoSchema } from "@/modulos/avaliacoes/esquemas";
+import { iniciarCheckoutAssinaturaSchema } from "@/modulos/assinaturas/esquemas";
+import { obterAtalhoWhatsappSchema } from "@/modulos/notificacoes/esquemas";
 
 describe("contratos dos módulos externos", () => {
   it("limita avaliações à escala de uma a cinco estrelas", () => {

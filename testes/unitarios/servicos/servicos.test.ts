@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   calcularCombinacaoServicos,
   converterReaisParaCentavos,
-} from "../../src/modulos/servicos";
+} from "@/modulos/servicos";
 
 describe("combinação de serviços", () => {
   it("soma duração, intervalos, preços e cobranças antecipadas", () => {

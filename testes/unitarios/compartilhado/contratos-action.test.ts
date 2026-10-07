@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 
-import { executarComValidacao } from "../../src/compartilhado/validacao-action";
+import { executarComValidacao } from "@/compartilhado/validacao-action";
 
 describe("contrato compartilhado das Actions", () => {
   it("retorna os dados quando a entrada é válida", async () => {
