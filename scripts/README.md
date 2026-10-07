@@ -4,10 +4,12 @@ Execute verificações npm a partir da raiz do projeto.
 
 | Caminho | Finalidade |
 | --- | --- |
-| `verificar-segredos.mjs` | Scanner de padrões conhecidos, via `npm run secrets:scan`; não garante ausência de todo tipo de segredo. |
-| `testar-integracao.mjs` | Migrações e testes em bancos PostgreSQL descartáveis Docker, via `npm run test:integracao`. |
+| `qualidade/verificar-segredos.mjs` | Scanner de padrões conhecidos, via `npm run secrets:scan`; não garante ausência de todo tipo de segredo. |
+| `qualidade/testar-integracao.mjs` | Migrações e testes em bancos PostgreSQL descartáveis Docker, via `npm run test:integracao`. |
 | `benchmarks/teste-de-fogo-bench.ts` | Benchmark local de funções; não é teste de carga da aplicação publicada. |
 | `operacao/restaurar-vps-evolution.sh` | Recuperação/provisionamento remoto Evolution, com backups em `.keys/backups/`. |
+
+`qualidade/` reúne verificações do código e do banco de teste; `benchmarks/` reúne medições locais; `operacao/` reúne ferramentas que atuam em ambientes externos. Os comandos npm mantêm seus nomes. O runner de integração resolve `docker-compose.test.yml`, `vitest.integracao.config.ts` e `prisma/` a partir da raiz do projeto.
 
 O benchmark TypeScript depende de um executor que resolva os imports existentes; o projeto não fornece comando npm nem executor dedicado para ele. Sua preservação não implica execução validada.
 
