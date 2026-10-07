@@ -60,7 +60,7 @@ Flags de simulação não comprovam entrega real. A existência de uma variável
 Para uma mudança pequena, comece por `npm run lint`. Em alterações de regra, execute o teste relacionado, por exemplo:
 
 ```sh
-npm test -- testes/unitarios/fluxo-reserva.test.ts
+npm test -- testes/unitarios/agenda/fluxo-reserva.test.ts
 ```
 
 Integração exige Docker disponível e porta 55432 livre. `npm run test:integracao` recria bancos descartáveis e remove os volumes ao final, salvo `MANTER_POSTGRES_TESTE=true`. E2E usa localhost:3000 e pode reutilizar o servidor local; cenários autenticados podem exigir `PLAYWRIGHT_STORAGE_STATE` privado.

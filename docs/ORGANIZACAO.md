@@ -1,31 +1,59 @@
-# Organização e limpeza — 27/09/2026
+# Organização do projeto
 
-## Estrutura adotada
+A estrutura segue as responsabilidades do monólito Next.js. Componentes e testes são agrupados por função; regras de negócio ficam no domínio existente.
 
-O código já possui separação por domínio em `src/modulos/`. Essa estrutura foi mantida, assim como os caminhos convencionais do Next.js, as configurações na raiz, os contratos, os testes e as migrações.
+```text
+src/
+  app/                   rotas, layouts, páginas, endpoints e metadados
+  modulos/               agenda, assinaturas, avaliações, clientes,
+                         integrações, notificações, perfis e serviços
+  componentes/
+    publico/             composição e estados das páginas públicas
+    tema/                provedor e botão de tema
+    metricas/            consentimento e preferências
+    landing/             composição da home
+    painel/              elementos compartilhados do painel
+    ui/                  biblioteca visual base
+  compartilhado/         contratos, infraestrutura e utilitários comuns
+  gerado/prisma/         cliente regenerado pelo Prisma
+prisma/                  schema e migrações aplicadas
+public/                  assets servidos por URL
+testes/                  unitários por área, integração, E2E e suporte
+scripts/
+  qualidade/             scanner e runner de integração
+  benchmarks/            medições locais
+  operacao/              recuperação operacional
+infra/                   serviços systemd e classificador auxiliar
+docs/                    guias atuais e especificações
+  historico/             relatos e planos datados
+```
 
-Os quatro documentos de `Planejamento/` passaram para `docs/historico/` e receberam aviso de contexto histórico. A pasta antiga foi retirada. Os guias de desenvolvimento, arquitetura, operação e contribuição passam a ser a entrada de manutenção.
+`marca.tsx` e `estado-conteudo.tsx` atendem a várias áreas e ficam na raiz de `src/componentes/`. Componentes exclusivos pertencem a `src/modulos/<dominio>/componentes/`. Arquivos específicos de uma rota podem ficar junto dela, conforme as convenções do App Router.
 
-Ferramentas específicas foram agrupadas em `scripts/benchmarks/` e `scripts/operacao/`. Os imports relativos do benchmark e a resolução da raiz no script de recuperação foram ajustados para os novos caminhos. Os scripts chamados pelo `package.json` permaneceram nos caminhos existentes.
+As configurações descobertas pelas ferramentas permanecem na raiz: Next.js, TypeScript, ESLint, Prisma, Vitest e Playwright. `docker-compose.test.yml` é consumido pelo runner de integração. Os ambientes privados continuam nos locais esperados pelo Next.js e pelas ferramentas operacionais.
 
-## Itens removidos
+## Revisão de 06/10/2026
 
-| Itens | Evidência e motivo |
-| --- | --- |
-| `scripts/estresse-vps-whatsapp.mjs`, `teste-limite-vps.mjs`, `teste-usecase-agendaja.mjs` | Ferramentas pontuais de carga com alvo fixo, túneis temporários e credencial literal; sem consumidores no restante do checkout. |
-| `scripts/bench_stress.py` | Consumido apenas pelo script de carga removido. |
-| `public/hero-showcase-{dark,light}-v2.webp` | Sem referências no código, testes ou configurações inspecionadas. |
-| `public/prints/{agenda,dashboard,pagamento,plano,servicos}-{claro,escuro}-v2.webp` | Prints antigos sem referências; a home utiliza os dois dashboards v3 preservados. |
-| `playwright-report/`, `test-results/`, `tsconfig.tsbuildinfo` | Resultados/cache locais regeneráveis e já ignorados pelo Git. |
+- Componentes públicos, de tema e de métricas foram agrupados por responsabilidade, com seus imports atualizados.
+- Os 46 arquivos unitários existentes foram distribuídos por área. Imports relativos da aplicação passaram a usar `@/`; a seleção recursiva do Vitest continua incluindo todos.
+- Os scripts de verificação passaram para `scripts/qualidade/`, com atualização dos comandos npm e do índice.
+- O relato anterior passou para [histórico de 27/09/2026](historico/ORGANIZACAO-2026-09-27.md), preservando o contexto daquela limpeza.
+- Sem servidor Next.js ativo, foram removidos `.next/cache/`, `.next/dev/` e `tsconfig.tsbuildinfo`: aproximadamente 871 MiB de arquivos regeneráveis. O build de produção e os tipos em `.next/types/` foram preservados.
 
-Os assets removidos não eram arquivos de rota por convenção. Ícones do App Router, favicon, logotipos, imagens de ofícios, ícones PWA e snapshots de teste foram preservados. URLs diretas dos assets antigos deixarão de existir após uma futura publicação; consumidores externos não são detectáveis apenas pelo checkout.
+Validação local: lint e TypeScript sem erros; conferência de imports, caminhos e links locais. Os 46 arquivos unitários foram preservados, e as alterações anteriores ao trabalho permaneceram intactas. Não foram executados suíte de testes, build ou deploy nesta revisão.
 
-## Itens preservados
+Consulte [Arquitetura](ARQUITETURA.md), [Testes](../testes/README.md) e [Scripts](../scripts/README.md) para localizar os consumidores de cada área.
 
-Dependências, build local `.next/`, arquivos privados de ambiente, chaves, backups e estado Clerk foram preservados. Não foram apagados modelos ou migrações com nomes legados, pois podem guardar dados e regras necessários. O classificador auxiliar também mantém seu caminho e entradas compiladas.
+## Limpeza de gerados
 
-Nenhuma credencial foi rotacionada, migração aplicada ou publicação realizada nesta organização. A chave literal encontrada nos scripts removidos requer rotação pelo responsável, inclusive porque pode permanecer no histórico Git.
+Com o servidor Next.js encerrado, caches locais de `.next/cache/`, artefatos de desenvolvimento em `.next/dev/` e `*.tsbuildinfo` podem ser regenerados. Resultados de navegador em `playwright-report/` e `test-results/` também são descartáveis quando não servem como evidência de uma investigação em andamento.
 
-## Como manter
+O cliente em `src/gerado/prisma/` e as dependências são usados pelo ambiente local. O build de produção e `.next/types/` são preservados nesta revisão. `infra/codex-classifier/dist/` contém entradas executáveis declaradas e consumidores externos; mantenha fonte e saída compilada coerentes.
 
-Use `docs/` para guias vivos e `docs/historico/` para relatos datados. Mantenha o índice e os links ao mover documentos. Agrupe ferramentas por finalidade, atualize seus consumidores e confira a resolução de caminhos. Remova arquivos somente após verificar referências e efeitos, evitando apagar código gerado necessário ou histórico de banco.
+## Ao acrescentar ou mover arquivos
+
+1. Use a pasta da responsabilidade existente; crie uma subpasta apenas quando houver arquivos relacionados para agrupar.
+2. Confira imports, mocks, comandos npm, configurações e links antes de mover. Prefira `@/` nos imports da aplicação.
+3. Mantenha migrações, snapshots, ícones de rota e URLs públicas nos caminhos de seus consumidores.
+4. Preserve alterações pendentes e arquivos privados. Não use limpeza global do Git para organizar o projeto.
+5. Rode lint e confira os caminhos alterados. Use uma verificação adicional somente quando a mudança exigir.

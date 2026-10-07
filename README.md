@@ -27,12 +27,12 @@ Abra `http://localhost:3000`. O `postinstall` gera o cliente Prisma. Configurar 
 | --- | --- |
 | `src/app/` | Rotas, layouts, páginas e endpoints Next.js. |
 | `src/modulos/` | Funcionalidades e regras por domínio. |
-| `src/componentes/` | Interface reutilizada entre páginas e módulos. |
+| `src/componentes/` | Interface compartilhada, agrupada em `publico/`, `tema/`, `metricas/`, `landing/`, `painel/` e `ui/`. |
 | `src/compartilhado/` | Autenticação, banco, contratos e adaptadores comuns. |
 | `prisma/` | Schema e histórico de migrações. |
 | `public/` | Assets efetivamente usados pela aplicação. |
-| `testes/` | Testes unitários, integração e navegador. |
-| `scripts/` | Verificações, benchmark local e recuperação operacional. |
+| `testes/` | [Testes unitários por área, integração e navegador](testes/README.md). |
+| `scripts/` | Ferramentas agrupadas em `qualidade/`, `benchmarks/` e `operacao/`. |
 | `infra/` | Serviços operacionais e ferramenta auxiliar de agentes. |
 | `docs/` | Guias atuais e planos históricos separados. |
 
@@ -43,7 +43,7 @@ Abra `http://localhost:3000`. O `postinstall` gera o cliente Prisma. Configurar 
 | `npm run dev` | Desenvolvimento local. |
 | `npm run lint` | Verificação básica de qualidade. |
 | `npm run typecheck` | Tipos TypeScript, quando necessário. |
-| `npm test -- testes/unitarios/telefone.test.ts` | Exemplo de teste dirigido a um arquivo. |
+| `npm test -- testes/unitarios/compartilhado/telefone.test.ts` | Exemplo de teste dirigido a um arquivo. |
 | `npm run test:integracao` | Bancos descartáveis PostgreSQL em Docker. |
 | `npm run test:e2e` | Testes no navegador com Playwright. |
 | `npm run prisma:validate` | Validação do schema. |

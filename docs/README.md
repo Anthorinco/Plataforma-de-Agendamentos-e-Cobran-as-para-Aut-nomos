@@ -1,6 +1,6 @@
 # Documentação do AgendaJá
 
-Os guias abaixo descrevem o checkout inspecionado em 27/09/2026. O código, o schema e as configurações versionadas devem ser conferidos quando houver mudanças.
+Os guias de manutenção e os caminhos de organização foram revisados em 06/10/2026. O código, o schema e as configurações versionadas devem ser conferidos quando houver mudanças; as especificações funcionais e de banco têm seu próprio contexto.
 
 | Documento | Quando consultar |
 | --- | --- |
@@ -15,6 +15,7 @@ Os guias abaixo descrevem o checkout inspecionado em 27/09/2026. O código, o sc
 | [Imagens](IMAGENS.md) | Marca vetorial, ícones e consumidores das imagens preservadas. |
 | [Scripts](../scripts/README.md) | Finalidade das ferramentas e limites de execução. |
 | [Infraestrutura](../infra/README.md) | Serviços systemd e classificador auxiliar. |
+| [Testes](../testes/README.md) | Organização das áreas e comandos para verificações dirigidas. |
 | [Componentes base](../src/componentes/ui/README.md) | Biblioteca de UI existente. |
 
 ## Histórico
@@ -25,5 +26,6 @@ Os arquivos em `historico/` foram preservados como contexto. Datas, checklists, 
 - [Pendências humanas](historico/O-QUE-SO-O-HUMANO-PODE-FAZER.md).
 - [Diagnóstico do SaaS](historico/O-QUE-FALTA-NO-SAAS.md).
 - [Plano de métricas](historico/PLANO-CLARITY-GA4-2026-09-25.md).
+- [Organização de 27/09/2026](historico/ORGANIZACAO-2026-09-27.md).
 
 Novas instruções de manutenção devem entrar nos guias atuais. Planos com data e resultados pontuais ficam no histórico e devem indicar seu contexto.

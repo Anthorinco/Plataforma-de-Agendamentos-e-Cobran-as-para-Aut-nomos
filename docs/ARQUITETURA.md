@@ -14,8 +14,14 @@ As Server Actions usam contratos de `src/compartilhado/contratos-action.ts`, esq
 | `src/modulos/<dominio>/` | Contratos, esquemas, ações, consultas e regras do domínio. |
 | `src/modulos/<dominio>/componentes/` | Componentes usados pela funcionalidade. |
 | `src/componentes/` | Componentes realmente compartilhados; `ui/` contém a base visual. |
+| `src/componentes/publico/` | Cabeçalho, rodapé, estados de rota pública e shell de autenticação. |
+| `src/componentes/tema/` | Provedor e botão de tema usados nas áreas pública e profissional. |
+| `src/componentes/metricas/` | Consentimento e preferências de métricas. |
+| `src/componentes/landing/` e `src/componentes/painel/` | Composição visual da home e elementos comuns do painel. |
 | `src/compartilhado/` | Infraestrutura e utilitários comuns a vários módulos. |
 | `src/gerado/prisma/` | Código gerado; nunca editar manualmente. |
+
+`marca.tsx` e `estado-conteudo.tsx` ficam na raiz de `src/componentes/` por atenderem a vários contextos. Componentes exclusivos de um domínio permanecem em `src/modulos/<dominio>/componentes/`. Os testes seguem as mesmas áreas em `testes/unitarios/`; consulte o [mapa de testes](../testes/README.md).
 
 ## Módulos
 

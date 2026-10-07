@@ -12,6 +12,8 @@ Comece por [README](README.md), [desenvolvimento](docs/DESENVOLVIMENTO.md) e [ar
 
 Os arquivos de domínio usam português e nomes em kebab-case. Preserve a organização existente (`acoes.ts`, `consultas.ts`, `contratos.ts`, `esquemas.ts`, `regras.ts`) quando a responsabilidade exigir esses arquivos; não crie arquivos vazios por padrão.
 
+Componentes compartilhados ficam na pasta funcional correspondente (`publico/`, `tema/`, `metricas/`, `landing/` ou `painel/`). Testes unitários ficam na área correspondente em `testes/unitarios/`, conforme o [mapa de testes](testes/README.md). Prefira o alias `@/` nos imports do código da aplicação para evitar dependência da profundidade dessas pastas. Consulte [Organização](docs/ORGANIZACAO.md) antes de mover arquivos ou limpar gerados.
+
 ## Mudanças sensíveis
 
 Em reservas, assinaturas, autorização e notificações, leia o fluxo completo antes de alterar. Preserve centavos inteiros, fusos, autorização no servidor, transações, idempotência e filas persistentes.
