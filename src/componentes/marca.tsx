@@ -26,6 +26,7 @@ export function Marca({ compacta = false, className, tamanho = 32 }: MarcaProps)
       <Image
         src={`/${imagem}-light-v3.svg`}
         alt=""
+        aria-hidden="true"
         width={largura}
         height={tamanho}
         unoptimized
@@ -35,6 +36,7 @@ export function Marca({ compacta = false, className, tamanho = 32 }: MarcaProps)
       <Image
         src={`/${imagem}-dark-v3.svg`}
         alt=""
+        aria-hidden="true"
         width={largura}
         height={tamanho}
         unoptimized
