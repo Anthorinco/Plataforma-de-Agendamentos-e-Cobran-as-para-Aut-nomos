@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { ClerkProvider } from "@clerk/nextjs";
 import { ptBR } from "@clerk/localizations";
 import { Archivo, Source_Sans_3 } from "next/font/google";
+import { headers } from "next/headers";
 import type { ReactNode } from "react";
 
 import { ProvedorTema } from "@/componentes/tema/provedor-tema";
@@ -137,7 +138,9 @@ const localizacaoClerk = {
   },
 };
 
-export default function LayoutRaiz({ children }: LayoutRaizProps) {
+export default async function LayoutRaiz({ children }: LayoutRaizProps) {
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
+
   return (
     <html lang="pt-BR" suppressHydrationWarning>
       <body className={`${fonteDisplay.variable} ${fonteCorpo.variable}`}>
@@ -166,7 +169,7 @@ export default function LayoutRaiz({ children }: LayoutRaizProps) {
           signInUrl="/entrar"
           signUpUrl="/cadastro"
         >
-          <ProvedorTema>
+          <ProvedorTema nonce={nonce}>
             <a
               href="#conteudo-principal"
               className="sr-only z-50 rounded-md bg-primary px-4 py-2 text-primary-foreground focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
