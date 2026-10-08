@@ -78,6 +78,7 @@ export function CartaoReserva({
         {formatarHora(reserva.inicio, fusoHorario)}
       </p>
       <h3 className="mt-1 line-clamp-2 break-words font-semibold">{reserva.cliente.nome}</h3>
+      {reserva.membroEquipe ? <p className="mt-1 break-words text-xs font-medium">Profissional: {reserva.membroEquipe.nome}</p> : null}
       <p className="mt-1 line-clamp-2 break-words text-xs text-muted-foreground">
         {reserva.servicos.map((item) => item.nome).join(", ")}
       </p>

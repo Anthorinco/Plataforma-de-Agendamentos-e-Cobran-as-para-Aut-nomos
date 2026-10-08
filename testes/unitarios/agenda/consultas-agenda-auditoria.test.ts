@@ -41,6 +41,7 @@ describe("consulta de disponibilidade da agenda", () => {
     );
 
     dependencias.obterPrisma.mockReturnValue({
+      membroEquipe: { findMany: vi.fn().mockResolvedValue([]) },
       servico: {
         findMany: vi.fn().mockResolvedValue([
           {
@@ -85,6 +86,8 @@ describe("consulta de disponibilidade da agenda", () => {
       tokenPublico: "f4fd84ec-b41b-4d18-883f-cdddf82ec25d",
       chaveIdempotenciaOrigem: null,
       perfilProfissionalId: "perfil-1",
+      membroEquipeId: null,
+      membroEquipeNome: null,
       clienteClerkUsuarioId: null,
       clienteNome: "Ana",
       clienteEmail: "ana@example.com",

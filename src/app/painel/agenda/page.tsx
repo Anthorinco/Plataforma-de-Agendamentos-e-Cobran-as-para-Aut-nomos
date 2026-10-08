@@ -19,6 +19,7 @@ import {
 import { normalizarAbaAgenda } from "@/modulos/agenda/abas";
 import { obterMinhaAssinaturaAction } from "@/modulos/assinaturas/acoes";
 import { obterMeuPerfilProfissionalAction } from "@/modulos/perfis/acoes";
+import { listarMinhaEquipeAction } from "@/modulos/equipe/acoes";
 import { auth } from "@clerk/nextjs/server";
 
 export const dynamic = "force-dynamic";
@@ -68,7 +69,7 @@ export default async function PaginaAgenda({ searchParams }: PaginaAgendaProps) 
     new Date(),
   );
 
-  const [resumo, grade, bloqueios, assinatura] = await Promise.all([
+  const [resumo, grade, bloqueios, assinatura, equipe] = await Promise.all([
     listarMinhaAgendaAction({
       inicio: intervaloSemana.inicio.toISOString(),
       fim: intervaloSemana.fim.toISOString(),
@@ -80,6 +81,7 @@ export default async function PaginaAgenda({ searchParams }: PaginaAgendaProps) 
       fim: intervaloSemana.fim.toISOString(),
     }),
     obterMinhaAssinaturaAction(),
+    listarMinhaEquipeAction(),
   ]);
 
   if (!resumo.sucesso) {
@@ -122,6 +124,14 @@ export default async function PaginaAgenda({ searchParams }: PaginaAgendaProps) 
   if (contexto.estado !== "PRONTO") {
     return null;
   }
+  if (!equipe.sucesso) {
+    return (
+      <>
+        <CabecalhoPagina titulo="Agenda" descricao="Veja reservas e a disponibilidade da sua equipe." />
+        <ErroConteudo erro={equipe.erro} />
+      </>
+    );
+  }
 
   return (
     <>
@@ -141,6 +151,7 @@ export default async function PaginaAgenda({ searchParams }: PaginaAgendaProps) 
         </Alert>
       ) : null}
       <AgendaProfissional
+        membrosEquipe={equipe.dados.map(({ id, nome }) => ({ id, nome }))}
         resumoInicial={resumo.dados}
         gradeInicial={grade.dados}
         bloqueiosIniciais={bloqueios.dados}

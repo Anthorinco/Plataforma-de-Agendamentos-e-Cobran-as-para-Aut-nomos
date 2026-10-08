@@ -25,6 +25,7 @@ export type JanelaAtendimentoInput = Readonly<{
 }>;
 
 export type SalvarGradeSemanalInput = Readonly<{
+  membroEquipeId?: string | null;
   janelas: readonly JanelaAtendimentoInput[];
 }>;
 
@@ -33,11 +34,13 @@ export type GradeSemanalDTO = Readonly<{
 }>;
 
 export type ListarBloqueiosAgendaInput = Readonly<{
+  membroEquipeId?: string | null;
   inicio: DataHoraISO;
   fim: DataHoraISO;
 }>;
 
 export type CriarBloqueioAgendaInput = Readonly<{
+  membroEquipeId?: string | null;
   inicio: DataHoraISO;
   fim: DataHoraISO;
   motivo: string | null;
@@ -55,6 +58,8 @@ export type BloqueioAgendaDTO = Readonly<{
 }>;
 
 export type CalcularHorariosDisponiveisInput = Readonly<{
+  membroEquipeId?: string | null;
+  tokenReserva?: string | null;
   perfilSlug: string;
   servicoIds: readonly string[];
   dataLocal: DataLocalISO;
@@ -76,6 +81,7 @@ export type ClienteReservaInput = Readonly<{
 }>;
 
 export type CriarReservaInput = Readonly<{
+  membroEquipeId?: string | null;
   perfilSlug: string;
   servicoIds: readonly string[];
   inicio: DataHoraISO;
@@ -120,6 +126,7 @@ export type PermissoesReservaDTO = Readonly<{
 }>;
 
 export type ReservaDTO = Readonly<{
+  membroEquipe?: Readonly<{ id: string; nome: string }> | null;
   id: string;
   tokenPublico: string;
   estado: EstadoReserva;
@@ -178,6 +185,7 @@ export type RegistrarResultadoAtendimentoInput = Readonly<{
 }>;
 
 export type ListarAgendaInput = Readonly<{
+  membroEquipeId?: string | null;
   inicio: DataHoraISO;
   fim: DataHoraISO;
   estados: readonly EstadoReserva[];

@@ -30,6 +30,7 @@ import { assinaturaPermiteReservas } from "@/modulos/perfis/regras";
 import { calcularCombinacaoServicos } from "@/modulos/servicos";
 import { processarNotificacaoImediata } from "@/modulos/notificacoes/processar-lembretes";
 import { calcularHorarioLembrete } from "@/modulos/notificacoes/horario-lembrete";
+import { obterCandidatosEquipe } from "@/modulos/equipe/consultas";
 
 export type OrigemCicloReserva = "CLIENTE" | "PROFISSIONAL" | "SISTEMA" | "WHATSAPP";
 export type AudienciaReserva = "CLIENTE" | "PROFISSIONAL";
@@ -383,7 +384,29 @@ async function criar({
         inicio.getTime() + resumo.duracaoOcupacaoAgendaMinutos * 60_000,
       );
 
-      await validarIntervaloDisponivel(transacao, perfil, inicio, fim);
+      const candidatos = await obterCandidatosEquipe(
+        transacao,
+        perfil.id,
+        dados.servicoIds,
+        dados.membroEquipeId ?? null,
+      );
+      let responsavel: (typeof candidatos)[number] | undefined;
+      for (const candidato of candidatos) {
+        try {
+          await validarIntervaloDisponivel(
+            transacao, perfil, inicio, fim, null, candidato?.id ?? null,
+          );
+          responsavel = candidato;
+          break;
+        } catch (erro) {
+          if (!(erro instanceof ErroAplicacao) || erro.codigo !== "CONFLITO") {
+            throw erro;
+          }
+        }
+      }
+      if (responsavel === undefined) {
+        throw new ErroAplicacao("CONFLITO", "O horário não está mais disponível para o profissional escolhido. Consulte os horários novamente.");
+      }
 
       const exigeAntecipacao = resumo.valorAntecipadoCentavos > 0;
       const estadoInicial = exigeAntecipacao
@@ -393,6 +416,8 @@ async function criar({
         data: {
           perfilProfissionalId: perfil.id,
           chaveIdempotenciaOrigem,
+          membroEquipeId: responsavel?.id ?? null,
+          membroEquipeNome: responsavel?.nome ?? null,
           clienteClerkUsuarioId,
           clienteNome: dados.cliente.nome,
           clienteEmail: dados.cliente.email,
@@ -648,6 +673,7 @@ async function solicitarAlteracao({
           novoInicio,
           novoFim,
           atual.id,
+          atual.membroEquipeId,
         );
       }
 
@@ -735,6 +761,7 @@ async function decidirAlteracao({
             novoInicio,
             novoFim,
             atual.id,
+            atual.membroEquipeId,
           );
           estadoNovo = "CONFIRMADA";
         }

@@ -3,12 +3,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const d = vi.hoisted(() => ({
   sessao: vi.fn(), perfil: vi.fn(), servicos: vi.fn(), horarios: vi.fn(),
   atualizarSessao: vi.fn(), criarEntrega: vi.fn(), criarReserva: vi.fn(), reservas: vi.fn(),
+  equipe: vi.fn(),
 }));
 vi.mock("@/compartilhado/prisma", () => {
   const prisma = {
     sessaoWhatsApp: { findUnique: d.sessao, updateMany: d.atualizarSessao },
     perfilProfissional: { findUnique: d.perfil },
     servico: { findMany: d.servicos },
+    membroEquipe: { findMany: d.equipe },
     reserva: { findMany: d.reservas },
     eventoWhatsAppRecebido: { create: vi.fn(async () => ({ id: "evento" })), update: vi.fn(), updateMany: vi.fn() },
     integracaoWhatsApp: { update: vi.fn() },
@@ -38,6 +40,36 @@ describe("conversa de agendamento", () => {
     d.criarEntrega.mockResolvedValue({ id: "entrega" });
     d.horarios.mockResolvedValue([]);
     d.servicos.mockResolvedValue([]);
+    d.equipe.mockResolvedValue([]);
+  });
+  it("pergunta o profissional depois de escolher os serviços", async () => {
+    d.servicos.mockResolvedValue([{ id: "corte", nome: "Corte", duracaoMinutos: 30, intervaloAposMinutos: 0, precoCentavos: 3000, regraCobranca: "PRESENCIAL", tipoLocal: "ENDERECO_FIXO" }]);
+    d.equipe.mockResolvedValue([{ id: "ana", nome: "Ana", ativo: true, atendeTodosServicos: true, servicos: [] }]);
+    const texto = await enviar("ESCOLHENDO_SERVICOS", "1", { servicoIds: ["corte"] });
+    expect(texto).toContain("1 — Sem preferência");
+    expect(texto).toContain("2 — Ana");
+    expect(d.atualizarSessao).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ etapa: "ESCOLHENDO_PROFISSIONAL" }) }));
+  });
+  it("escolhe pelo nome e conserva o profissional até a criação da reserva", async () => {
+    d.equipe.mockResolvedValue([{ id: "ana", nome: "Ana", ativo: true, atendeTodosServicos: true, servicos: [] }]);
+    expect(await enviar("ESCOLHENDO_PROFISSIONAL", "Ana", { servicoIds: ["corte"], membroEquipeIds: ["ana"] })).toContain("Profissional escolhido: Ana");
+    const escolha = { servicoIds: ["corte"], membroEquipeId: "ana", membroEquipeNome: "Ana" };
+    d.atualizarSessao.mockClear();
+    await enviar("ESCOLHENDO_HORARIO", "1", { ...escolha, horariosDisponiveis: ["2026-10-09T12:00:00Z"] });
+    expect(d.atualizarSessao).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ dadosTemporarios: expect.objectContaining({ membroEquipeId: "ana" }) }) }));
+    d.criarReserva.mockResolvedValue({ estado: "AGUARDANDO_CONFIRMACAO", inicio: "2026-10-09T12:00:00Z", membroEquipe: { id: "ana", nome: "Ana" } });
+    d.criarEntrega.mockClear();
+    expect(await enviar("SOLICITANDO_NOME", "Cliente Silva", { ...escolha, inicio: "2026-10-09T12:00:00Z" })).toContain("Profissional: Ana");
+    expect(d.criarReserva).toHaveBeenCalledWith(expect.objectContaining({ dados: expect.objectContaining({ membroEquipeId: "ana" }) }));
+  });
+  it("sem preferência limpa a escolha anterior e consulta a equipe", async () => {
+    d.equipe.mockResolvedValue([{ id: "ana", nome: "Ana", ativo: true, atendeTodosServicos: true, servicos: [] }]);
+    await enviar("ESCOLHENDO_PROFISSIONAL", "1", { servicoIds: ["corte"], membroEquipeId: "ana" });
+    expect(d.atualizarSessao).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ dadosTemporarios: { servicoIds: ["corte"], membroEquipeId: null } }) }));
+  });
+  it("filtra pelo profissional escolhido ao consultar uma data", async () => {
+    await enviar("ESCOLHENDO_DATA", "09/10/2026", { servicoIds: ["corte"], membroEquipeId: "ana" });
+    expect(d.horarios).toHaveBeenCalledWith("perfil", ["corte"], "2026-10-09", null, "ana");
   });
   it.each(["ESCOLHENDO_SERVICOS", "ESCOLHENDO_DATA", "ESCOLHENDO_HORARIO", "SOLICITANDO_NOME"])("SAIR encerra em %s", async (etapa) => {
     expect(await enviar(etapa, "SAIR")).toContain("Atendimento encerrado");
@@ -54,7 +86,7 @@ describe("conversa de agendamento", () => {
   });
   it.each(["20/09/2026", "20/09/26"])("aceita data brasileira %s", async (texto) => {
     await enviar("ESCOLHENDO_DATA", texto, { servicoIds: ["servico"] });
-    expect(d.horarios).toHaveBeenCalledWith("perfil", ["servico"], "2026-09-20");
+    expect(d.horarios).toHaveBeenCalledWith("perfil", ["servico"], "2026-09-20", null, null);
   });
   it.each(["2026-02-31", "31/02/26"])("rejeita dia inexistente %s antes de consultar agenda", async (texto) => {
     expect(await enviar("ESCOLHENDO_DATA", texto, { servicoIds: ["servico"] })).toContain("data válida");
@@ -251,4 +283,3 @@ describe("conversa de agendamento", () => {
     expect(resposta).toContain("informe seu nome completo");
   });
 });
-

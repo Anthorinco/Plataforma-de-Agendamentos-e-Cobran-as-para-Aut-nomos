@@ -31,12 +31,14 @@ import { dataHoraLocalParaUtc } from "@/modulos/agenda/calendario";
 import type { BloqueioAgendaDTO } from "@/modulos/agenda/contratos";
 
 type EditorBloqueiosProps = Readonly<{
+  membroEquipeId?: string;
   bloqueiosIniciais: readonly BloqueioAgendaDTO[];
   somenteLeitura: boolean;
   fusoHorario: string;
 }>;
 
 export function EditorBloqueios({
+  membroEquipeId,
   bloqueiosIniciais,
   somenteLeitura,
   fusoHorario,
@@ -113,6 +115,7 @@ export function EditorBloqueios({
       let resultado;
       try {
         resultado = await criarBloqueioAgendaAction({
+          membroEquipeId,
           inicio,
           fim,
           motivo: motivoTexto || null,
@@ -178,6 +181,7 @@ export function EditorBloqueios({
         <CardHeader>
           <CardTitle>Novo bloqueio</CardTitle>
           <CardDescription>
+            {membroEquipeId ? "Afeta somente este profissional. " : "Afeta todos os profissionais do estabelecimento. "}
             Feche um período específico da agenda. Use o formato 24 horas
             (ex.: 18:30).
           </CardDescription>

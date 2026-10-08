@@ -13,6 +13,7 @@ import {
   SecaoAvaliacoesPublicas,
 } from "@/modulos/perfis/componentes/perfil-publico";
 import { listarServicosPublicosAction } from "@/modulos/servicos/acoes";
+import { listarEquipePublicaAction } from "@/modulos/equipe/acoes";
 import { obterRotuloCategoriaProfissional } from "@/modulos/perfis/categorias";
 import { obterCoresPerfil } from "@/modulos/perfis/cores-perfil";
 import { perfilPermiteIndexacao } from "@/modulos/perfis/consultas";
@@ -73,12 +74,13 @@ export default async function PaginaPerfil({ params }: PaginaPerfilProps) {
     );
   }
 
-  const [servicos, avaliacoes] = await Promise.all([
+  const [servicos, avaliacoes, equipe] = await Promise.all([
     listarServicosPublicosAction({ perfilSlug: slug }),
     listarAvaliacoesPublicasAction({
       perfilSlug: slug,
       paginacao: { pagina: 1, itensPorPagina: 3 },
     }),
+    listarEquipePublicaAction({ perfilSlug: slug }),
   ]);
 
   const listaAvaliacoes = avaliacoes.sucesso ? avaliacoes.dados.itens : [];
@@ -101,17 +103,18 @@ export default async function PaginaPerfil({ params }: PaginaPerfilProps) {
           erroCarregamentoAvaliacoes={erroCarregamentoAvaliacoes}
         />
         <div className="space-y-10">
-          {servicos.sucesso ? (
+          {servicos.sucesso && equipe.sucesso ? (
             <FluxoReserva
               perfilSlug={perfil.dados.slug}
               fusoHorario={perfil.dados.fusoHorario}
               cidade={perfil.dados.cidade}
               estado={perfil.dados.estado}
               servicos={servicos.dados}
+              equipe={equipe.dados}
               turnstileSiteKey={turnstileSiteKey}
             />
           ) : (
-            <ErroConteudo erro={servicos.erro} />
+            <ErroConteudo erro={!servicos.sucesso ? servicos.erro : !equipe.sucesso ? equipe.erro : { codigo: "ERRO_INTERNO", mensagem: "Não foi possível carregar o agendamento.", campos: [] }} />
           )}
 
           {/* No mobile, as avaliações completas aparecem após o fluxo de agendamento */}

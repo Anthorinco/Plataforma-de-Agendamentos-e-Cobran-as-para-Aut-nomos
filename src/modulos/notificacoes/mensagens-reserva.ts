@@ -1,6 +1,7 @@
 import { formatarDataHora, formatarDinheiro } from "@/compartilhado/formatacao";
 
 type ReservaMensagem = Readonly<{
+  membroEquipeNome?: string | null;
   clienteNome: string;
   inicio: Date;
   precoTotalCentavos: number;
@@ -30,7 +31,7 @@ export function mensagemNovaReserva(reserva: ReservaMensagem): string {
   const situacao = reserva.estado === "AGUARDANDO_PAGAMENTO"
     ? "O cliente ainda precisa informar o pagamento."
     : "Acesse seu painel para aprovar ou recusar:";
-  return `🔔 Novo agendamento recebido!\n\nCliente: ${reserva.clienteNome}\nServiço: ${reserva.servicos.map(({ nome }) => nome).join(", ")}\nData/Hora: ${horario}\nValor: ${formatarDinheiro(reserva.precoTotalCentavos)}\n\n${situacao}\n${urlApp("/painel")}`;
+  return `🔔 Novo agendamento recebido!\n\nCliente: ${reserva.clienteNome}\nServiço: ${reserva.servicos.map(({ nome }) => nome).join(", ")}${reserva.membroEquipeNome ? `\nProfissional: ${reserva.membroEquipeNome}` : ""}\nData/Hora: ${horario}\nValor: ${formatarDinheiro(reserva.precoTotalCentavos)}\n\n${situacao}\n${urlApp("/painel")}`;
 }
 
 export function mensagemDecisaoReserva(reserva: ReservaMensagem): string {
@@ -46,5 +47,5 @@ export function mensagemDecisaoReserva(reserva: ReservaMensagem): string {
       : locais.has("LOCAL_COMBINADO")
         ? "A combinar com o profissional."
         : reserva.perfilProfissional.enderecoCompleto || "Consulte o profissional para combinar o local.";
-  return `✅ Seu agendamento foi CONFIRMADO!\n\nProfissional: ${reserva.perfilProfissional.nomePublico}\nHorário: ${horario}\nLocal: ${local}\n\nAcompanhe sua reserva: ${urlApp(`/reserva/${reserva.tokenPublico}`)}`;
+  return `✅ Seu agendamento foi CONFIRMADO!\n\nProfissional: ${reserva.membroEquipeNome ?? reserva.perfilProfissional.nomePublico}${reserva.membroEquipeNome ? `\nEstabelecimento: ${reserva.perfilProfissional.nomePublico}` : ""}\nHorário: ${horario}\nLocal: ${local}\n\nAcompanhe sua reserva: ${urlApp(`/reserva/${reserva.tokenPublico}`)}`;
 }

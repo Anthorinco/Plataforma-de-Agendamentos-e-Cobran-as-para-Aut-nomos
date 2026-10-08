@@ -16,6 +16,7 @@ export type ReservaPendenteVisual = Readonly<{
   precoTotalCentavos: ReservaDTO["precoTotalCentavos"];
   cliente: Pick<ReservaDTO["cliente"], "nome">;
   servicos: readonly Pick<ReservaDTO["servicos"][number], "nome">[];
+  membroEquipe?: ReservaDTO["membroEquipe"];
   permissoes: Pick<ReservaDTO["permissoes"], "podeConfirmar" | "podeRecusar">;
 }>;
 
@@ -69,6 +70,7 @@ export function ListaReservasPendentes<T extends ReservaPendenteVisual>({
             >
               <div className="min-w-0 space-y-1">
                 <h3 className="break-words font-semibold">{reserva.cliente.nome}</h3>
+                {reserva.membroEquipe ? <p className="mt-1 break-words text-sm text-muted-foreground">Profissional: {reserva.membroEquipe.nome}</p> : null}
                 <p className="text-sm font-medium">
                   <time dateTime={reserva.inicio}>
                     {formatarDataHora(reserva.inicio, fusoHorario)}

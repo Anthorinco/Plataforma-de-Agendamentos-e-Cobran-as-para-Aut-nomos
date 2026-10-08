@@ -16,6 +16,7 @@ export const estadoReservaSchema = z.enum([
 
 const dataHoraSchema = z.iso.datetime({ offset: true });
 const idSchema = z.string().cuid();
+const membroEquipeIdSchema = idSchema.nullable().optional();
 const tokenSchema = z.string().uuid();
 const intervaloSchema = z
   .object({ inicio: dataHoraSchema, fim: dataHoraSchema })
@@ -37,7 +38,7 @@ const janelaAtendimentoSchema = z
   });
 
 export const salvarGradeSemanalSchema = z
-  .object({ janelas: z.array(janelaAtendimentoSchema).max(70) })
+  .object({ janelas: z.array(janelaAtendimentoSchema).max(70), membroEquipeId: membroEquipeIdSchema })
   .strict()
   .superRefine(({ janelas }, contexto) => {
     for (let indice = 0; indice < janelas.length; indice += 1) {
@@ -58,8 +59,9 @@ export const salvarGradeSemanalSchema = z
     }
   });
 
-export const listarBloqueiosAgendaSchema = intervaloSchema;
+export const listarBloqueiosAgendaSchema = intervaloSchema.extend({ membroEquipeId: membroEquipeIdSchema });
 export const criarBloqueioAgendaSchema = intervaloSchema.extend({
+  membroEquipeId: membroEquipeIdSchema,
   motivo: z.string().trim().max(300, "O motivo deve ter no máximo 300 caracteres.").nullable(),
 });
 export const removerBloqueioAgendaSchema = z
@@ -68,6 +70,8 @@ export const removerBloqueioAgendaSchema = z
 
 export const calcularHorariosDisponiveisSchema = z
   .object({
+    membroEquipeId: membroEquipeIdSchema,
+    tokenReserva: tokenSchema.nullable().optional(),
     perfilSlug: z.string().trim().min(3).max(80),
     servicoIds: z.array(idSchema).min(1).max(20),
     dataLocal: z
@@ -114,6 +118,7 @@ const clienteReservaSchema = z
 
 export const criarReservaSchema = z
   .object({
+    membroEquipeId: membroEquipeIdSchema,
     perfilSlug: z.string().trim().min(3).max(80),
     servicoIds: z.array(idSchema).min(1).max(20),
     inicio: dataHoraSchema,
@@ -195,7 +200,7 @@ export const registrarResultadoAtendimentoSchema = z
   .strict();
 
 export const listarAgendaSchema = intervaloSchema
-  .extend({ estados: z.array(estadoReservaSchema).max(9) })
+  .extend({ estados: z.array(estadoReservaSchema).max(9), membroEquipeId: membroEquipeIdSchema })
   .refine(({ estados }) => new Set(estados).size === estados.length, {
     path: ["estados"],
     message: "Não repita estados.",

@@ -59,6 +59,8 @@ function criarReserva(
     id,
     tokenPublico: `token-${id}`,
     perfilProfissionalId,
+    membroEquipeId: null,
+    membroEquipeNome: null,
     chaveIdempotenciaOrigem: null,
     clienteClerkUsuarioId: null,
     clienteNome: id,

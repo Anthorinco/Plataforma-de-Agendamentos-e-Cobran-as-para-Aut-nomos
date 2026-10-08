@@ -13,6 +13,7 @@ import { clienteEvolution } from "@/modulos/integracoes/whatsapp/cliente-evoluti
 import type { MensagemEvolutionNormalizada } from "@/modulos/integracoes/whatsapp/esquemas";
 import { entregarMensagemWhatsApp } from "@/modulos/integracoes/whatsapp/entregar-mensagem";
 import { calcularCombinacaoServicos } from "@/modulos/servicos";
+import { obterCandidatosEquipe } from "@/modulos/equipe/consultas";
 
 const DURACAO_SESSAO_MS = 30 * 60_000;
 const DURACAO_BLOQUEIO_EVENTO_MS = 60_000;
@@ -24,6 +25,9 @@ const ROTULOS_ESTADO: Record<string, string> = {
 };
 
 type DadosSessao = Readonly<{
+  membroEquipeId?: string | null;
+  membroEquipeNome?: string;
+  membroEquipeIds?: readonly string[];
   servicoIds?: readonly string[];
   horariosDisponiveis?: readonly string[];
   horariosExibidos?: readonly string[];
@@ -68,6 +72,9 @@ function dadosDaSessao(valor: Prisma.JsonValue | null): DadosSessao {
   if (!valor || Array.isArray(valor) || typeof valor !== "object") return {};
   const objeto = valor as Record<string, unknown>;
   return {
+    membroEquipeId: typeof objeto.membroEquipeId === "string" ? objeto.membroEquipeId : null,
+    membroEquipeNome: typeof objeto.membroEquipeNome === "string" ? objeto.membroEquipeNome : undefined,
+    membroEquipeIds: Array.isArray(objeto.membroEquipeIds) ? objeto.membroEquipeIds.filter((item): item is string => typeof item === "string") : undefined,
     servicoIds: Array.isArray(objeto.servicoIds)
       ? objeto.servicoIds.filter((item): item is string => typeof item === "string")
       : undefined,
@@ -295,7 +302,7 @@ function resolverHorarioEscolhido(
       return respostaBot(
         `Horário escolhido: ${dataHoraLocal(new Date(inicio), perfil.fusoHorario)}.\nPara solicitar o agendamento, informe seu nome completo.\nMENU — recomeçar | SAIR — encerrar`,
         "SOLICITANDO_NOME",
-        { servicoIds, inicio },
+        { ...dados, servicoIds, inicio },
       );
     }
   }
@@ -333,7 +340,7 @@ function resolverHorarioEscolhido(
     return respostaBot(
       `Horário escolhido: ${dataHoraLocal(new Date(slotExato.iso), perfil.fusoHorario)}.\nPara solicitar o agendamento, informe seu nome completo.\nMENU — recomeçar | SAIR — encerrar`,
       "SOLICITANDO_NOME",
-      { servicoIds, inicio: slotExato.iso },
+      { ...dados, servicoIds, inicio: slotExato.iso },
     );
   }
 
@@ -369,6 +376,7 @@ function resolverHorarioEscolhido(
     mensagemArredondamento,
     "CONFIRMANDO_ARREDONDAMENTO",
     {
+      ...dados,
       servicoIds,
       horariosDisponiveis: dados.horariosDisponiveis,
       horariosExibidos: dados.horariosExibidos,
@@ -377,6 +385,23 @@ function resolverHorarioEscolhido(
       horarioDigitado: horaFormatadaDigitada,
     },
   );
+}
+
+const PERGUNTA_DATA = "Para qual dia você deseja agendar? Digite *HOJE*, *AMANHÃ* ou envie a data (ex.: 25/09 ou 25/09/2026). Para trocar de profissional, envie PROFISSIONAL. Para voltar ao início, envie MENU.";
+
+async function perguntarProfissional(perfilProfissionalId: string, servicoIds: readonly string[]): Promise<RespostaBot> {
+  const candidatos = await obterCandidatosEquipe(obterPrisma(), perfilProfissionalId, servicoIds);
+  if (candidatos.length === 1 && candidatos[0] === null) {
+    return respostaBot(PERGUNTA_DATA, "ESCOLHENDO_DATA", { servicoIds });
+  }
+  const membros = candidatos.filter((membro) => membro !== null);
+  if (!membros.length) return respostaBot("Nenhum profissional está disponível para essa combinação de serviços. Envie 1 para escolher outros serviços ou MENU para voltar ao início.", "MENU_PRINCIPAL", null);
+  return respostaBot([
+    "Com quem você quer agendar? Envie o número ou o nome do profissional:",
+    "1 — Sem preferência (qualquer profissional disponível)",
+    ...membros.map((membro, indice) => `${indice + 2} — ${membro.nome}`),
+    "", "MENU — recomeçar | SAIR — encerrar",
+  ].join("\n"), "ESCOLHENDO_PROFISSIONAL", { servicoIds, membroEquipeIds: membros.map(({ id }) => id) });
 }
 
 async function responderMenuOuAcao(
@@ -406,6 +431,10 @@ async function responderMenuOuAcao(
       (comando === "CANCELAR" ? "Etapa interrompida. Nenhuma reserva existente foi cancelada.\n\n" : "") + menu(perfil.nomePublico),
       "MENU_PRINCIPAL", null,
     );
+  }
+
+  if (["PROFISSIONAL", "TROCAR PROFISSIONAL"].includes(comando) && dados.servicoIds?.length && sessao.etapa !== "ESCOLHENDO_SERVICOS") {
+    return perguntarProfissional(perfil.id, dados.servicoIds);
   }
 
   if (
@@ -476,7 +505,7 @@ async function responderMenuOuAcao(
           "Suas próximas reservas:",
           ...reservas.map(
             (reserva) =>
-              `• ${dataHoraLocal(reserva.inicio, perfil.fusoHorario)} — ${reserva.servicos.map(({ nome }) => nome).join(", ")} — ${ROTULOS_ESTADO[reserva.estado] ?? reserva.estado}`,
+              `• ${dataHoraLocal(reserva.inicio, perfil.fusoHorario)} — ${reserva.servicos.map(({ nome }) => nome).join(", ")}${reserva.membroEquipeNome ? ` — Profissional: ${reserva.membroEquipeNome}` : ""} — ${ROTULOS_ESTADO[reserva.estado] ?? reserva.estado}`,
           ),
           "",
           "Para agendar outro horário, envie MENU. Se já pagou uma pré-reserva, envie PAGUEI.",
@@ -548,11 +577,24 @@ async function responderMenuOuAcao(
           "Esses serviços não podem ser combinados no mesmo agendamento. Envie outros números da lista que tenham o mesmo local de atendimento ou MENU para recomeçar.",
       };
     }
-    return respostaBot(
-      "Para qual dia você deseja agendar? Digite *HOJE*, *AMANHÃ* ou envie a data (ex.: 25/09 ou 25/09/2026). Para voltar ao início, envie MENU.",
-      "ESCOLHENDO_DATA",
-      { servicoIds },
-    );
+    return perguntarProfissional(perfil.id, servicoIds);
+  }
+
+  if (sessao.etapa === "ESCOLHENDO_PROFISSIONAL") {
+    if (!dados.servicoIds?.length) return respostaBot("Sessão expirada. Envie MENU para recomeçar.", "MENU_PRINCIPAL", null);
+    const candidatos = await obterCandidatosEquipe(prisma, perfil.id, dados.servicoIds);
+    const membros = candidatos.filter((membro) => membro !== null);
+    const semPreferencia = ["1", "SEM PREFERENCIA", "QUALQUER", "TANTO FAZ"].includes(comando);
+    if (semPreferencia) {
+      if (!membros.length && !candidatos.some((membro) => membro === null)) return perguntarProfissional(perfil.id, dados.servicoIds);
+      return respostaBot(`Sem preferência: vamos reservar com um profissional disponível.\n\n${PERGUNTA_DATA}`, "ESCOLHENDO_DATA", { servicoIds: dados.servicoIds, membroEquipeId: null });
+    }
+    const indice = /^\d+$/.test(comando) ? Number(comando) - 2 : -1;
+    const id = dados.membroEquipeIds?.[indice];
+    const correspondentes = membros.filter((membro) => id ? membro.id === id : membro.nome.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase() === comando);
+    const escolhido = correspondentes.length === 1 ? correspondentes[0] : null;
+    if (!escolhido) return { texto: "Escolha um número da lista ou o nome completo do profissional. Para atualizar as opções, envie PROFISSIONAL. Para agendar sem preferência, envie 1." };
+    return respostaBot(`Profissional escolhido: ${escolhido.nome}.\n\n${PERGUNTA_DATA}`, "ESCOLHENDO_DATA", { servicoIds: dados.servicoIds, membroEquipeId: escolhido.id, membroEquipeNome: escolhido.nome });
   }
 
   if (sessao.etapa === "ESCOLHENDO_DATA") {
@@ -565,11 +607,13 @@ async function responderMenuOuAcao(
       return { texto: "Informe uma data válida como 20/09/26 ou 20/09/2026. Envie MENU para recomeçar." };
     }
 
-    const horarios = await calcularHorariosDisponiveis(
-      perfil.slug,
-      dados.servicoIds,
-      data,
-    );
+    let horarios;
+    try {
+      horarios = await calcularHorariosDisponiveis(perfil.slug, dados.servicoIds, data, null, dados.membroEquipeId ?? null);
+    } catch (erro) {
+      if (!(erro instanceof ErroAplicacao)) throw erro;
+      return respostaBot(`${erro.message}\nEnvie PROFISSIONAL para escolher novamente ou MENU para recomeçar.`, "ESCOLHENDO_DATA", { servicoIds: dados.servicoIds, membroEquipeId: dados.membroEquipeId, membroEquipeNome: dados.membroEquipeNome });
+    }
 
     const agora = new Date();
     const hojeLocal = dataLocalDaData(agora, perfil.fusoHorario);
@@ -581,14 +625,14 @@ async function responderMenuOuAcao(
         const dataAmanhaFormatada = `${diaAmanha}/${mesAmanha}`;
         return {
           texto: [
-            "Não há mais horários disponíveis para hoje.",
+            `Não há mais horários disponíveis para hoje${dados.membroEquipeNome ? ` com ${dados.membroEquipeNome}` : ""}.`,
             `Que tal agendar para amanhã (${dataAmanhaFormatada})?`,
             "",
-            `Envie *AMANHÃ* para ver os horários de amanhã ou informe outra data (ex.: ${dataAmanhaFormatada}/${anoAmanha}). Para voltar ao início, envie MENU.`,
+            `Envie *AMANHÃ* para ver os horários de amanhã ou informe outra data (ex.: ${dataAmanhaFormatada}/${anoAmanha}). Para trocar de profissional, envie PROFISSIONAL. Para voltar ao início, envie MENU.`,
           ].join("\n"),
         };
       }
-      return { texto: "Não há horários livres nessa data. Envie outra data como 20/09/26 ou 20/09/2026, ou MENU para voltar ao início." };
+      return { texto: `Não há horários livres nessa data${dados.membroEquipeNome ? ` com ${dados.membroEquipeNome}` : ""}. Envie outra data, PROFISSIONAL para trocar de profissional ou MENU para voltar ao início.` };
     }
 
     const intervalo = calcularIntervaloMinutos(horarios);
@@ -597,6 +641,7 @@ async function responderMenuOuAcao(
     const horarioJunto = extrairHorarioDigitado(mensagem.texto);
     if (horarioJunto) {
       const sessaoAtualizada: DadosSessao = {
+        ...dados,
         servicoIds: dados.servicoIds,
         horariosDisponiveis: horarios.map(({ inicio }) => inicio),
         horariosExibidos: exibidos.map(({ inicio }) => inicio),
@@ -613,6 +658,7 @@ async function responderMenuOuAcao(
     return respostaBot(
       [
         "Escolha um dos horários disponíveis:",
+        dados.membroEquipeNome ? `Profissional: ${dados.membroEquipeNome}` : "",
         ...exibidos.map(
           ({ inicio }, indice) =>
             `${indice + 1} — ${dataHoraLocal(new Date(inicio), perfil.fusoHorario)}`,
@@ -620,10 +666,11 @@ async function responderMenuOuAcao(
         "",
         `💡 Nossos atendimentos iniciam de ${intervalo} em ${intervalo} minutos.`,
         "Envie o número do horário desejado (ex.: 1) ou digite diretamente o horário (ex.: 14:00 ou 17h).",
-        "Para escolher outra data, envie MENU e recomece.",
+        "Para trocar de profissional, envie PROFISSIONAL. Para escolher outra data, envie MENU e recomece.",
       ].join("\n"),
       "ESCOLHENDO_HORARIO",
       {
+        ...dados,
         servicoIds: dados.servicoIds,
         horariosDisponiveis: horarios.map(({ inicio }) => inicio),
         horariosExibidos: exibidos.map(({ inicio }) => inicio),
@@ -665,7 +712,7 @@ async function responderMenuOuAcao(
       return respostaBot(
         `Horário confirmado: ${dataHoraLocal(new Date(inicio), perfil.fusoHorario)}.\nPara solicitar o agendamento, informe seu nome completo.\nMENU — recomeçar | SAIR — encerrar`,
         "SOLICITANDO_NOME",
-        { servicoIds: dados.servicoIds, inicio },
+        { ...dados, servicoIds: dados.servicoIds, inicio },
       );
     }
 
@@ -691,6 +738,7 @@ async function responderMenuOuAcao(
         ].join("\n"),
         "ESCOLHENDO_HORARIO",
         {
+          ...dados,
           servicoIds: dados.servicoIds,
           horariosDisponiveis: dados.horariosDisponiveis,
           horariosExibidos: dados.horariosExibidos,
@@ -730,6 +778,7 @@ async function responderMenuOuAcao(
       const reserva = await cicloReserva.criar({
         dados: {
           perfilSlug: perfil.slug,
+          membroEquipeId: dados.membroEquipeId ?? null,
           servicoIds: dados.servicoIds,
           inicio: dados.inicio,
           cliente: {
@@ -748,6 +797,7 @@ async function responderMenuOuAcao(
         reserva.estado === "AGUARDANDO_PAGAMENTO"
           ? [
               `Pré-reserva criada para ${dataHoraLocal(new Date(reserva.inicio), perfil.fusoHorario)}.`,
+              reserva.membroEquipe ? `Profissional: ${reserva.membroEquipe.nome}.` : "",
               `Total dos serviços: ${formatarDinheiro(reserva.precoTotalCentavos)}.`,
               `Valor a pagar agora: ${formatarDinheiro(reserva.valorAntecipadoCentavos)}.`,
               "",
@@ -757,7 +807,7 @@ async function responderMenuOuAcao(
               "Depois de pagar, envie PAGUEI nesta conversa. O profissional ainda precisa conferir e confirmar a reserva.",
               "Para consultar suas reservas, envie RESERVAS.",
             ].filter(Boolean).join("\n")
-          : `Solicitação recebida para ${dataHoraLocal(new Date(reserva.inicio), perfil.fusoHorario)}! Aguarde a confirmação do profissional.\nPara acompanhar, envie RESERVAS.`,
+          : `Solicitação recebida para ${dataHoraLocal(new Date(reserva.inicio), perfil.fusoHorario)}!${reserva.membroEquipe ? `\nProfissional: ${reserva.membroEquipe.nome}.` : ""} Aguarde a confirmação do profissional.\nPara acompanhar, envie RESERVAS.`,
         "FINALIZADA",
         null,
       );

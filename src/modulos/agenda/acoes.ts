@@ -37,6 +37,7 @@ import {
   paraReservaDTO,
 } from "@/modulos/agenda/consultas";
 import { cicloReserva } from "@/modulos/agenda/ciclo-reserva";
+import { exigirMembroDoPerfil } from "@/modulos/equipe/consultas";
 import { obterHojeNoFuso, obterIntervaloMesNoFuso } from "@/modulos/agenda/calendario";
 import {
   calcularHorariosDisponiveisSchema,
@@ -117,28 +118,31 @@ export async function salvarGradeSemanalAction(
   return executarComValidacao(
     salvarGradeSemanalSchema,
     input,
-    async ({ janelas }) => {
+    async ({ janelas, membroEquipeId }) => {
       const perfil = await exigirPerfilProfissional(true);
       const prisma = obterPrisma();
       const registros = await prisma.$transaction(async (transacao) => {
+        if (membroEquipeId) await exigirMembroDoPerfil(transacao, perfil.id, membroEquipeId);
         await transacao.janelaAtendimento.deleteMany({
-          where: { perfilProfissionalId: perfil.id },
+          where: { perfilProfissionalId: perfil.id, membroEquipeId: membroEquipeId ?? null },
         });
         if (janelas.length) {
           await transacao.janelaAtendimento.createMany({
             data: janelas.map((janela) => ({
               ...janela,
               perfilProfissionalId: perfil.id,
+              membroEquipeId: membroEquipeId ?? null,
             })),
           });
         }
         return transacao.janelaAtendimento.findMany({
-          where: { perfilProfissionalId: perfil.id },
+          where: { perfilProfissionalId: perfil.id, membroEquipeId: membroEquipeId ?? null },
           orderBy: [{ diaDaSemana: "asc" }, { inicioMinutos: "asc" }],
         });
       });
 
       revalidatePath("/painel/agenda");
+      revalidatePath("/painel/equipe");
       revalidatePath(`/p/${perfil.slug}`);
       revalidatePath("/profissionais");
 
@@ -154,13 +158,14 @@ export async function salvarGradeSemanalAction(
   );
 }
 
-export async function obterMinhaGradeSemanalAction(): Promise<
+export async function obterMinhaGradeSemanalAction(input?: { membroEquipeId: string | null }): Promise<
   ResultadoAction<GradeSemanalDTO>
 > {
-  return executarComValidacao(z.undefined(), undefined, async () => {
+  return executarComValidacao(z.object({ membroEquipeId: z.string().cuid().nullable() }).strict().optional(), input, async (dados) => {
     const perfil = await exigirPerfilProfissional(false);
+    if (dados?.membroEquipeId) await exigirMembroDoPerfil(obterPrisma(), perfil.id, dados.membroEquipeId);
     const janelas = await obterPrisma().janelaAtendimento.findMany({
-      where: { perfilProfissionalId: perfil.id },
+      where: { perfilProfissionalId: perfil.id, membroEquipeId: dados?.membroEquipeId ?? null },
       orderBy: [{ diaDaSemana: "asc" }, { inicioMinutos: "asc" }],
     });
     return {
@@ -184,10 +189,12 @@ export async function criarBloqueioAgendaAction(
       const perfil = await exigirPerfilProfissional(true);
       const prisma = obterPrisma();
       const inicio = new Date(dados.inicio);
+      if (dados.membroEquipeId) await exigirMembroDoPerfil(prisma, perfil.id, dados.membroEquipeId);
       const fim = new Date(dados.fim);
       const sobreposto = await prisma.bloqueioAgenda.findFirst({
         where: {
           perfilProfissionalId: perfil.id,
+          membroEquipeId: dados.membroEquipeId ?? null,
           inicio: { lt: fim },
           fim: { gt: inicio },
         },
@@ -198,12 +205,14 @@ export async function criarBloqueioAgendaAction(
       const bloqueio = await prisma.bloqueioAgenda.create({
         data: {
           perfilProfissionalId: perfil.id,
+          membroEquipeId: dados.membroEquipeId ?? null,
           inicio,
           fim,
           motivo: dados.motivo,
         },
       });
       revalidatePath("/painel/agenda");
+      revalidatePath("/painel/equipe");
       revalidatePath(`/p/${perfil.slug}`);
       return paraBloqueioDTO(bloqueio);
     },
@@ -227,6 +236,7 @@ export async function removerBloqueioAgendaAction(
       }
       await prisma.bloqueioAgenda.delete({ where: { id: bloqueioId } });
       revalidatePath("/painel/agenda");
+      revalidatePath("/painel/equipe");
       revalidatePath(`/p/${perfil.slug}`);
       return { bloqueioId };
     },
@@ -241,9 +251,11 @@ export async function listarMeusBloqueiosAgendaAction(
     input,
     async (dados) => {
       const perfil = await exigirPerfilProfissional(false);
+      if (dados.membroEquipeId) await exigirMembroDoPerfil(obterPrisma(), perfil.id, dados.membroEquipeId);
       const bloqueios = await obterPrisma().bloqueioAgenda.findMany({
         where: {
           perfilProfissionalId: perfil.id,
+          membroEquipeId: dados.membroEquipeId ?? null,
           inicio: { lt: new Date(dados.fim) },
           fim: { gt: new Date(dados.inicio) },
         },
@@ -260,9 +272,14 @@ export async function calcularHorariosDisponiveisAction(
   return executarComValidacao(
     calcularHorariosDisponiveisSchema,
     input,
-    async ({ perfilSlug, servicoIds, dataLocal }) => {
+    async ({ perfilSlug, servicoIds, dataLocal, membroEquipeId, tokenReserva }) => {
       await registrarTentativaPublica("CONSULTAR_DISPONIBILIDADE", 120, 15);
-      return calcularHorariosDisponiveis(perfilSlug, servicoIds, dataLocal);
+      if (tokenReserva) {
+        const reserva = await obterPrisma().reserva.findUnique({ where: { tokenPublico: tokenReserva }, include: { perfilProfissional: { select: { slug: true } }, servicos: { select: { servicoId: true } } } });
+        if (!reserva || reserva.perfilProfissional.slug !== perfilSlug) throw new ErroAplicacao("NAO_ENCONTRADO", "A reserva não foi encontrada.");
+        return calcularHorariosDisponiveis(perfilSlug, reserva.servicos.map(({ servicoId }) => servicoId), dataLocal, reserva.id, reserva.membroEquipeId);
+      }
+      return calcularHorariosDisponiveis(perfilSlug, servicoIds, dataLocal, null, membroEquipeId ?? null);
     },
   );
 }
@@ -423,9 +440,11 @@ export async function listarMinhaAgendaAction(
   return executarComValidacao(listarAgendaSchema, input, async (dados) => {
     const perfil = await exigirPerfilProfissional(false);
     const prisma = obterPrisma();
+    if (dados.membroEquipeId) await exigirMembroDoPerfil(prisma, perfil.id, dados.membroEquipeId);
     const reservas = await prisma.reserva.findMany({
       where: {
         perfilProfissionalId: perfil.id,
+        membroEquipeId: dados.membroEquipeId ?? undefined,
         inicio: { lt: new Date(dados.fim) },
         fim: { gt: new Date(dados.inicio) },
         estado: dados.estados.length ? { in: [...dados.estados] } : undefined,

@@ -73,6 +73,7 @@ vi.mock("@/modulos/perfis/consultas", () => ({
 
 vi.mock("@/compartilhado/prisma", () => {
   const prismaMock = {
+    membroEquipe: { findMany: vi.fn(async () => []) },
     $transaction: async (
       fn: (tx: unknown) => Promise<unknown>,
     ) => {

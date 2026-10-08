@@ -50,6 +50,9 @@ import {
   reduzirFluxoReserva,
 } from "@/modulos/agenda/fluxo-reserva";
 import type { ServicoDTO } from "@/modulos/servicos/contratos";
+import type { EquipePublicaDTO } from "@/modulos/equipe/contratos";
+import { membroAtendeServicos } from "@/modulos/equipe/regras";
+import { SeletorProfissional } from "@/modulos/equipe/componentes/seletor-profissional";
 
 type EtapaReserva = "SERVICOS" | "HORARIO" | "DADOS";
 
@@ -59,6 +62,7 @@ type FluxoReservaProps = Readonly<{
   cidade?: string | null;
   estado?: string | null;
   servicos: readonly ServicoDTO[];
+  equipe?: EquipePublicaDTO;
   turnstileSiteKey?: string | null;
 }>;
 
@@ -119,6 +123,7 @@ export function FluxoReserva({
   cidade,
   estado,
   servicos,
+  equipe,
   turnstileSiteKey,
 }: FluxoReservaProps) {
   const router = useRouter();
@@ -137,6 +142,9 @@ export function FluxoReserva({
 
   const etapa = estadoFluxo.etapa;
   const servicoIds = estadoFluxo.servicoIds;
+  const membroEquipeId = estadoFluxo.membroEquipeId ?? null;
+  const membrosCompativeis = equipe?.membros.filter((membro) => membroAtendeServicos(membro, servicoIds)) ?? [];
+  const nomeProfissional = membrosCompativeis.find(({ id }) => id === membroEquipeId)?.nome ?? "Sem preferência";
   const dataLocal =
     estadoFluxo.etapa === "SERVICOS" ? "" : estadoFluxo.dataLocal;
   const resultadoHorarios =
@@ -147,6 +155,7 @@ export function FluxoReserva({
     servicoIds.includes(servico.id),
   );
   const tipoLocalSelecionado = selecionados[0]?.tipoLocal;
+  const ultimaDataConsultadaRef = useRef<string | null>(null);
 
   function alternarServico(servico: ServicoDTO) {
     despachar({ tipo: "ALTERNAR_SERVICO", servicoId: servico.id });
@@ -155,6 +164,7 @@ export function FluxoReserva({
   const buscarHorariosParaData = useCallback(
     (data: string) => {
       if (!data) return;
+      ultimaDataConsultadaRef.current = `${membroEquipeId ?? ""}:${servicoIds.join(",")}:${data}`;
       despachar({ tipo: "BUSCAR_HORARIOS", dataLocal: data });
       const aplicarSeAtual = controleUltimaResposta.iniciar();
       iniciarBusca(async () => {
@@ -164,6 +174,7 @@ export function FluxoReserva({
             perfilSlug,
             servicoIds,
             dataLocal: data,
+            membroEquipeId,
           });
         } catch {
           resultado = {
@@ -180,28 +191,28 @@ export function FluxoReserva({
           despachar({
             tipo: "RECEBER_HORARIOS",
             dataLocal: data,
+            membroEquipeId,
             resultado,
           }),
         );
       });
     },
-    [controleUltimaResposta, perfilSlug, servicoIds],
+    [controleUltimaResposta, perfilSlug, servicoIds, membroEquipeId],
   );
-
-  const ultimaDataConsultadaRef = useRef<string | null>(null);
 
   // Consulta automática ao entrar na etapa de horários (trocando ou não a data)
   useEffect(() => {
     if (etapa === "HORARIO") {
       const dataAlvo = dataLocal || hojeMinimo;
-      if (!resultadoHorarios && ultimaDataConsultadaRef.current !== dataAlvo) {
-        ultimaDataConsultadaRef.current = dataAlvo;
+      const chaveConsulta = `${membroEquipeId ?? ""}:${servicoIds.join(",")}:${dataAlvo}`;
+      if (!resultadoHorarios && ultimaDataConsultadaRef.current !== chaveConsulta) {
+        ultimaDataConsultadaRef.current = chaveConsulta;
         buscarHorariosParaData(dataAlvo);
       }
     } else {
       ultimaDataConsultadaRef.current = null;
     }
-  }, [etapa, resultadoHorarios, dataLocal, hojeMinimo, buscarHorariosParaData]);
+  }, [etapa, resultadoHorarios, dataLocal, hojeMinimo, buscarHorariosParaData, membroEquipeId, servicoIds]);
 
   function criarReserva(formData: FormData) {
     if (estadoFluxo.etapa !== "DADOS") return;
@@ -216,6 +227,7 @@ export function FluxoReserva({
         resultado = await criarReservaAction({
           perfilSlug,
           servicoIds,
+          membroEquipeId,
           inicio: horarioSelecionado.inicio,
           cliente: {
             nome: String(formData.get("nome") ?? "").trim(),
@@ -424,6 +436,9 @@ export function FluxoReserva({
         {/* ETAPA 2: DATA E HORÁRIO */}
         {etapa === "HORARIO" ? (
           <div>
+            {equipe?.habilitada ? (
+              <SeletorProfissional membros={membrosCompativeis} selecionadoId={membroEquipeId} aoSelecionar={(id) => despachar({ tipo: "SELECIONAR_PROFISSIONAL", membroEquipeId: id })} />
+            ) : null}
             <h3 className="font-display text-lg font-semibold">
               Escolha o melhor dia e horário
             </h3>
@@ -438,7 +453,6 @@ export function FluxoReserva({
                 const formData = new FormData(evento.currentTarget);
                 const data = String(formData.get("dataLocal") ?? "");
                 if (data) {
-                  ultimaDataConsultadaRef.current = data;
                   buscarHorariosParaData(data);
                 }
               }}
@@ -457,9 +471,8 @@ export function FluxoReserva({
                     const novaData = evento.target.value;
                     if (
                       /^\d{4}-\d{2}-\d{2}$/.test(novaData) &&
-                      novaData !== ultimaDataConsultadaRef.current
+                      novaData !== dataLocal
                     ) {
-                      ultimaDataConsultadaRef.current = novaData;
                       buscarHorariosParaData(novaData);
                     }
                   }}
@@ -543,8 +556,7 @@ export function FluxoReserva({
                       Nenhum horário livre nesta data
                     </p>
                     <p className="mt-1 text-sm text-muted-foreground">
-                      O profissional não possui vagas disponíveis neste dia. Por
-                      favor, escolha outra data acima.
+                      Não há vagas disponíveis para essa escolha neste dia. Escolha outra data{equipe?.habilitada ? " ou outro profissional" : ""} acima.
                     </p>
                   </div>
                 )
@@ -597,6 +609,7 @@ export function FluxoReserva({
             {/* RESUMO DETALHADO E TRANSPARENTE */}
             <div className="mt-4 rounded-lg border bg-muted/30 p-4 text-sm">
               <dl className="grid gap-2.5">
+                {equipe?.habilitada ? <div className="flex justify-between gap-4"><dt className="text-muted-foreground">Profissional</dt><dd className="min-w-0 break-words text-right font-medium">{nomeProfissional}</dd></div> : null}
                 <div className="flex justify-between gap-4">
                   <dt className="text-muted-foreground">Serviço(s)</dt>
                   <dd className="text-right font-medium text-foreground">

@@ -16,6 +16,12 @@ const horario: HorarioDisponivelDTO = {
 };
 
 describe("etapas da reserva pública", () => {
+  it("descarta horários e ignora respostas antigas ao trocar de profissional", () => {
+    const estado = { etapa: "HORARIO" as const, servicoIds: ["corte"], dataLocal: "2026-08-21", resultadoHorarios: { sucesso: true as const, dados: [horario] }, horario, membroEquipeId: "ana" };
+    const trocado = reduzirFluxoReserva(estado, { tipo: "SELECIONAR_PROFISSIONAL", membroEquipeId: "bruno" });
+    expect(trocado).toMatchObject({ membroEquipeId: "bruno", horario: null, resultadoHorarios: null });
+    expect(reduzirFluxoReserva(trocado, { tipo: "RECEBER_HORARIOS", dataLocal: estado.dataLocal, membroEquipeId: "ana", resultado: { sucesso: true, dados: [horario] } })).toBe(trocado);
+  });
   it("não avança sem serviço ou horário selecionado", () => {
     const inicial = criarEstadoInicialReserva();
     expect(reduzirFluxoReserva(inicial, { tipo: "AVANCAR_HORARIO" })).toBe(inicial);
@@ -96,4 +102,3 @@ describe("descrição humana do fuso horário", () => {
     ).toBe("Horário de Brasília (horário local do profissional)");
   });
 });
-

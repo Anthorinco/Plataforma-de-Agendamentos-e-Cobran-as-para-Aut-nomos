@@ -144,12 +144,13 @@ function DialogoAlteracao({
         const resultado = await calcularHorariosDisponiveisAction({
           perfilSlug: reserva.profissional.slug,
           servicoIds: reserva.servicos.map((servico) => servico.servicoId),
+          tokenReserva: reserva.tokenPublico,
           dataLocal: data,
         });
         aplicarSeAtual(() => setHorarios(resultado));
       });
     },
-    [controleUltimaResposta, reserva.profissional.slug, reserva.servicos],
+    [controleUltimaResposta, reserva.profissional.slug, reserva.servicos, reserva.tokenPublico],
   );
 
   useEffect(() => {
@@ -822,12 +823,14 @@ export function PainelReservaCliente({
         <dl className="mt-5 grid gap-4 text-sm">
           <div>
             <dt className="text-xs font-semibold text-muted-foreground">
-              Profissional
+              {reserva.membroEquipe ? "Estabelecimento" : "Profissional"}
             </dt>
             <dd className="mt-1 font-medium text-foreground">
               {reserva.profissional.nomePublico}
             </dd>
           </div>
+
+          {reserva.membroEquipe ? <div><dt className="text-xs font-semibold text-muted-foreground">Quem vai atender</dt><dd className="mt-1 break-words font-medium">{reserva.membroEquipe.nome}</dd></div> : null}
 
           <div>
             <dt className="text-xs font-semibold text-muted-foreground">

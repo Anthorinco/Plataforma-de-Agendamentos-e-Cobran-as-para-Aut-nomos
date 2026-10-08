@@ -21,6 +21,7 @@ type EntregaDoLote = Awaited<ReturnType<typeof buscarEntregas>>[number];
 function textoLembrete(entrega: EntregaDoLote): string {
   const reserva = entrega.notificacaoReserva.reserva;
   const perfil = reserva.perfilProfissional;
+  const nomeAtendimento = reserva.membroEquipeNome ? `${reserva.membroEquipeNome} em ${perfil.nomePublico}` : perfil.nomePublico;
   const horario = reserva.inicio.toLocaleString("pt-BR", {
     timeZone: perfil.fusoHorario,
     hour12: false,
@@ -34,9 +35,9 @@ function textoLembrete(entrega: EntregaDoLote): string {
       hour12: false,
       hourCycle: "h23",
     });
-    return `⏰ Seu atendimento com ${perfil.nomePublico} é daqui a 2 horas (às ${hora}). Estamos te esperando!`;
+    return `⏰ Seu atendimento com ${nomeAtendimento} é daqui a 2 horas (às ${hora}). Estamos te esperando!`;
   }
-  return `Lembrete: seu atendimento com ${perfil.nomePublico} está marcado para ${horario}.`;
+  return `Lembrete: seu atendimento com ${nomeAtendimento} está marcado para ${horario}.`;
 }
 
 async function garantirLembretesFuturos(agora: Date) {

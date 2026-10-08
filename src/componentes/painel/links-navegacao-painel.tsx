@@ -4,6 +4,7 @@ import {
   CreditCardIcon,
   HouseIcon,
   ScissorsIcon,
+  UsersRoundIcon,
   UsersIcon,
 } from "lucide-react";
 import Link from "next/link";
@@ -14,6 +15,7 @@ const itens = [
   { href: "/painel", rotulo: "Início", Icone: HouseIcon, exato: true },
   { href: "/painel/agenda", rotulo: "Agenda", Icone: CalendarDaysIcon },
   { href: "/painel/servicos", rotulo: "Serviços", Icone: ScissorsIcon },
+  { href: "/painel/equipe", rotulo: "Equipe", Icone: UsersRoundIcon },
   { href: "/painel/clientes", rotulo: "Clientes", Icone: UsersIcon },
   { href: "/painel/perfil", rotulo: "Perfil", Icone: CircleUserRoundIcon },
   { href: "/painel/assinatura", rotulo: "Plano", Icone: CreditCardIcon },

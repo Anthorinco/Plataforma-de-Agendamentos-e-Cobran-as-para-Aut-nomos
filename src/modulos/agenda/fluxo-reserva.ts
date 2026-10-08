@@ -1,9 +1,11 @@
 import type { ResultadoAction } from "@/compartilhado/contratos-action";
 import type { HorarioDisponivelDTO } from "@/modulos/agenda/contratos";
 
-type ResultadoHorarios = ResultadoAction<readonly HorarioDisponivelDTO[]> | null;
+type ResultadoHorarios = ResultadoAction<
+  readonly HorarioDisponivelDTO[]
+> | null;
 
-export type EstadoFluxoReserva =
+export type EstadoFluxoReserva = (
   | Readonly<{
       etapa: "SERVICOS";
       servicoIds: readonly string[];
@@ -21,15 +23,19 @@ export type EstadoFluxoReserva =
       dataLocal: string;
       resultadoHorarios: ResultadoHorarios;
       horario: HorarioDisponivelDTO;
-    }>;
+    }>
+) &
+  Readonly<{ membroEquipeId?: string | null }>;
 
 export type AcaoFluxoReserva =
+  | Readonly<{ tipo: "SELECIONAR_PROFISSIONAL"; membroEquipeId: string | null }>
   | Readonly<{ tipo: "ALTERNAR_SERVICO"; servicoId: string }>
   | Readonly<{ tipo: "AVANCAR_HORARIO" }>
   | Readonly<{ tipo: "BUSCAR_HORARIOS"; dataLocal: string }>
   | Readonly<{
       tipo: "RECEBER_HORARIOS";
       dataLocal: string;
+      membroEquipeId?: string | null;
       resultado: Exclude<ResultadoHorarios, null>;
     }>
   | Readonly<{ tipo: "SELECIONAR_HORARIO"; horario: HorarioDisponivelDTO }>
@@ -45,6 +51,14 @@ export function reduzirFluxoReserva(
   estado: EstadoFluxoReserva,
   acao: AcaoFluxoReserva,
 ): EstadoFluxoReserva {
+  if (acao.tipo === "SELECIONAR_PROFISSIONAL" && estado.etapa === "HORARIO") {
+    return {
+      ...estado,
+      membroEquipeId: acao.membroEquipeId,
+      resultadoHorarios: null,
+      horario: null,
+    };
+  }
   if (acao.tipo === "ALTERNAR_SERVICO") {
     if (estado.etapa !== "SERVICOS") return estado;
     return {
@@ -56,7 +70,8 @@ export function reduzirFluxoReserva(
   }
 
   if (acao.tipo === "AVANCAR_HORARIO") {
-    if (estado.etapa !== "SERVICOS" || estado.servicoIds.length === 0) return estado;
+    if (estado.etapa !== "SERVICOS" || estado.servicoIds.length === 0)
+      return estado;
     return {
       etapa: "HORARIO",
       servicoIds: estado.servicoIds,
@@ -77,7 +92,11 @@ export function reduzirFluxoReserva(
   }
 
   if (acao.tipo === "RECEBER_HORARIOS") {
-    if (estado.etapa !== "HORARIO" || estado.dataLocal !== acao.dataLocal) {
+    if (
+      estado.etapa !== "HORARIO" ||
+      estado.dataLocal !== acao.dataLocal ||
+      (estado.membroEquipeId ?? null) !== (acao.membroEquipeId ?? null)
+    ) {
       return estado;
     }
     return { ...estado, resultadoHorarios: acao.resultado };

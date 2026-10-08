@@ -28,6 +28,10 @@ import {
 } from "@/modulos/agenda/regras";
 import { obterPerfilPublicavelPorSlug } from "@/modulos/perfis/consultas";
 import { calcularCombinacaoServicos } from "@/modulos/servicos";
+import {
+  exigirMembroDoPerfil,
+  obterCandidatosEquipe,
+} from "@/modulos/equipe/consultas";
 
 type BancoAgenda = Pick<
   Prisma.TransactionClient,
@@ -36,6 +40,7 @@ type BancoAgenda = Pick<
   | "janelaAtendimento"
   | "reserva"
   | "servico"
+  | "membroEquipe"
 >;
 
 export const inclusaoReservaDTO = {
@@ -128,16 +133,16 @@ export async function validarIntervaloDisponivel(
   inicio: Date,
   fim: Date,
   reservaIgnoradaId: string | null = null,
+  membroEquipeId: string | null = null,
 ) {
   const agora = new Date();
   if (
-    !respeitaAntecedenciaMinima(
-      agora,
-      inicio,
-      perfil.antecedenciaMinimaMinutos,
-    )
+    !respeitaAntecedenciaMinima(agora, inicio, perfil.antecedenciaMinimaMinutos)
   ) {
-    throw new ErroAplicacao("CONFLITO", "O horário não respeita a antecedência mínima.");
+    throw new ErroAplicacao(
+      "CONFLITO",
+      "O horário não respeita a antecedência mínima.",
+    );
   }
 
   const dataLocal = dataLocalDaData(inicio, perfil.fusoHorario);
@@ -149,7 +154,10 @@ export async function validarIntervaloDisponivel(
       perfil.janelaAgendamentoDias,
     )
   ) {
-    throw new ErroAplicacao("CONFLITO", "O horário está fora da janela da agenda.");
+    throw new ErroAplicacao(
+      "CONFLITO",
+      "O horário está fora da janela da agenda.",
+    );
   }
 
   const partesInicio = obterPartesNoFuso(inicio, perfil.fusoHorario);
@@ -159,11 +167,17 @@ export async function validarIntervaloDisponivel(
     inicio.getUTCMilliseconds() !== 0 ||
     inicioMinutos % 15 !== 0
   ) {
-    throw new ErroAplicacao("CONFLITO", "O horário deve começar em múltiplos de 15 minutos.");
+    throw new ErroAplicacao(
+      "CONFLITO",
+      "O horário deve começar em múltiplos de 15 minutos.",
+    );
   }
 
   if (!intervaloTerminaNoMesmoDia(inicio, fim, perfil.fusoHorario)) {
-    throw new ErroAplicacao("CONFLITO", "O atendimento deve terminar no mesmo dia.");
+    throw new ErroAplicacao(
+      "CONFLITO",
+      "O atendimento deve terminar no mesmo dia.",
+    );
   }
 
   const diaDaSemana = new Date(`${dataLocal}T00:00:00.000Z`).getUTCDay();
@@ -172,30 +186,32 @@ export async function validarIntervaloDisponivel(
     dataLocalDaData(fim, perfil.fusoHorario) === dataLocal
       ? partesFim.hora * 60 + partesFim.minuto
       : 24 * 60;
+  const membro = membroEquipeId
+    ? await exigirMembroDoPerfil(banco, perfil.id, membroEquipeId)
+    : null;
   const janelas = await banco.janelaAtendimento.findMany({
-    where: { perfilProfissionalId: perfil.id, diaDaSemana },
+    where: {
+      perfilProfissionalId: perfil.id,
+      diaDaSemana,
+      membroEquipeId: membro && !membro.usaGradeDoPerfil ? membro.id : null,
+    },
   });
   if (
     !janelas.some((janela) =>
-      intervaloEstaContidoEm(
-        { inicioMinutos, fimMinutos },
-        janela,
-      ),
+      intervaloEstaContidoEm({ inicioMinutos, fimMinutos }, janela),
     )
   ) {
-    throw new ErroAplicacao("CONFLITO", "O horário está fora da grade semanal.");
+    throw new ErroAplicacao(
+      "CONFLITO",
+      "O horário está fora da grade semanal.",
+    );
   }
 
-  await expirarReservasConflitantes(
-    banco,
-    perfil.id,
-    inicio,
-    fim,
-    agora,
-  );
+  await expirarReservasConflitantes(banco, perfil.id, inicio, fim, agora);
   const bloqueio = await banco.bloqueioAgenda.findFirst({
     where: {
       perfilProfissionalId: perfil.id,
+      OR: [{ membroEquipeId: null }, { membroEquipeId }],
       inicio: { lt: fim },
       fim: { gt: inicio },
     },
@@ -203,6 +219,10 @@ export async function validarIntervaloDisponivel(
   const reserva = await banco.reserva.findFirst({
     where: {
       perfilProfissionalId: perfil.id,
+      // Reservas antigas sem responsável ocupam o estabelecimento inteiro.
+      OR: membroEquipeId
+        ? [{ membroEquipeId: null }, { membroEquipeId }]
+        : undefined,
       id: reservaIgnoradaId ? { not: reservaIgnoradaId } : undefined,
       inicio: { lt: fim },
       fim: { gt: inicio },
@@ -227,6 +247,7 @@ export async function calcularHorariosDisponiveis(
   servicoIds: readonly string[],
   dataLocal: string,
   reservaIgnoradaId: string | null = null,
+  membroEquipeId: string | null = null,
 ): Promise<readonly HorarioDisponivelDTO[]> {
   const prisma = obterPrisma();
   const perfil = await obterPerfilPublicavelPorSlug(perfilSlug);
@@ -244,6 +265,16 @@ export async function calcularHorariosDisponiveis(
 
   const servicos = await carregarServicos(prisma, perfil.id, servicoIds);
   const resumo = calcularCombinacaoServicos(servicos);
+  const candidatos =
+    reservaIgnoradaId && !membroEquipeId
+      ? [null]
+      : await obterCandidatosEquipe(
+          prisma,
+          perfil.id,
+          servicoIds,
+          membroEquipeId,
+          Boolean(reservaIgnoradaId),
+        );
   const diaDaSemana = new Date(`${dataLocal}T00:00:00.000Z`).getUTCDay();
   const inicioDia = dataLocalParaUtc(dataLocal, 0, perfil.fusoHorario);
   const fimDia = dataLocalParaUtc(
@@ -287,59 +318,74 @@ export async function calcularHorariosDisponiveis(
       },
     }),
   ]);
-  const ocupacoes = [...bloqueios, ...reservas];
-  const intervalos = gerarHorariosDisponiveis({
-    janelas: janelas.map<IntervaloDoDia>((janela) => ({
-      inicioMinutos: janela.inicioMinutos,
-      fimMinutos: janela.fimMinutos,
-    })),
-    impedimentos: [],
-    duracaoOcupacaoAgendaMinutos: resumo.duracaoOcupacaoAgendaMinutos,
-    passoMinutos: 15,
-  });
-  return intervalos.flatMap((intervalo) => {
-    const inicio = dataLocalParaUtc(
-      dataLocal,
-      intervalo.inicioMinutos,
-      perfil.fusoHorario,
+  const horariosPorInicio = new Map<string, HorarioDisponivelDTO>();
+  for (const membro of candidatos) {
+    const escopoGrade = membro && !membro.usaGradeDoPerfil ? membro.id : null;
+    const ocupacoes = [...bloqueios, ...reservas].filter(
+      (ocupacao) =>
+        !membro ||
+        !ocupacao.membroEquipeId ||
+        ocupacao.membroEquipeId === membro.id,
     );
-    const fim = new Date(
-      inicio.getTime() + resumo.duracaoOcupacaoAgendaMinutos * 60_000,
-    );
-    const ocupado = ocupacoes.some((ocupacao) =>
-      intervalosSeSobrepoem(
-        {
-          inicioMinutos: inicio.getTime(),
-          fimMinutos: fim.getTime(),
-        },
-        {
-          inicioMinutos: ocupacao.inicio.getTime(),
-          fimMinutos: ocupacao.fim.getTime(),
-        },
-      ),
-    );
-
-    if (
-      !respeitaAntecedenciaMinima(
-        agora,
-        inicio,
-        perfil.antecedenciaMinimaMinutos,
-      ) ||
-      !intervaloTerminaNoMesmoDia(inicio, fim, perfil.fusoHorario) ||
-      ocupado
-    ) {
-      return [];
-    }
-
-    return [{
-      inicio: inicio.toISOString(),
-      fim: fim.toISOString(),
-      duracaoAtendimentoMinutos: resumo.duracaoAtendimentoMinutos,
+    const intervalos = gerarHorariosDisponiveis({
+      janelas: janelas
+        .filter((janela) => (janela.membroEquipeId ?? null) === escopoGrade)
+        .map<IntervaloDoDia>((janela) => ({
+          inicioMinutos: janela.inicioMinutos,
+          fimMinutos: janela.fimMinutos,
+        })),
+      impedimentos: [],
       duracaoOcupacaoAgendaMinutos: resumo.duracaoOcupacaoAgendaMinutos,
-      precoTotalCentavos: resumo.precoTotalCentavos,
-      valorAntecipadoCentavos: resumo.valorAntecipadoCentavos,
-    }];
-  });
+      passoMinutos: 15,
+    });
+    for (const intervalo of intervalos) {
+      const inicio = dataLocalParaUtc(
+        dataLocal,
+        intervalo.inicioMinutos,
+        perfil.fusoHorario,
+      );
+      const fim = new Date(
+        inicio.getTime() + resumo.duracaoOcupacaoAgendaMinutos * 60_000,
+      );
+      const ocupado = ocupacoes.some((ocupacao) =>
+        intervalosSeSobrepoem(
+          {
+            inicioMinutos: inicio.getTime(),
+            fimMinutos: fim.getTime(),
+          },
+          {
+            inicioMinutos: ocupacao.inicio.getTime(),
+            fimMinutos: ocupacao.fim.getTime(),
+          },
+        ),
+      );
+
+      if (
+        !respeitaAntecedenciaMinima(
+          agora,
+          inicio,
+          perfil.antecedenciaMinimaMinutos,
+        ) ||
+        !intervaloTerminaNoMesmoDia(inicio, fim, perfil.fusoHorario) ||
+        ocupado
+      ) {
+        continue;
+      }
+
+      const horario = {
+        inicio: inicio.toISOString(),
+        fim: fim.toISOString(),
+        duracaoAtendimentoMinutos: resumo.duracaoAtendimentoMinutos,
+        duracaoOcupacaoAgendaMinutos: resumo.duracaoOcupacaoAgendaMinutos,
+        precoTotalCentavos: resumo.precoTotalCentavos,
+        valorAntecipadoCentavos: resumo.valorAntecipadoCentavos,
+      };
+      horariosPorInicio.set(horario.inicio, horario);
+    }
+  }
+  return [...horariosPorInicio.values()].sort((a, b) =>
+    a.inicio.localeCompare(b.inicio),
+  );
 }
 
 type RegistroReservaDTO = Prisma.ReservaGetPayload<{
@@ -369,13 +415,20 @@ export function paraReservaDTO(
       solicitacao.estadoAnterior as (typeof estadosAnterioresPermitidos)[number],
     )
   ) {
-    throw new ErroAplicacao("ERRO_INTERNO", "A solicitação possui um estado anterior inválido.");
+    throw new ErroAplicacao(
+      "ERRO_INTERNO",
+      "A solicitação possui um estado anterior inválido.",
+    );
   }
 
   return {
     id: reserva.id,
     tokenPublico: reserva.tokenPublico,
     estado: estadoEfetivo,
+    membroEquipe:
+      reserva.membroEquipeId && reserva.membroEquipeNome
+        ? { id: reserva.membroEquipeId, nome: reserva.membroEquipeNome }
+        : null,
     profissional: {
       slug: reserva.perfilProfissional.slug,
       nomePublico: reserva.perfilProfissional.nomePublico,
@@ -409,8 +462,7 @@ export function paraReservaDTO(
     valorAntecipadoCentavos: reserva.valorAntecipadoCentavos,
     instrucoesCobrancaExterna: reserva.instrucoesCobrancaExterna,
     pagamentoInformadoEm: reserva.pagamentoInformadoEm?.toISOString() ?? null,
-    pagamentoConfirmadoEm:
-      reserva.pagamentoConfirmadoEm?.toISOString() ?? null,
+    pagamentoConfirmadoEm: reserva.pagamentoConfirmadoEm?.toISOString() ?? null,
     expiraEm: reserva.expiraEm?.toISOString() ?? null,
     solicitacaoAlteracao: solicitacao
       ? {

@@ -58,6 +58,7 @@ import { obterAtalhoWhatsappAction } from "@/modulos/notificacoes/acoes";
 const todosEstados = Object.keys(configuracaoEstadoReserva) as EstadoReserva[];
 
 type AgendaProfissionalProps = Readonly<{
+  membrosEquipe?: readonly Readonly<{ id: string; nome: string }>[];
   resumoInicial: ResumoAgendaDTO;
   gradeInicial: GradeSemanalDTO;
   bloqueiosIniciais: readonly BloqueioAgendaDTO[];
@@ -68,6 +69,7 @@ type AgendaProfissionalProps = Readonly<{
 }>;
 
 export function AgendaProfissional({
+  membrosEquipe = [],
   resumoInicial,
   gradeInicial,
   bloqueiosIniciais,
@@ -79,6 +81,7 @@ export function AgendaProfissional({
   const [dataBase, setDataBase] = useState(inicioSemanaLocal);
   const [resumo, setResumo] = useState<ResumoAgendaDTO>(resumoInicial);
   const [estados, setEstados] = useState<EstadoReserva[]>([]);
+  const [membroEquipeId, setMembroEquipeId] = useState("");
   const [erroCarregamento, setErroCarregamento] = useState<string | null>(null);
   const [carregandoAgenda, setCarregandoAgenda] = useState(false);
   const [acaoSelecionada, setAcaoSelecionada] =
@@ -129,6 +132,7 @@ export function AgendaProfissional({
   function carregarAgenda(
     novaData: string,
     novosEstados: EstadoReserva[] = estados,
+    novoMembroEquipeId = membroEquipeId,
   ) {
     setErroCarregamento(null);
     setCarregandoAgenda(true);
@@ -144,10 +148,12 @@ export function AgendaProfissional({
           inicio: inicio.toISOString(),
           fim: fim.toISOString(),
           estados: novosEstados,
+          membroEquipeId: novoMembroEquipeId || null,
         });
         if (resultado.sucesso) {
           setDataBase(novaData);
           setEstados(novosEstados);
+          setMembroEquipeId(novoMembroEquipeId);
           setResumo(resultado.dados);
         } else {
           setErroCarregamento(resultado.erro.mensagem);
@@ -339,6 +345,7 @@ export function AgendaProfissional({
         </TabsList>
 
         <TabsContent value="reservas" className="space-y-4 pt-4">
+          {membrosEquipe.length ? <div className="grid max-w-sm gap-2"><label htmlFor="filtro-profissional-agenda" className="text-sm font-medium">Mostrar atendimentos de</label><select id="filtro-profissional-agenda" value={membroEquipeId} disabled={carregandoAgenda} onChange={(evento) => carregarAgenda(dataBase, estados, evento.target.value)} className="h-11 w-full min-w-0 rounded-md border bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"><option value="">Toda a equipe</option>{membrosEquipe.map(({ id, nome }) => <option key={id} value={id}>{nome}</option>)}</select></div> : null}
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-2">
               <Button

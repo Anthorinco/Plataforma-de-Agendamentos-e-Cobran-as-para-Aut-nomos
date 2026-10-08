@@ -20,6 +20,7 @@ export type AtendimentoVisual = Readonly<{
   estado: ReservaDTO["estado"];
   cliente: Pick<ReservaDTO["cliente"], "nome">;
   servicos: readonly Pick<ReservaDTO["servicos"][number], "nome">[];
+  membroEquipe?: ReservaDTO["membroEquipe"];
 }>;
 
 type ProximosAtendimentosProps = Readonly<{
@@ -94,6 +95,7 @@ export function ProximosAtendimentos({
             <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
                 <p className="break-words font-semibold">{reserva.cliente.nome}</p>
+                {reserva.membroEquipe ? <p className="mt-1 break-words text-xs text-muted-foreground">Profissional: {reserva.membroEquipe.nome}</p> : null}
                 <p className="mt-0.5 break-words text-sm text-muted-foreground">
                   {reserva.servicos.map((item) => item.nome).join(", ")}
                 </p>

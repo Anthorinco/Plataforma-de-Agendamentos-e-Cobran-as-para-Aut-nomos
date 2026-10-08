@@ -150,6 +150,7 @@ model PerfilProfissional {
   assinatura                Assinatura?
   integracaoWhatsApp        IntegracaoWhatsApp?
   clientes                  ClienteProfissional[]
+  membrosEquipe             MembroEquipe[]
 
   @@index([categoria])
   @@index([cidade, estado])
@@ -171,7 +172,27 @@ model Servico {
   atualizadoEm         DateTime             @updatedAt @db.Timestamptz(3)
   perfilProfissional   PerfilProfissional   @relation(fields: [perfilProfissionalId], references: [id], onDelete: Cascade)
   itensReserva         ItemServicoReserva[]
+  membrosEquipe        MembroEquipe[]
 
+  @@index([perfilProfissionalId, ativo])
+}
+
+model MembroEquipe {
+  id                   String             @id @default(cuid())
+  perfilProfissionalId String
+  nome                 String
+  ativo                Boolean            @default(true)
+  atendeTodosServicos   Boolean            @default(true)
+  usaGradeDoPerfil      Boolean            @default(true)
+  criadoEm             DateTime           @default(now()) @db.Timestamptz(3)
+  atualizadoEm         DateTime           @updatedAt @db.Timestamptz(3)
+  perfilProfissional   PerfilProfissional @relation(fields: [perfilProfissionalId], references: [id], onDelete: Cascade)
+  servicos             Servico[]
+  janelasAtendimento   JanelaAtendimento[]
+  bloqueiosAgenda      BloqueioAgenda[]
+  reservas             Reserva[]
+
+  @@unique([id, perfilProfissionalId])
   @@index([perfilProfissionalId, ativo])
 }
 
@@ -189,26 +210,32 @@ model ClienteProfissional {
 model JanelaAtendimento {
   id                   String             @id @default(cuid())
   perfilProfissionalId String
+  membroEquipeId       String?
   diaDaSemana          Int
   inicioMinutos        Int
   fimMinutos           Int
   criadoEm             DateTime           @default(now()) @db.Timestamptz(3)
   atualizadoEm         DateTime           @updatedAt @db.Timestamptz(3)
   perfilProfissional   PerfilProfissional @relation(fields: [perfilProfissionalId], references: [id], onDelete: Cascade)
+  membroEquipe         MembroEquipe?      @relation(fields: [membroEquipeId, perfilProfissionalId], references: [id, perfilProfissionalId], onDelete: Cascade)
 
   @@index([perfilProfissionalId, diaDaSemana])
+  @@index([membroEquipeId, diaDaSemana])
 }
 
 model BloqueioAgenda {
   id                   String             @id @default(cuid())
   perfilProfissionalId String
+  membroEquipeId       String?
   inicio               DateTime           @db.Timestamptz(3)
   fim                  DateTime           @db.Timestamptz(3)
   motivo               String?
   criadoEm             DateTime           @default(now()) @db.Timestamptz(3)
   perfilProfissional   PerfilProfissional @relation(fields: [perfilProfissionalId], references: [id], onDelete: Cascade)
+  membroEquipe         MembroEquipe?      @relation(fields: [membroEquipeId, perfilProfissionalId], references: [id, perfilProfissionalId], onDelete: Cascade)
 
   @@index([perfilProfissionalId, inicio, fim])
+  @@index([membroEquipeId, inicio, fim])
 }
 
 model Reserva {
@@ -216,6 +243,8 @@ model Reserva {
   tokenPublico                  String                        @unique @default(uuid())
   chaveIdempotenciaOrigem       String?                       @unique
   perfilProfissionalId          String
+  membroEquipeId                String?
+  membroEquipeNome              String?
   clienteClerkUsuarioId         String?
   clienteNome                   String
   clienteEmail                  String
@@ -235,6 +264,7 @@ model Reserva {
   criadoEm                      DateTime                      @default(now()) @db.Timestamptz(3)
   atualizadoEm                  DateTime                      @updatedAt @db.Timestamptz(3)
   perfilProfissional            PerfilProfissional            @relation(fields: [perfilProfissionalId], references: [id], onDelete: Restrict)
+  membroEquipe                  MembroEquipe?                  @relation(fields: [membroEquipeId, perfilProfissionalId], references: [id, perfilProfissionalId], onDelete: Restrict)
   servicos                      ItemServicoReserva[]
   solicitacoesAlteracao         SolicitacaoAlteracaoReserva[]
   notificacoes                  NotificacaoReserva[]
@@ -242,6 +272,7 @@ model Reserva {
   avaliacao                     Avaliacao?
 
   @@index([perfilProfissionalId, inicio, fim])
+  @@index([membroEquipeId, inicio, fim])
   @@index([perfilProfissionalId, estado, inicio])
   @@index([expiraEm, estado])
 }

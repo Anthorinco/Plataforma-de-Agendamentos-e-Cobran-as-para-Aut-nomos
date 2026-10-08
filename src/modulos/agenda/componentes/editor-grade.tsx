@@ -102,11 +102,13 @@ function validarGrade(linhas: readonly LinhaGrade[]):
 }
 
 type EditorGradeProps = Readonly<{
+  membroEquipeId?: string;
   gradeInicial: GradeSemanalDTO;
   somenteLeitura: boolean;
 }>;
 
 export function EditorGrade({
+  membroEquipeId,
   gradeInicial,
   somenteLeitura,
 }: EditorGradeProps) {
@@ -161,6 +163,7 @@ export function EditorGrade({
       let resultado;
       try {
         resultado = await salvarGradeSemanalAction({
+          membroEquipeId,
           janelas: validacao.janelas,
         });
       } catch {
@@ -186,6 +189,7 @@ export function EditorGrade({
       <CardHeader>
         <CardTitle>Disponibilidade semanal</CardTitle>
         <CardDescription>
+          {membroEquipeId ? "Esses horários são exclusivos deste profissional. " : "Esses horários valem para quem usa a grade do estabelecimento. "}
           Adicione um ou mais intervalos para cada dia de atendimento. Use o
           formato 24 horas (ex.: 09:00 até 18:30).
         </CardDescription>
