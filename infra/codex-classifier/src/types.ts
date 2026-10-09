@@ -43,6 +43,7 @@ export const CODEX_MODELS = ["gpt-6-luna", "gpt-6.1-sol", "gpt-6-astra"] as cons
 export type CodexModelSlug = (typeof CODEX_MODELS)[number];
 
 export type ExecutionMode = "normal" | "fast";
+export type OrchestrationProfile = "economic" | "sol-luna" | "astra-sol-fast";
 
 export type RoutingStrategy = "direct" | "bounded-delegation";
 export type RouteDecision = Readonly<{
@@ -54,11 +55,13 @@ export type RouteDecision = Readonly<{
   strategy: RoutingStrategy;
   maxWorkers: number;
   attempts: number;
+  profile?: OrchestrationProfile;
 }>;
 export type RoutingOptions = Readonly<{
   previous?: Pick<RouteDecision, "model" | "effort" | "mode">;
   hasAttachments?: boolean;
   mode?: ExecutionMode;
+  profile?: OrchestrationProfile;
 }>;
 
 export type ReasoningEffortInput = Readonly<{
@@ -68,6 +71,7 @@ export type ReasoningEffortInput = Readonly<{
   previous?: RoutingOptions["previous"];
   hasAttachments?: boolean;
   mode?: ExecutionMode;
+  profile?: OrchestrationProfile;
 }>;
 
 export type ReasoningEffortResult = Readonly<{
@@ -88,6 +92,8 @@ export type ModelAndEffortResult = Readonly<{
   reason?: string;
   source?: string;
   orchestration?: "economic";
+  profile?: OrchestrationProfile;
+  worker?: Readonly<{ model: CodexModelSlug; effort: ReasoningEffortLevel; mode: ExecutionMode }>;
   audit?: Readonly<{ model: "gpt-6.1-sol"; effort: "low"; adjusted: boolean }>;
 
   effort: ReasoningEffortLevel;

@@ -2,6 +2,7 @@ import { CodexDriver } from "./drivers/codex-driver.js";
 import { extractOverrides, ROUTING_AUDITOR, SCORE_BY_EFFORT, validateInput } from "./policy.js";
 import { resolveMode } from "./mode.js";
 import { route } from "./routing.js";
+import { resolveProfile, WORKHORSE } from "./profiles.js";
 import type {
   ClassifierDriver,
   ChoiceInput,
@@ -54,10 +55,11 @@ export async function classificarModeloEEsforco(
 ): Promise<ModelAndEffortResult> {
   options.signal?.throwIfAborted();
   if (process.env.CLASSIFIER_ACTIVE === "1") throw new Error("Classificação recursiva bloqueada.");
-  const validated = validateInput(input);
+  const validated = { ...validateInput(input), profile: resolveProfile(input.profile) };
   const overrides = extractOverrides(validated.prompt);
-  const mode = resolveMode(validated.sessionId, overrides.mode ?? validated.mode ?? validated.previous?.mode);
-  const proposal = route(validated.prompt, { previous: validated.previous, hasAttachments: validated.hasAttachments, mode });
+  // A native tier, previous recommendation or programmatic proposal is not user consent.
+  const mode = resolveMode(validated.sessionId, overrides.mode);
+  const proposal = route(validated.prompt, { previous: validated.previous, hasAttachments: validated.hasAttachments, mode, profile: validated.profile });
   const key = JSON.stringify({ ...validated, proposal });
   const hit = cache.get(key);
   if (hit && hit.expires > Date.now()) return { ...hit.result };
@@ -86,18 +88,21 @@ async function classify(input: ReasoningEffortInput, proposal: ReturnType<typeof
   // One semantic call: audit the shared proposal using the exact user-requested pair.
   // CLASSIFIER_MODEL controls primitive tools, never this auditor.
   const auditor = new CodexDriver(ROUTING_AUDITOR);
+  const mandatoryModel = overrides.model ?? (input.profile === 'sol-luna' && proposal.model !== 'gpt-6-luna' ? 'gpt-6.1-sol' : null);
   const result = await auditor.auditRouting({ task: overrides.task || "Selecionar o parâmetro restante para uso geral.",
     context: input.contextoAdicional ?? null, proposal, previous: input.previous ?? null,
     hasAttachments: input.hasAttachments ?? false,
-    mandatory: { model: overrides.model ?? null, effort: overrides.effort ?? null } }, signal);
-  const model = overrides.model ?? result.model;
+    profile: input.profile,
+    mandatory: { model: mandatoryModel, effort: overrides.effort ?? null } }, signal);
+  const model = mandatoryModel ?? (input.profile === 'sol-luna' && result.model === 'gpt-6-astra' ? 'gpt-6.1-sol' : result.model);
   const effort = overrides.effort ?? result.effort;
   const finalEffort = !overrides.effort && model === "gpt-6.1-sol" && SCORE_BY_EFFORT[effort] < 3 ? "high" : effort;
   const strategy = model === "gpt-6-luna" ? "direct" : result.strategy;
   const rationale = result.rationale + (overrides.model || overrides.effort ? " Override explícito preservado." : "");
   return { ...result, model, effort: finalEffort, mode: proposal.mode, strategy,
     score: SCORE_BY_EFFORT[finalEffort], reason: rationale, rationale,
-    source: overrides.model || overrides.effort ? "user-override" : "auditor",
+    source: overrides.model || overrides.effort ? "user-override" : "auditor", profile: input.profile,
+    ...(input.profile === 'sol-luna' ? { worker: WORKHORSE } : {}),
     orchestration: "economic", maxWorkers: model === "gpt-6-luna" ? 0 : strategy === "bounded-delegation" ? 2 : 1,
     attempts: 2, audit: { ...ROUTING_AUDITOR,
       adjusted: model !== proposal.model || finalEffort !== proposal.effort || strategy !== proposal.strategy } };

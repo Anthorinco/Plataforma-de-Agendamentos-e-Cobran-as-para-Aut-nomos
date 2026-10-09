@@ -13,7 +13,7 @@ export function resolveMode(sessionId?: string, requested?: ExecutionMode): Exec
     fs.mkdirSync(directory, { recursive: true, mode: 0o700 });
     const temporary = `${filename}.${randomUUID()}.tmp`;
     try {
-      fs.writeFileSync(temporary, JSON.stringify({ mode: requested, explicitFast: requested === "fast" }), { mode: 0o600 });
+      fs.writeFileSync(temporary, JSON.stringify({ mode: requested, explicitFast: requested === "fast", source: "user-mode-command" }), { mode: 0o600 });
       fs.renameSync(temporary, filename);
     } finally {
       fs.rmSync(temporary, { force: true });
@@ -21,9 +21,9 @@ export function resolveMode(sessionId?: string, requested?: ExecutionMode): Exec
     return requested;
   }
   try {
-    const state = JSON.parse(fs.readFileSync(filename, "utf8")) as { mode?: unknown; explicitFast?: unknown };
+    const state = JSON.parse(fs.readFileSync(filename, "utf8")) as { mode?: unknown; explicitFast?: unknown; source?: unknown };
     // Nem o avaliador, nem o contexto, nem um service_tier herdado autorizam fast.
-    return state.mode === "fast" && state.explicitFast === true ? "fast" : "normal";
+    return state.mode === "fast" && state.explicitFast === true && state.source === "user-mode-command" ? "fast" : "normal";
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return "normal";
     throw new Error("Não foi possível ler o modo desta conversa; nenhuma ativação de fast foi presumida.");

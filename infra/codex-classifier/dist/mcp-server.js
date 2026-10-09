@@ -145,7 +145,7 @@ const FERRAMENTAS = [
 ];
 for (const tool of FERRAMENTAS) {
     if ("prompt" in tool.inputSchema.properties) {
-        tool.description += " Shared economic router: model, effort and strategy are audited by GPT-6.1 Sol/low. The T3 App Server applies the same decision automatically.";
+        tool.description += " Shared economic router: model, effort and strategy are audited by GPT-6.1 Sol/low. The installed sol-luna profile uses Sol coordination and bounded Luna/max workers in normal mode; trivial work stays direct and fast requires explicit user consent; initial user overrides take priority. The configured clients apply the same decision automatically.";
         Object.assign(tool.inputSchema.properties, {
             sessionId: { type: "string", maxLength: 256,
                 description: "ID estável desta conversa. Mantém o modo entre chamadas e isola conversas; sem ID, cada chamada começa em normal." },
@@ -189,7 +189,7 @@ export function iniciarServidorMCP() {
                     },
                     serverInfo: {
                         name: "codex-decision-classifier",
-                        version: "1.3.0",
+                        version: "1.5.0",
                     },
                 },
             });

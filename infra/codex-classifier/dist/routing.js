@@ -1,5 +1,6 @@
 import { extractOverrides } from "./policy.js";
 import { CODEX_MODELS, REASONING_EFFORTS } from "./types.js";
+import { resolveProfile, WORKHORSE } from "./profiles.js";
 // One shared proposal policy for CLI, MCP, hook and the T3 transport.
 const MODELS = { luna: "gpt-6-luna", sol: "gpt-6.1-sol", astra: "gpt-6-astra" };
 const EFFORTS = REASONING_EFFORTS;
@@ -84,33 +85,47 @@ function classify(text, previous, hasAttachments) {
     }
     return { model: MODELS.sol, effort: 'high', reason: 'Engenharia delimitada ou ação ambígua: seleção conservadora Sol/high.' };
 }
-export function route(prompt, { previous, hasAttachments = false, mode } = {}) {
+export function route(prompt, { previous, hasAttachments = false, mode, profile: requestedProfile } = {}) {
+    const profile = resolveProfile(requestedProfile);
     if (mode !== undefined && !MODES.includes(mode))
         throw new Error('Modo inválido.');
     if (typeof hasAttachments !== 'boolean')
         throw new TypeError('hasAttachments deve ser booleano.');
     const controls = parseControls(prompt);
-    const resolvedMode = controls.mode ?? mode ?? (previous?.mode === 'fast' ? 'fast' : 'normal');
+    const resolvedMode = controls.mode ?? mode ?? 'normal';
     const evidence = actionEvidence(controls.task);
     const result = !evidence && !hasAttachments && (controls.mode || controls.model || controls.effort)
         ? { model: MODELS.luna, effort: 'low', reason: 'Controle explícito sem tarefa adicional.' }
         : classify(evidence, previous, hasAttachments);
-    const model = controls.model ?? result.model;
+    const model = controls.model ?? (profile === "sol-luna" && result.model !== MODELS.luna ? MODELS.sol : result.model);
     const effort = controls.effort ?? (model === MODELS.sol && EFFORTS.indexOf(result.effort) < 2 ? 'high' : result.effort);
     const explicit = Boolean(controls.model || controls.effort);
     // These limits advise the coordinator; execution enforcement belongs in the host.
-    const delegated = model !== MODELS.luna && ['xhigh', 'max'].includes(effort) &&
-        /\b(?:independentes|independent|em paralelo|in parallel|frontend e backend|multiplos projetos|varios repositorios)\b/.test(evidence);
+    const delegated = model !== MODELS.luna && (profile === "sol-luna"
+        ? COMPLEX.test(evidence) || ['xhigh', 'max'].includes(effort) || /\b(?:independentes|em paralelo|varios arquivos|multiplos arquivos)\b/.test(evidence)
+        : ['xhigh', 'max'].includes(effort) && /\b(?:independentes|independent|em paralelo|in parallel|frontend e backend|multiplos projetos|varios repositorios)\b/.test(evidence));
     return { model, effort, mode: resolvedMode,
         reason: result.reason + (explicit ? ' Override explícito preservado.' : ''),
-        source: explicit ? 'user-override' : result.source ?? 'local-rule',
+        source: explicit ? 'user-override' : profile === 'sol-luna' ? 'profile' : result.source ?? 'local-rule', profile,
         strategy: delegated ? 'bounded-delegation' : 'direct',
         maxWorkers: model === MODELS.luna ? 0 : delegated ? 2 : 1, attempts: 2 };
 }
-// The coordinator is a Codex turn. This separate choice selects a text-only worker
-// on the user's high-allowance Gemini subscription; edits still go through Codex.
+// Explicit worker preview only; this function does not dispatch or authorize delegation.
+// The managed profile uses Luna proposals; legacy economic keeps its text-only provider.
 export function routeTask(prompt, options = {}) {
     const selected = route(prompt, options);
+    if (selected.profile === 'sol-luna') {
+        const controls = parseControls(prompt);
+        const critical = MUTATION.test(actionEvidence(controls.task)) && CRITICAL.test(actionEvidence(controls.task));
+        return { ...selected, ...WORKHORSE,
+            model: controls.model ?? (critical ? MODELS.sol : WORKHORSE.model),
+            effort: controls.effort ?? WORKHORSE.effort,
+            // Worker previews never inherit a coordinator's tier.
+            mode: controls.mode ?? 'normal',
+            audited: false, provider: 'codex', execution: 'managed-proposal-worker',
+            reason: critical ? 'Lógica crítica: proposta Sol/max, normal; exige revisão do coordenador.'
+                : 'Subtarefa delimitada: Luna/max, normal; Sol revisa e integra. Fast exige pedido explícito.' };
+    }
     const controls = parseControls(prompt);
     const evidence = actionEvidence(controls.task);
     const explicitCodex = Boolean(controls.model || controls.effort);

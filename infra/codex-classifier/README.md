@@ -1,8 +1,8 @@
 # Codex Classifier + Orquestrador Econômico
 
-Versão **1.3.0**, integrada globalmente ao T3 em 2026-10-07.
+Versão **1.5.0**, perfil Sol/Luna integrado em 2026-10-09.
 O pacote possui a política compartilhada. Seu `dist/` é implantado em
-`~/.local/share/t3-economic-orchestrator/classifier/dist/`, usado por T3, VS Code
+`~/.local/share/t3-economic-orchestrator/current/classifier/dist/`, usado por T3, VS Code
 e terminal em qualquer diretório, sem depender do checkout do AgendaJá.
 
 ## Fluxo único
@@ -23,6 +23,8 @@ uma integração pode executar em Sol/xhigh e uma lógica financeira em Sol/max.
 A auditoria consome uso de Sol e acrescenta latência; não há economia medida.
 Comandos que apenas alteram modo não exigem uma decisão semântica.
 
+A tabela descreve o perfil legado `economic`; em `sol-luna`, Astra exige override explícito.
+
 | Ação solicitada | Proposta de execução |
 | --- | --- |
 | Saudação, pergunta direta, comando simples | Luna / low |
@@ -33,8 +35,16 @@ Comandos que apenas alteram modo não exigem uma decisão semântica.
 | Complexidade excepcional demonstrada | Astra / max |
 
 `strategy=direct` mantém a tarefa no coordenador. `bounded-delegation` permite
-subtarefas independentes, com limite de dois auxiliares. O Gemini continua disponível
-como worker de texto; o coordenador revisa e aplica as mudanças. O auditor nunca é Gemini.
+subtarefas úteis delimitadas, com limite de dois auxiliares gerenciados. No perfil
+`sol-luna`, Sol coordena engenharia e Luna/max/normal produz
+propostas pelo MCP `economicOrchestrator`. O coordenador integra e aceita com
+evidência antes de liberar dependências. No perfil `economic`, a política anterior
+continua disponível. Respostas simples continuam diretas em Luna. O auditor permanece Sol/low nos dois perfis.
+
+`src/profiles.ts` lê o perfil do arquivo confiável apontado por
+`CLASSIFIER_ORCHESTRATION_CONFIG`. O modelo obrigatório do perfil entra no contrato
+do auditor antes da inferência. Overrides iniciais do usuário têm prioridade.
+Coordenador e workers usam normal por padrão. Worker fast exige mode=fast, sessionId real e MODO FAST registrado nessa conversa. O perfil legado astra-sol-fast migra para sol-luna. [Orquestrador 2](../codex-orchestrator/README.md).
 
 ## Controles e isolamento
 
@@ -44,7 +54,7 @@ inclusive efforts abaixo do piso automático Sol/high.
 
 `MODO FAST` é opt-in explícito e persiste na conversa até `MODO NORMAL`. Citações,
 exemplos, urgência e decisões do auditor não ativam fast. Passe o ID real da conversa
-em `sessionId` / `--session`; sem ID, o modo começa em normal. O T3 passa seu thread ID.
+em `sessionId` / `--session`; sem ID, o modo começa em normal. O T3 passa seu thread ID. Modo recebido do cliente, previous.mode e campos mode de propostas não autorizam fast. Estados legados sem origem user-mode-command são tratados como normal.
 
 O hook nunca escreve em `config.toml`. Fora do T3, fornece uma recomendação auditada;
 em processos com `T3_ECONOMIC_ROUTING_ACTIVE=1`, deixa o roteamento para o App Server,
@@ -79,10 +89,10 @@ A saída inclui `model`, `effort`, `mode`, `strategy`, `orchestration`, `audit`,
 | `CLASSIFIER_CODEX_BIN` | `codex` | Executável real, não o wrapper do T3 |
 
 Depois de mudar `src/` e executar build, implante o runtime com
-`node ~/.local/share/t3-economic-orchestrator/install-clients.mjs --refresh-classifier`.
+`node ../codex-orchestrator/install.mjs`.
 
 A configuração local mantém **`decisionClassifier`** como MCP ativo e desativa o alias
-duplicado **`smartRouter`**. Novos processos carregam a versão 1.3.0; clientes abertos
+duplicado **`smartRouter`**. Novos processos carregam a versão 1.5.0; clientes abertos
 precisam ser reiniciados para recarregar MCPs e o wrapper. O AppImage com Limits é independente.
 
 ## Verificação básica

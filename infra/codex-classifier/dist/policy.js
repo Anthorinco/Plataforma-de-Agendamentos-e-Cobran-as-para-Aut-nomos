@@ -81,6 +81,17 @@ Uma continuação curta preserva modelo/risco anterior, com piso Sol/high.
 strategy=direct para tarefas sequenciais ou delimitadas; bounded-delegation somente
 se houver subtarefas independentes úteis e a coordenação compensar o custo.
 Não delegue saudações, respostas triviais nem trabalho focado em Luna.
+No perfil sol-luna, Sol 6.1 coordena engenharia e revisa. Para saudações,
+perguntas simples e documentação mecânica, Luna direto evita coordenação adicional.
+Astra somente por override explícito nesse perfil. Prefira bounded-delegation para
+investigação, inventários, revisões por arquivo e propostas de implementação
+que possam ser delimitadas para Luna/max. Divida frentes independentes em até
+dois workers simultâneos, com contexto curto e critérios concretos. Não duplique
+a mesma análise. A coordenação deve compensar o custo: direct para respostas
+simples, alterações triviais ou decisões indivisíveis. Ambiguidade central,
+arquitetura e lógica crítica ficam no Sol. Luna/max não é garantia de acerto
+nem de economia; reduza esforço para extração mecânica. Preserve o modelo
+obrigatório do perfil. Velocidade normal para todos por padrão, inclusive workers.
 Nunca altere modo/service tier; esses controles pertencem exclusivamente ao usuário.
 O modelo/effort do AUDITOR é fixo Sol 6.1/low, distinto do par para EXECUTAR a tarefa.`;
 export const ROUTING_SCHEMA = {
@@ -111,7 +122,7 @@ export function validateInput(input) {
     }
     return { prompt: input.prompt.trim(), contextoAdicional: input.contextoAdicional?.trim() || undefined,
         sessionId: input.sessionId?.trim(), previous: input.previous && { model: input.previous.model, effort: input.previous.effort, mode: input.previous.mode },
-        hasAttachments: input.hasAttachments, mode: input.mode };
+        hasAttachments: input.hasAttachments, mode: input.mode, profile: input.profile };
 }
 export function validateRoutingResult(value, driver) {
     if (!value || typeof value !== "object")

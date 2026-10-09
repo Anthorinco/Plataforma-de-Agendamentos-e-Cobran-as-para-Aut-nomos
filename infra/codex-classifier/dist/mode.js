@@ -12,7 +12,7 @@ export function resolveMode(sessionId, requested) {
         fs.mkdirSync(directory, { recursive: true, mode: 0o700 });
         const temporary = `${filename}.${randomUUID()}.tmp`;
         try {
-            fs.writeFileSync(temporary, JSON.stringify({ mode: requested, explicitFast: requested === "fast" }), { mode: 0o600 });
+            fs.writeFileSync(temporary, JSON.stringify({ mode: requested, explicitFast: requested === "fast", source: "user-mode-command" }), { mode: 0o600 });
             fs.renameSync(temporary, filename);
         }
         finally {
@@ -23,7 +23,7 @@ export function resolveMode(sessionId, requested) {
     try {
         const state = JSON.parse(fs.readFileSync(filename, "utf8"));
         // Nem o avaliador, nem o contexto, nem um service_tier herdado autorizam fast.
-        return state.mode === "fast" && state.explicitFast === true ? "fast" : "normal";
+        return state.mode === "fast" && state.explicitFast === true && state.source === "user-mode-command" ? "fast" : "normal";
     }
     catch (error) {
         if (error.code === "ENOENT")
