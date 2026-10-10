@@ -10,6 +10,15 @@ Este guia descreve configurações do repositório, sem atestar o estado atual d
 - Antes de migração de produção, confirme o banco de destino e a disponibilidade de backup/restauração. Aplique migrações versionadas com `npx prisma migrate deploy` usando `DIRECT_URL`; não use `migrate dev`, `reset` ou `db push` em produção.
 - Em múltiplas instâncias, confira `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` estável conforme o exemplo de ambiente.
 
+## Identificação HTTP e contato de segurança
+
+- `next.config.ts` desativa o cabeçalho `X-Powered-By` do Next.js. A mudança exige nova compilação/publicação.
+- `public/.well-known/security.txt` publica o contato existente de suporte para relatos de segurança, conforme a [RFC 9116](https://www.rfc-editor.org/rfc/rfc9116.html). `/security.txt` redireciona para esse caminho; a resposta usa `text/plain; charset=utf-8`.
+- Revise o contato e renove `Expires` antes de **30/09/2027**, mantendo a validade inferior a um ano a partir da revisão. Atualize `Canonical` se o domínio público mudar.
+- Na consulta pública de **09/10/2026**, o site respondeu `X-Powered-By: Next.js`, `Server: hcdn` e 404 nos dois caminhos de `security.txt`. Esses são os resultados anteriores à publicação desta alteração.
+- `Server: hcdn` identifica a CDN da Hostinger sem expor versão. Esse cabeçalho é controlado pela hospedagem/CDN; sua presença isolada não comprova uma vulnerabilidade. Para ocultá-lo, consulte a configuração ou o suporte do provedor.
+- Depois da publicação, confira a ausência de `X-Powered-By`, o status 200 e o conteúdo de `/.well-known/security.txt`, e o redirecionamento de `/security.txt`. Se a CDN ainda servir respostas antigas, invalide o cache e confira novamente.
+
 ## Integrações
 
 | Entrada | Configuração e verificação |
