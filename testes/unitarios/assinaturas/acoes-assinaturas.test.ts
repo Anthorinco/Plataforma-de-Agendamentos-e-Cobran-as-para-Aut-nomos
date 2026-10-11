@@ -8,6 +8,8 @@ const dependencias = vi.hoisted(() => ({
   cancelarAssinatura: vi.fn(),
   obterAssinatura: vi.fn(),
   currentUser: vi.fn(),
+  normalizarEvento: vi.fn().mockResolvedValue(null),
+  processarAtualizacao: vi.fn().mockResolvedValue(true),
 }));
 
 vi.mock("@clerk/nextjs/server", () => ({ currentUser: dependencias.currentUser }));
@@ -21,10 +23,10 @@ vi.mock("@/compartilhado/mercadopago", () => ({
   obterPagamentoMercadoPago: dependencias.obterPagamento,
   cancelarAssinaturaMercadoPago: dependencias.cancelarAssinatura,
   obterAssinaturaMercadoPago: dependencias.obterAssinatura,
-  normalizarEventoAssinaturaMercadoPago: vi.fn().mockResolvedValue(null),
+  normalizarEventoAssinaturaMercadoPago: dependencias.normalizarEvento,
 }));
 vi.mock("@/modulos/assinaturas/processar-atualizacao-mercadopago", () => ({
-  processarAtualizacaoAssinaturaMercadoPago: vi.fn().mockResolvedValue(true),
+  processarAtualizacaoAssinaturaMercadoPago: dependencias.processarAtualizacao,
 }));
 vi.mock("@/compartilhado/prisma", () => ({
   obterPrisma: () => ({
@@ -348,6 +350,34 @@ describe("ciclos de assinatura e URLs seguras com Mercado Pago", () => {
         pago: true,
       },
     });
+  });
+
+  it.each(["pending", "approved"])("recusa pagamento %s sem identificação do proprietário", async (status) => {
+    dependencias.obterPagamento.mockResolvedValue({ id: "pay_123", status, external_reference: " ", metadata: {} });
+
+    const resultado = await consultarStatusPagamentoPixAction({ pagamentoId: "pay_123" });
+
+    expect(resultado).toMatchObject({ sucesso: false, erro: { codigo: "NAO_AUTORIZADO" } });
+    expect(dependencias.normalizarEvento).not.toHaveBeenCalled();
+    expect(dependencias.processarAtualizacao).not.toHaveBeenCalled();
+  });
+
+  it("recusa pagamento de outro perfil antes de sincronizar a assinatura", async () => {
+    dependencias.obterPagamento.mockResolvedValue({ id: "pay_123", status: "approved", external_reference: "perfil-2" });
+
+    const resultado = await consultarStatusPagamentoPixAction({ pagamentoId: "pay_123" });
+
+    expect(resultado).toMatchObject({ sucesso: false, erro: { codigo: "NAO_AUTORIZADO" } });
+    expect(dependencias.normalizarEvento).not.toHaveBeenCalled();
+    expect(dependencias.processarAtualizacao).not.toHaveBeenCalled();
+  });
+
+  it("aceita o pagamento identificado pelo próprio perfil nos metadados", async () => {
+    dependencias.obterPagamento.mockResolvedValue({ id: "pay_123", status: "pending", metadata: { perfil_id: "perfil-1" } });
+
+    const resultado = await consultarStatusPagamentoPixAction({ pagamentoId: "pay_123" });
+
+    expect(resultado).toMatchObject({ sucesso: true, dados: { status: "pending", pago: false } });
   });
 });
 

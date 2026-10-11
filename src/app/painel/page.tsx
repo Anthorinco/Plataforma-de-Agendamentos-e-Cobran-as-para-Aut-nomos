@@ -75,16 +75,29 @@ export default async function PaginaInicialPainel() {
 
   const dadosPerfil = contextoInicial.perfil;
   const pendenciasBasicas = ["NOME_PUBLICO", "CATEGORIA", "WHATSAPP", "CIDADE", "ESTADO"] as const;
+  const agora = new Date();
+  const fimProximos = new Date(agora.getTime() + 7 * 24 * 60 * 60 * 1000);
+  const estadosProximos = [
+    "AGUARDANDO_PAGAMENTO",
+    "AGUARDANDO_CONFIRMACAO",
+    "CONFIRMADA",
+    "ALTERACAO_SOLICITADA",
+  ] as const;
   const intervaloSemana = obterIntervaloSemanaNoFuso(
     dadosPerfil.fusoHorario,
-    new Date(),
+    agora,
   );
   const prisma = obterPrisma();
-  const [agenda, assinatura, pendentes, ativacao, desempenho] = await Promise.all([
+  const [agenda, agendaProxima, assinatura, pendentes, ativacao, desempenho] = await Promise.all([
     listarMinhaAgendaAction({
       inicio: intervaloSemana.inicio.toISOString(),
       fim: intervaloSemana.fim.toISOString(),
       estados: [],
+    }),
+    listarMinhaAgendaAction({
+      inicio: agora.toISOString(),
+      fim: fimProximos.toISOString(),
+      estados: estadosProximos,
     }),
     obterMinhaAssinaturaAction(),
     listarMinhasReservasPendentesAction(),
@@ -100,7 +113,19 @@ export default async function PaginaInicialPainel() {
     obterDesempenhoMensalAction(),
   ]);
   const contexto = resolverContextoPainel({ perfil, assinatura });
-  const proximas = agenda.sucesso ? agenda.dados.reservas.slice(0, 4) : [];
+  const proximas = agendaProxima.sucesso
+    ? agendaProxima.dados.reservas
+        .filter((reserva) => {
+          const inicio = Date.parse(reserva.inicio);
+          return (
+            inicio >= agora.getTime() &&
+            inicio < fimProximos.getTime() &&
+            estadosProximos.some((estado) => estado === reserva.estado)
+          );
+        })
+        .sort((a, b) => Date.parse(a.inicio) - Date.parse(b.inicio))
+        .slice(0, 4)
+    : [];
 
   return (
     <>
@@ -191,8 +216,9 @@ export default async function PaginaInicialPainel() {
         reservas={proximas}
         fusoHorario={dadosPerfil.fusoHorario}
         perfilSlug={dadosPerfil.slug}
-        mostrarEstadoVazio={agenda.sucesso}
+        mostrarEstadoVazio={agendaProxima.sucesso}
       />
+      {!agendaProxima.sucesso ? <ErroConteudo erro={agendaProxima.erro} /> : null}
       <div className="mt-6">
         {agenda.sucesso ? (
           <section

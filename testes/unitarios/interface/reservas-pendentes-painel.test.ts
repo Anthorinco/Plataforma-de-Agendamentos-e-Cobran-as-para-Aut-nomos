@@ -101,8 +101,8 @@ const reservas = [
   criarReserva("Outro profissional", "2026-09-19T13:00:00.000Z", "AGUARDANDO_CONFIRMACAO", "perfil-2"),
 ];
 
-function filtrarReservas({ where }: { where: FiltroReserva }) {
-  return reservas
+function filtrarReservas({ where }: { where: FiltroReserva }, fonte = reservas) {
+  return fonte
     .filter((reserva) =>
       (!where.perfilProfissionalId || reserva.perfilProfissionalId === where.perfilProfissionalId) &&
       (!where.estado || (typeof where.estado === "string"
@@ -198,6 +198,65 @@ describe("reservas pendentes no início do painel", () => {
     expect(html).not.toContain("Reservas aguardando sua confirmação");
     expect(html).not.toContain("Não foi possível carregar as reservas pendentes");
     expect(html).toContain("Próximos atendimentos");
+  });
+
+  it("mostra apenas os quatro próximos ativos, atravessa a semana e preserva o financeiro semanal", async () => {
+    vi.setSystemTime(new Date("2026-09-06T12:00:00.000Z"));
+    const expirada = criarReserva("Pagamento expirado", "2026-09-07T12:00:00.000Z", "AGUARDANDO_PAGAMENTO");
+    expirada.expiraEm = new Date("2026-09-06T11:00:00.000Z");
+    const fonte = [
+      criarReserva("Quinto ativo", "2026-09-11T12:00:00.000Z", "CONFIRMADA"),
+      criarReserva("Fora da janela", "2026-09-13T12:00:00.000Z", "CONFIRMADA"),
+      criarReserva("Primeiro ativo", "2026-09-06T12:00:00.000Z", "CONFIRMADA"),
+      criarReserva("Segundo ativo", "2026-09-07T13:00:00.000Z", "AGUARDANDO_PAGAMENTO"),
+      criarReserva("Terceiro ativo", "2026-09-08T13:00:00.000Z", "AGUARDANDO_CONFIRMACAO"),
+      criarReserva("Quarto ativo", "2026-09-09T13:00:00.000Z", "ALTERACAO_SOLICITADA"),
+      criarReserva("Passado", "2026-09-05T12:00:00.000Z", "CONFIRMADA"),
+      criarReserva("Em andamento", "2026-09-06T11:30:00.000Z", "CONFIRMADA"),
+      ...(["CANCELADA", "RECUSADA", "CONCLUIDA", "EXPIRADA", "NAO_COMPARECEU"] as const)
+        .map((estado) => criarReserva(`Terminal ${estado}`, "2026-09-07T12:00:00.000Z", estado)),
+      expirada,
+      criarReserva("Outro perfil", "2026-09-07T12:00:00.000Z", "CONFIRMADA", "perfil-2"),
+    ];
+    dependencias.buscarReservas.mockImplementation((consulta) => filtrarReservas(consulta, fonte));
+
+    const html = renderToStaticMarkup(await PaginaInicialPainel());
+    const card = html.slice(html.indexOf("Próximos atendimentos"), html.indexOf("Resumo financeiro"));
+
+    const nomes = ["Primeiro ativo", "Segundo ativo", "Terceiro ativo", "Quarto ativo"];
+    for (const nome of nomes) expect(card).toContain(nome);
+    for (let i = 1; i < nomes.length; i++) {
+      expect(card.indexOf(nomes[i - 1])).toBeLessThan(card.indexOf(nomes[i]));
+    }
+    for (const nome of ["Quinto ativo", "Fora da janela", "Passado", "Em andamento", "Terminal", "Pagamento expirado", "Outro perfil"]) {
+      expect(card).not.toContain(nome);
+    }
+    const consultas = dependencias.buscarReservas.mock.calls.map(([consulta]) => consulta.where as FiltroReserva);
+    expect(consultas).toContainEqual(expect.objectContaining({
+      perfilProfissionalId: "perfil-1",
+      inicio: { lt: new Date("2026-09-07T03:00:00.000Z") },
+      fim: { gt: new Date("2026-08-31T03:00:00.000Z") },
+      estado: undefined,
+    }));
+    const inicioFinanceiro = html.indexOf('aria-label="Resumo financeiro');
+    const financeiro = html.slice(inicioFinanceiro, html.indexOf("</section>", inicioFinanceiro));
+    expect(financeiro).toContain("R$ 150,00");
+  });
+
+  it("mostra erro da consulta futura sem anunciar agenda vazia nem ocultar o financeiro", async () => {
+    dependencias.buscarReservas.mockImplementation((consulta: { where: FiltroReserva }) => {
+      if (consulta.where.fim?.gt?.getTime() === Date.parse("2026-09-04T12:00:00.000Z")) {
+        throw new ErroAplicacao("ERRO_INTERNO", "Próximos indisponíveis.");
+      }
+      return filtrarReservas(consulta);
+    });
+
+    const html = renderToStaticMarkup(await PaginaInicialPainel());
+
+    expect(html).toContain("Próximos indisponíveis.");
+    expect(html).not.toContain("Nenhum atendimento agendado para os próximos 7 dias");
+    expect(html).toContain("Resumo financeiro");
+    expect(html).toContain("R$ 50,00");
   });
 
   it.each(["inativa", "indisponível"])(

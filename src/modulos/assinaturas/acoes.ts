@@ -429,7 +429,7 @@ export async function consultarStatusPagamentoPixAction(
       const pagamento = await obterPagamentoMercadoPago(pagamentoId);
 
       const ref = pagamento.external_reference?.trim() || pagamento.metadata?.perfil_id;
-      if (ref && ref !== perfil.id) {
+      if (ref !== perfil.id) {
         throw new ErroAplicacao(
           "NAO_AUTORIZADO",
           "Este pagamento não pertence ao seu perfil profissional.",

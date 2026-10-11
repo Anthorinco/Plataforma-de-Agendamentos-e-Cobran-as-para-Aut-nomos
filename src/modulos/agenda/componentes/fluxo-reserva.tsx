@@ -597,7 +597,12 @@ export function FluxoReserva({
 
         {/* ETAPA 3: DADOS DO CLIENTE */}
         {etapa === "DADOS" && horario ? (
-          <form action={criarReserva}>
+          <form
+            onSubmit={(evento) => {
+              evento.preventDefault();
+              criarReserva(new FormData(evento.currentTarget));
+            }}
+          >
             <h3 className="font-display text-lg font-semibold">
               Revise o horário e preencha seus dados
             </h3>
