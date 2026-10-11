@@ -1,6 +1,6 @@
 {
   "name": "codex-economic-orchestrator",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "private": true,
   "type": "module",
   "description": "Sol coordinator with bounded Luna/max workers and explicit fast consent for Codex clients",

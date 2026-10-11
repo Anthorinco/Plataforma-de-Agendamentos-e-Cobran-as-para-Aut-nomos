@@ -83,3 +83,15 @@ A nova seleção de Astra foi comprovada pelo auditor; não foi executada uma no
 conversa completa de coordenação Astra após recarregar as UIs de T3/VS Code.
 Clientes abertos antes da instalação ainda precisam recarregar uma vez.
 Não há benchmark que sustente posição “top 1” no mercado.
+
+## Prompt Master — 2026-10-11
+
+- O fluxo real `turn/start` passou pelo auditor Sol/low e enviou um
+  `executionBrief` em linguagem natural ao Codex no contexto `t3_prompt_master`.
+- A captura da entrada nativa confirmou o pedido original intacto e os controles
+  explícitos Luna/low/normal. O Codex respondeu que recebeu o Prompt Master;
+  nenhuma ferramenta da tarefa foi executada.
+- `codex exec` agora também anexa o contexto auxiliar explicitamente. Lint do
+  arquivo alterado e `git diff --check` passaram.
+- Release instalada: `2.2.0-20261011T044653064Z`. A sessão existente do T3 ainda
+  carregava `2.1.0-20261009T141910161Z`; reinicie o T3 para carregar a nova versão.

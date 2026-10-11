@@ -9,7 +9,8 @@ import { fileURLToPath } from 'node:url';
 const source = dirname(fileURLToPath(import.meta.url));
 const root = process.env.CODEX_ORCHESTRATOR_INSTALL ?? join(homedir(), '.local/share/t3-economic-orchestrator');
 const state = join(homedir(), '.local/state/t3-economic-orchestrator');
-const releaseId = '2.1.0-' + new Date().toISOString().replace(/[-:.]/g, '');
+const version = '2.2.0';
+const releaseId = version + '-' + new Date().toISOString().replace(/[-:.]/g, '');
 const release = join(root, 'releases', releaseId), stage = release + '.staging';
 const quote = value => `'${value.replaceAll("'", "'\\''")}'`;
 const atomic = (file, text, mode = 0o600) => { mkdirSync(dirname(file), { recursive: true }); const temp = file + '.' + randomUUID(); writeFileSync(temp, text, { mode }); renameSync(temp, file); };
@@ -31,12 +32,13 @@ const files = [configFile, codexFile, ...['Code', 'Code - OSS', 'Cursor'].map(na
   ...['codex-wrapper', 't3-orchestrator', 'codex-vscode', 'codex-vscode-oss', 'codex-cursor', 'README.md'].map(name => join(root, name)),
   ...['codex', 't3-orchestrator'].map(name => join(homedir(), '.local/bin', name)),
   join(homedir(), '.codex/skills/reasoning-effort/SKILL.md'),
+  join(homedir(), '.codex/skills/prompt-master'),
   ...['.zshenv', '.zshrc', '.bashrc', '.profile', '.bash_profile'].map(name => join(homedir(), name))];
 const snapshots = files.map((file, i) => { let info; try { info = lstatSync(file); } catch (error) { if (error.code !== 'ENOENT') throw error; }
   return { file, exists: !!info, mode: info && (info.mode & 0o777), symlink: info?.isSymbolicLink() ? readlinkSync(file) : null, saved: join(backup, String(i)) }; });
 for (const snapshot of snapshots) if (snapshot.exists) {
   if (snapshot.symlink) writeFileSync(snapshot.saved, snapshot.symlink, { mode: 0o600 });
-  else { cpSync(snapshot.file, snapshot.saved); chmodSync(snapshot.saved, 0o600); }
+  else { cpSync(snapshot.file, snapshot.saved, { recursive: true }); chmodSync(snapshot.saved, lstatSync(snapshot.file).isDirectory() ? 0o700 : 0o600); }
 }
 atomic(join(backup, 'files.json'), JSON.stringify(snapshots, null, 2));
 let activated = false, oldCurrent;
@@ -49,7 +51,7 @@ try {
   run('npm', ['ci', '--omit=dev', '--ignore-scripts', '--no-audit', '--no-fund'], stage);
   for (const file of readdirSync(stage)) if (file.endsWith('.mjs')) run(process.execPath, ['--check', join(stage, file)]);
   const hashes = Object.fromEntries(readdirSync(stage).filter(file => file.endsWith('.mjs')).map(file => [file, createHash('sha256').update(readFileSync(join(stage, file))).digest('hex')]));
-  atomic(join(stage, 'manifest.json'), JSON.stringify({ version: '2.1.0', releaseId, installedAt: new Date().toISOString(), source: resolve(source), hashes }, null, 2));
+  atomic(join(stage, 'manifest.json'), JSON.stringify({ version, releaseId, installedAt: new Date().toISOString(), source: resolve(source), hashes }, null, 2));
   // All processes use the stable operator configuration, not a copied credential file.
   const config = { ...previous, version: 2, orchestration: { ...previous.orchestration, profile: 'sol-luna',
     coordinator: { model: 'gpt-6.1-sol' }, worker: { model: 'gpt-6-luna', mode: 'normal', effort: 'max' },
@@ -77,18 +79,22 @@ try {
   atomic(join(root, 't3-orchestrator'), wrapper('orchestrator.mjs'), 0o755);
   atomic(join(root, 'README.md'), readFileSync(join(release, 'README.md')));
   atomic(join(homedir(), '.codex/skills/reasoning-effort/SKILL.md'), readFileSync(join(release, 'skills/reasoning-effort/SKILL.md')), 0o644);
+  cpSync(join(release, 'skills/prompt-master'), join(homedir(), '.codex/skills/prompt-master'), { recursive: true });
   for (const [name, editor] of [['codex-vscode', '.vscode'], ['codex-vscode-oss', '.vscode-oss'], ['codex-cursor', '.cursor']]) atomic(join(root, name), wrapper('editor-launcher.mjs', `export CODEX_ECONOMIC_EDITOR=${quote(editor)}\n`), 0o755);
   // Existing root path remains the client entry point, so no T3 database rewrite.
   // The helper edits only owned client keys and validates JSONC/TOML candidates.
   run(process.execPath, [join(release, 'install-clients.mjs'), '--runtime-root', root, '--preserve-wrappers']);
-  atomic(join(state, 'installed.json'), JSON.stringify({ version: '2.1.0', releaseId, release, backup, profile: config.orchestration.profile, readiness }, null, 2));
+  atomic(join(state, 'installed.json'), JSON.stringify({ version, releaseId, release, backup, profile: config.orchestration.profile, readiness }, null, 2));
   console.log(JSON.stringify({ installed: true, releaseId, profile: config.orchestration.profile, backup,
     reload: 'Recarregue uma vez os clientes já abertos; novos processos usam o perfil automaticamente.' }, null, 2));
 } catch (error) {
   for (const snapshot of snapshots) {
     if (!snapshot.exists) rmSync(snapshot.file, { force: true });
     else if (snapshot.symlink) link(snapshot.symlink, snapshot.file);
-    else atomic(snapshot.file, readFileSync(snapshot.saved), snapshot.mode);
+    else if (lstatSync(snapshot.saved).isDirectory()) {
+      rmSync(snapshot.file, { recursive: true, force: true });
+      cpSync(snapshot.saved, snapshot.file, { recursive: true }); chmodSync(snapshot.file, snapshot.mode);
+    } else atomic(snapshot.file, readFileSync(snapshot.saved), snapshot.mode);
   }
   if (activated && oldCurrent) link(oldCurrent, join(root, 'current'));
   else if (activated) rmSync(join(root, 'current'), { force: true });

@@ -1,7 +1,19 @@
-# Codex Orquestração 2.1
+# Codex Orquestração 2.2
 
 Perfil instalado: **Sol coordena → Luna/max/normal trabalha → Sol revisa e integra**.
-O classificador compartilhado 1.5.0 mantém o auditor **GPT-6.1 Sol/low**.
+O classificador compartilhado 1.6.0 mantém o auditor **GPT-6.1 Sol/low**.
+
+Prompt Master 1.8 adaptado prepara um `executionBrief` na mesma chamada do auditor,
+antes da execução. O proxy anexa o brief ao contexto adicional e mantém o prompt
+original intacto, incluindo controles de modelo, esforço e modo. O brief é auxiliar:
+não amplia escopo ou permissões e não é reaplicado ao orientar um turno em andamento.
+A skill MIT, licença e referência upstream são instaladas junto ao runtime.
+No terminal, `codex exec` também recebe essa preparação como contexto auxiliar,
+na mesma chamada do auditor e sem substituir o pedido original.
+
+O fluxo independente [Free Claude Code](../free-orchestrator/README.md) usa seu
+próprio auditor gratuito, home e estado. A seleção principal neste perfil permanece
+GPT; os textos auxiliares do T3 são configurados separadamente para FCC.
 
 ## Uso diário
 

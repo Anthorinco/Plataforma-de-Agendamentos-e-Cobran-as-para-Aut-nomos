@@ -11,6 +11,7 @@ import { parseInvocation } from './cli-args.mjs';
 import { runtimeInstructions, executionHeader, agentOverrides } from './policy.mjs';
 import { registerRuntime } from './runtime-status.mjs';
 import { CODEX_MODELS, REASONING_EFFORTS } from './classifier/dist/types.js';
+import { promptMasterContext } from './classifier/dist/prompt-master.js';
 
 const directory = dirname(fileURLToPath(import.meta.url));
 const config = JSON.parse(readFileSync(process.env.T3_ORCHESTRATOR_CONFIG ?? join(directory, 'config.json'), 'utf8'));
@@ -262,6 +263,11 @@ if (isServer) {
         p.additionalContext ??= {};
         p.additionalContext.t3_economic_orchestrator = { kind: 'application', value:
           runtimeInstructions(decision) };
+        // Never replay a previous turn's brief while steering an active turn.
+        const brief = decision.source === 'active-turn' ? undefined
+          : promptMasterContext(decision.executionBrief, 'Codex');
+        if (brief) p.additionalContext.t3_prompt_master = { kind: 'application', value: brief };
+        else delete p.additionalContext.t3_prompt_master;
         const runtime = p.additionalContext.t3_code_runtime;
         if (runtime?.value) runtime.value = runtime.value.replace(/<runtime_info>[\s\S]*?<\/runtime_info>/,
           `<runtime_info>You are running in T3 Code through the Codex harness, as ${decision.model} with ${decision.effort} reasoning effort. Requested mode: ${decision.mode}. Images and videos can use Markdown absolute paths.</runtime_info>`);

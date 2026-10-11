@@ -59,7 +59,7 @@ input.on('line', async line => {
     let result;
     switch (request.method) {
       case 'initialize': result = { protocolVersion: request.params?.protocolVersion ?? '2024-11-05',
-        capabilities: { tools: {} }, serverInfo: { name: 'codex-economic-orchestrator', version: '2.1.0' } }; break;
+        capabilities: { tools: {} }, serverInfo: { name: 'codex-economic-orchestrator', version: '2.2.0' } }; break;
       case 'ping': result = {}; break;
       case 'tools/list': result = { tools }; break;
       case 'tools/call': {

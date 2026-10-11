@@ -1,4 +1,5 @@
 import { CODEX_MODELS, REASONING_EFFORTS } from "./types.js";
+import { PROMPT_MASTER_POLICY } from "./prompt-master.js";
 import type { CodexModelSlug, ExecutionMode, ModelAndEffortResult, ReasoningEffortInput, ReasoningEffortLevel } from "./types.js";
 
 export const SCORE_BY_EFFORT: Record<ReasoningEffortLevel, number> = {
@@ -98,7 +99,8 @@ arquitetura e lógica crítica ficam no Sol. Luna/max não é garantia de acerto
 nem de economia; reduza esforço para extração mecânica. Preserve o modelo
 obrigatório do perfil. Velocidade normal para todos por padrão, inclusive workers.
 Nunca altere modo/service tier; esses controles pertencem exclusivamente ao usuário.
-O modelo/effort do AUDITOR é fixo Sol 6.1/low, distinto do par para EXECUTAR a tarefa.`;
+O modelo/effort do AUDITOR é fixo Sol 6.1/low, distinto do par para EXECUTAR a tarefa.
+${PROMPT_MASTER_POLICY}`;
 
 export const ROUTING_SCHEMA = {
   type: "object",
@@ -110,8 +112,9 @@ export const ROUTING_SCHEMA = {
     confidence: { type: "number", minimum: 0, maximum: 1 },
     rationale: { type: "string" },
     suggested_approach: { type: "string" },
+    executionBrief: { type: "string", maxLength: 6000 },
   },
-  required: ["model", "effort", "strategy", "confidence", "rationale", "suggested_approach"],
+  required: ["model", "effort", "strategy", "confidence", "rationale", "suggested_approach", "executionBrief"],
 };
 
 export function validateInput(input: ReasoningEffortInput): ReasoningEffortInput {
@@ -145,11 +148,17 @@ export function validateRoutingResult(value: unknown, driver: string): ModelAndE
     throw new Error("Saída inválida: modelo, effort, confiança ou justificativa fora do contrato.");
   }
   const effort = out.effort as ReasoningEffortLevel;
+  if (out.executionBrief !== undefined &&
+      (typeof out.executionBrief !== "string" || out.executionBrief.length > 6000 ||
+       (out.executionBrief.trim() && !/[\p{L}\p{N}]/u.test(out.executionBrief)))) {
+    throw new Error("Prompt Master: executionBrief inválido.");
+  }
   return {
     strategy: out.strategy as ModelAndEffortResult["strategy"],
     model: out.model as CodexModelSlug, effort, mode: "normal", score: SCORE_BY_EFFORT[effort],
     confidence: Math.round(out.confidence * 100) / 100,
     rationale: out.rationale.trim(), suggested_approach: out.suggested_approach.trim(), driver,
+    executionBrief: typeof out.executionBrief === "string" ? out.executionBrief.trim() : undefined,
   };
 }
 

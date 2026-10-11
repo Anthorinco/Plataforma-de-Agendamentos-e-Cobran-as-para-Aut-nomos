@@ -1,4 +1,5 @@
 import { CODEX_MODELS, REASONING_EFFORTS } from "./types.js";
+import { PROMPT_MASTER_POLICY } from "./prompt-master.js";
 export const SCORE_BY_EFFORT = {
     low: 1, medium: 2, high: 3, xhigh: 4, max: 5,
 };
@@ -93,7 +94,8 @@ arquitetura e lógica crítica ficam no Sol. Luna/max não é garantia de acerto
 nem de economia; reduza esforço para extração mecânica. Preserve o modelo
 obrigatório do perfil. Velocidade normal para todos por padrão, inclusive workers.
 Nunca altere modo/service tier; esses controles pertencem exclusivamente ao usuário.
-O modelo/effort do AUDITOR é fixo Sol 6.1/low, distinto do par para EXECUTAR a tarefa.`;
+O modelo/effort do AUDITOR é fixo Sol 6.1/low, distinto do par para EXECUTAR a tarefa.
+${PROMPT_MASTER_POLICY}`;
 export const ROUTING_SCHEMA = {
     type: "object",
     additionalProperties: false,
@@ -104,8 +106,9 @@ export const ROUTING_SCHEMA = {
         confidence: { type: "number", minimum: 0, maximum: 1 },
         rationale: { type: "string" },
         suggested_approach: { type: "string" },
+        executionBrief: { type: "string", maxLength: 6000 },
     },
-    required: ["model", "effort", "strategy", "confidence", "rationale", "suggested_approach"],
+    required: ["model", "effort", "strategy", "confidence", "rationale", "suggested_approach", "executionBrief"],
 };
 export function validateInput(input) {
     if (typeof input.prompt !== "string" || !input.prompt.trim()) {
@@ -138,11 +141,17 @@ export function validateRoutingResult(value, driver) {
         throw new Error("Saída inválida: modelo, effort, confiança ou justificativa fora do contrato.");
     }
     const effort = out.effort;
+    if (out.executionBrief !== undefined &&
+        (typeof out.executionBrief !== "string" || out.executionBrief.length > 6000 ||
+            (out.executionBrief.trim() && !/[\p{L}\p{N}]/u.test(out.executionBrief)))) {
+        throw new Error("Prompt Master: executionBrief inválido.");
+    }
     return {
         strategy: out.strategy,
         model: out.model, effort, mode: "normal", score: SCORE_BY_EFFORT[effort],
         confidence: Math.round(out.confidence * 100) / 100,
         rationale: out.rationale.trim(), suggested_approach: out.suggested_approach.trim(), driver,
+        executionBrief: typeof out.executionBrief === "string" ? out.executionBrief.trim() : undefined,
     };
 }
 const MODEL_ALIASES = {

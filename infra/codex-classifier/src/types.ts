@@ -86,6 +86,7 @@ export type ReasoningEffortResult = Readonly<{
 }>;
 
 export type ModelAndEffortResult = Readonly<{
+  executionBrief?: string;
   strategy: RoutingStrategy;
   maxWorkers?: number;
   attempts?: number;

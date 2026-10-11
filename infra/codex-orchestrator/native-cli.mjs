@@ -6,6 +6,7 @@ import { routeAudited } from './router.mjs';
 import { resolveMode } from './classifier/dist/mode.js';
 import { parseInvocation } from './cli-args.mjs';
 import { executionHeader, runtimeInstructions } from './policy.mjs';
+import { promptMasterContext } from './classifier/dist/prompt-master.js';
 
 const validModels = ['gpt-6-luna', 'gpt-6.1-sol', 'gpt-6-astra'];
 const stateFile = (config, id) => join(config.stateDirectory, 'threads', `${createHash('sha256').update(id).digest('hex')}.json`);
@@ -85,7 +86,9 @@ export async function runNativeTask(config, args, invocation, agentOptions) {
     hasAttachments: invocation.options.some(({ name }) => name === '--image'),
     contextoAdicional: promptArg?.value !== '-' && stdin?.trim() ? stdin : undefined,
   });
-  const runtime = `\n<codex_economic_runtime>\n${runtimeInstructions(decision)}\n</codex_economic_runtime>`;
+  const brief = promptMasterContext(decision.executionBrief, 'Codex');
+  const preparation = brief ? `\n<t3_prompt_master>\n${brief}\n</t3_prompt_master>` : '';
+  const runtime = `\n<codex_economic_runtime>\n${runtimeInstructions(decision)}\n</codex_economic_runtime>${preparation}`;
   const executableArgs = [...args];
   if (promptArg && promptArg.value !== '-') executableArgs[promptArg.index] += runtime;
   else if (invocation.command === 'exec') stdin = (stdin ?? task) + runtime;
