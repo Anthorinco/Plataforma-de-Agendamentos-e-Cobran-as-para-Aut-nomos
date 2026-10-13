@@ -38,9 +38,9 @@ export const configuracaoEstadoReserva: Readonly<
   },
   AGUARDANDO_CONFIRMACAO: {
     rotulo: "Aguardando confirmação",
-    tituloCliente: "O profissional recebeu sua solicitação",
+    tituloCliente: "Seu pedido aguarda confirmação",
     descricaoCliente:
-      "Aguarde a confirmação antes de considerar o horário garantido.",
+      "O horário só fica confirmado quando o profissional aprovar o pedido.",
     Icone: Clock3Icon,
     classe: "border-attention/30 bg-attention-muted text-attention font-medium",
     borda: "border-l-attention",
@@ -55,7 +55,7 @@ export const configuracaoEstadoReserva: Readonly<
   },
   ALTERACAO_SOLICITADA: {
     rotulo: "Alteração solicitada",
-    tituloCliente: "Sua solicitação está em análise",
+    tituloCliente: "Sua alteração aguarda aprovação",
     descricaoCliente:
       "O profissional precisa aprovar ou recusar a alteração antes que ela tenha efeito.",
     Icone: RefreshCwIcon,

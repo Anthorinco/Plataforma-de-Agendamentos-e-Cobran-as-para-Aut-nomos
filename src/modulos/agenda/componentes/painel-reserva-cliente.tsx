@@ -194,7 +194,7 @@ function DialogoAlteracao({
         aoMudarAberto(false);
         toast.success(
           remarcacao
-            ? "Solicitação de remarcação enviada! O profissional irá analisar."
+            ? "Pedido de remarcação enviado. O profissional precisa aprovar o novo horário."
             : "Solicitação de cancelamento enviada!",
         );
       } else {
@@ -222,7 +222,7 @@ function DialogoAlteracao({
           </DialogTitle>
           <DialogDescription>
             {remarcacao
-              ? "Escolha uma nova data abaixo e informe o motivo para o profissional aprovar a mudança."
+              ? "Escolha uma nova data e informe o motivo. Seu horário atual é mantido até o profissional aprovar a mudança."
               : "Informe o motivo do cancelamento para avisarmos o profissional e liberarmos a vaga."}
           </DialogDescription>
         </DialogHeader>
@@ -560,7 +560,7 @@ export function PainelReservaCliente({
       if (resultado.sucesso) {
         setReserva(resultado.dados);
         toast.success(
-          "Aviso enviado! O profissional irá conferir seu pagamento.",
+          "Pix informado ao profissional. Aguarde a confirmação da reserva.",
         );
       } else {
         setErroAcao(resultado.erro.mensagem);
@@ -642,12 +642,32 @@ export function PainelReservaCliente({
               {reserva.estado === "AGUARDANDO_CONFIRMACAO" && reserva.pagamentoInformadoEm ? (
                 <div className="mt-4 rounded-lg bg-attention-muted border border-attention/30 p-3.5 text-xs text-attention">
                   <p className="font-semibold text-foreground">
-                    Pagamento informado ao profissional
+                    Pix informado ao profissional
                   </p>
                   <p className="mt-1 leading-relaxed text-muted-foreground">
-                    Você informou que realizou o Pix. O profissional precisa conferir o recebimento na conta dele para aprovar a reserva.
+                    O Pix vai direto para a conta do profissional. Ele precisa verificar o recebimento no banco antes de confirmar seu horário.
                   </p>
                 </div>
+              ) : null}
+              {reserva.estado === "AGUARDANDO_CONFIRMACAO" ? (
+                <p className="mt-4 text-sm leading-6 text-muted-foreground">
+                  Se a confirmação demorar, use “Conversar no WhatsApp” abaixo
+                  para falar com o profissional.
+                </p>
+              ) : null}
+              {reserva.estado === "RECUSADA" && reserva.valorAntecipadoCentavos > 0 ? (
+                <p className="mt-4 text-sm leading-6 text-muted-foreground">
+                  Se você já fez o Pix, fale diretamente com o profissional
+                  para tratar a devolução. O pagamento vai para a conta dele;
+                  o AgendaJá não faz o estorno desse Pix. Você pode acessar o{" "}
+                  <Link
+                    href={`/p/${reserva.profissional.slug}`}
+                    className="font-medium text-primary underline underline-offset-4"
+                  >
+                    perfil do profissional
+                  </Link>
+                  {" "}para entrar em contato.
+                </p>
               ) : null}
             </div>
           </div>
@@ -666,8 +686,9 @@ export function PainelReservaCliente({
                 </h2>
               </div>
               <p className="mt-1 text-sm text-muted-foreground">
-                Use as instruções do profissional. Depois, avise que pagou para
-                que ele confira o recebimento e confirme a reserva.
+                Faça o Pix seguindo as instruções do profissional e depois
+                clique em “Já fiz o Pix” para avisá-lo. Ele precisa verificar
+                o recebimento no banco antes de confirmar a reserva.
               </p>
 
               <div className="mt-4 rounded-lg bg-muted/40 border p-4 text-sm leading-6 relative">

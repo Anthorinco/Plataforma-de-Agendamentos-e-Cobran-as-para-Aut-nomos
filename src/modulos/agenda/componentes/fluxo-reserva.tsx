@@ -680,9 +680,10 @@ export function FluxoReserva({
                       </div>
                     ) : null}
                     <p className="text-xs text-muted-foreground border-t border-primary/15 pt-1.5 leading-relaxed">
-                      O pagamento não confirma a vaga automaticamente. O
-                      profissional confere o recebimento no banco e decide se
-                      aprova o pedido.
+                      O Pix vai direto para a conta do profissional. O AgendaJá
+                      não consulta o banco nem confirma a vaga automaticamente;
+                      o profissional verifica o recebimento e decide se aprova
+                      o pedido.
                     </p>
                   </div>
                 ) : (

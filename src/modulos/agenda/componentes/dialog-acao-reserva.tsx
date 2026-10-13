@@ -61,14 +61,16 @@ export function DialogAcaoReserva({
     CONFIRMAR: {
       titulo: "Confirmar reserva",
       descricao: pagamentoAntecipadoInformado
-        ? `Confirme a reserva de ${reserva.cliente.nome} após verificar o pagamento na sua conta. A agenda será atualizada imediatamente.`
+        ? `Verifique no seu banco se o Pix de ${reserva.cliente.nome} foi recebido. Depois, confirme a reserva. O AgendaJá não verifica esse pagamento automaticamente.`
         : `Confirme que pode atender ${reserva.cliente.nome} neste horário. A agenda será atualizada imediatamente.`,
       botao: "Confirmar reserva",
       variante: "default",
     },
     RECUSAR: {
       titulo: "Recusar agendamento",
-      descricao: `Ao recusar, o horário na sua agenda será liberado imediatamente para outros clientes. Informe o motivo para avisarmos o cliente com transparência.`,
+      descricao: pagamentoAntecipadoInformado
+        ? "Ao recusar, o horário será liberado. Informe o motivo para avisar o cliente. Se você já recebeu o Pix, trate a devolução diretamente com ele; o AgendaJá não faz esse estorno."
+        : "Ao recusar, o horário na sua agenda será liberado imediatamente para outros clientes. Informe o motivo para avisarmos o cliente com transparência.",
       botao: "Recusar agendamento",
       variante: "destructive",
     },
