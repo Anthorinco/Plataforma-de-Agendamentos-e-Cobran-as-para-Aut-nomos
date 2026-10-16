@@ -45,13 +45,19 @@ export function PreviaPainelMobile() {
     <div
       role="img"
       aria-label="Prévia ilustrativa do painel móvel com dados fictícios: uma reserva aguardando confirmação, dois próximos atendimentos e as seis opções da navegação atual"
-      className="border-y bg-background text-foreground sm:hidden"
+      className="home-painel-mobile-vivo overflow-hidden border-y bg-background text-foreground shadow-popover sm:hidden"
     >
       {/* A demonstração usa a apresentação real, sem foco, navegação ou ações. */}
       <div aria-hidden="true" inert>
-        <div className="flex h-15 items-center justify-between border-b px-4">
+        <div className="flex h-15 items-center justify-between border-b bg-card px-4">
           <Marca tamanho={24} />
-          <span className="text-xs text-muted-foreground">Início</span>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-attention/30 bg-attention-muted px-2.5 py-1 text-[11px] font-semibold text-attention">
+            <span className="relative flex size-1.5">
+              <span className="home-pulso-anel absolute inline-flex h-full w-full rounded-full bg-attention opacity-75" />
+              <span className="relative inline-flex size-1.5 rounded-full bg-attention" />
+            </span>
+            1 aguardando decisão
+          </span>
         </div>
         <div className="bg-muted/20 px-4 py-6">
           <CabecalhoPagina
@@ -59,12 +65,14 @@ export function PreviaPainelMobile() {
             titulo="Olá, Studio Marina Costa"
             descricao="Resolva reservas pendentes e acompanhe os atendimentos da semana."
           />
-          <ListaReservasPendentes
-            reservas={pendentes}
-            fusoHorario={fusoHorario}
-            somenteLeitura={false}
-            tituloId="previa-reservas-pendentes-titulo"
-          />
+          <div className="home-pendente-destaque">
+            <ListaReservasPendentes
+              reservas={pendentes}
+              fusoHorario={fusoHorario}
+              somenteLeitura={false}
+              tituloId="previa-reservas-pendentes-titulo"
+            />
+          </div>
           <ProximosAtendimentos
             reservas={atendimentos}
             fusoHorario={fusoHorario}

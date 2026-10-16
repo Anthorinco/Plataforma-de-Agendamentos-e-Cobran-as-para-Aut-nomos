@@ -45,6 +45,9 @@ import type {
 import { FormularioPerfil } from "@/modulos/perfis/componentes/formulario-perfil";
 import { GerenciadorServicos } from "@/modulos/servicos/componentes/gerenciador-servicos";
 import type { ServicoDTO } from "@/modulos/servicos/contratos";
+import { CenaHeroViva } from "@/componentes/landing/cena-hero-viva";
+import { DemonstracaoJornada } from "@/componentes/landing/demonstracao-jornada";
+import { MovimentoHome } from "@/componentes/landing/movimento-home";
 import { Marca } from "@/componentes/marca";
 import { NavegacaoPainel } from "@/componentes/painel/navegacao-painel";
 import { GerenciarIntegracoes } from "@/modulos/integracoes/componentes/gerenciar-integracoes";
@@ -312,5 +315,39 @@ describe("estados iniciais dos módulos visuais", () => {
     expect(html).toContain("A conexão precisa de verificação");
     expect(html).toContain("Verificar conexão");
     expect(html).toContain("Encerrar tentativa");
+  });
+
+  it("renderiza o palco de motion da home e a jornada interativa sem quebrar SSR", () => {
+    const html = renderToStaticMarkup(
+      createElement(
+        MovimentoHome,
+        null,
+        createElement(CenaHeroViva, null, createElement("div", null, "Cena")),
+        createElement(DemonstracaoJornada, {
+          etapas: [
+            {
+              titulo: "Mostre o que você atende",
+              descricao: "Cadastre cada serviço com clareza.",
+            },
+            {
+              titulo: "O cliente escolhe um horário",
+              descricao: "Compartilhe seu perfil.",
+            },
+            {
+              titulo: "Você confere e confirma",
+              descricao: "Decida se confirma a reserva.",
+            },
+          ],
+        }),
+      ),
+    );
+
+    expect(html).toContain("data-home-motion");
+    expect(html).toContain("data-home-barra-progresso");
+    expect(html).toContain("Agenda ao vivo");
+    expect(html).toContain("Rafael Nunes · Corte e barba");
+    expect(html).toContain("Do primeiro interesse ao horário confirmado.");
+    expect(html).toContain("Mostre o que você atende");
+    expect(html).toContain("Sinal Pix: R$ 30,00");
   });
 });

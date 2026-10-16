@@ -216,6 +216,10 @@
   .animate-spin,
   .animate-ping,
   .animate-bounce,
+  .home-pulso-anel,
+  .home-ponto-vivo,
+  .home-barra-ciclo,
+  .home-etapa-preenchimento,
   [data-slot="skeleton"] {
     animation: none !important;
   }
@@ -276,15 +280,72 @@
   }
 }
 
-/* Movimento restrito à home: preserva rolagem nativa e conteúdo sem JavaScript. */
+/* ==========================================================================
+   SISTEMA DE MOTION DA HOME (CELULAR E COMPUTADOR)
+   Preserva rolagem nativa, LCP, acessibilidade e conteúdo sem JavaScript.
+   ========================================================================== */
 [data-home-motion] {
-  --home-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --home-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --home-ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
   --home-ease-feedback: cubic-bezier(0.23, 1, 0.32, 1);
-  --home-distancia: 1.25rem;
+  --home-distancia: 1.5rem;
+  --home-progresso: 0;
 }
 
 [data-home-motion] main section[id] {
   scroll-margin-top: 5.5rem;
+}
+
+/* Barra superior de progresso de leitura */
+.home-barra-progresso-topo {
+  transform: scaleX(var(--home-progresso, 0));
+  transition: transform 90ms linear;
+}
+
+/* Atmosfera editorial sutil no hero */
+.home-hero-aurora {
+  background:
+    radial-gradient(
+      44rem 28rem at 18% 22%,
+      color-mix(in oklab, var(--primary) 7%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      36rem 24rem at 82% 78%,
+      color-mix(in oklab, var(--primary) 5%, transparent),
+      transparent 72%
+    );
+}
+
+/* Vinheta de profundidade sobre a cena fotográfica */
+.home-cena-atmosfera {
+  background:
+    linear-gradient(
+      to top,
+      color-mix(in oklab, var(--background) 55%, transparent) 0%,
+      transparent 42%
+    ),
+    radial-gradient(
+      24rem circle at var(--spot-x, 50%) var(--spot-y, 50%),
+      color-mix(in oklab, var(--primary) 12%, transparent),
+      transparent 70%
+    );
+}
+
+/* Linha de progresso do cartão flutuante no hero */
+.home-barra-ciclo {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 2px;
+  background: var(--primary);
+  transform-origin: left;
+}
+
+/* Item ativo da jornada */
+.home-etapa-item[data-etapa-ativa="true"] {
+  background: color-mix(in oklab, var(--primary) 4.5%, transparent);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -292,52 +353,124 @@
     scroll-behavior: smooth;
   }
 
+  /* Coreografia de entrada do Hero */
   [data-home-motion] .home-introducao > * {
-    animation: home-entrada 640ms var(--home-ease-out) both;
+    animation: home-entrada 720ms var(--home-ease-out) both;
   }
 
   [data-home-motion] .home-introducao > :nth-child(2) {
-    animation-delay: 60ms;
+    animation-delay: 70ms;
   }
 
   [data-home-motion] .home-introducao > :nth-child(3) {
-    animation-delay: 120ms;
+    animation-delay: 140ms;
   }
 
   [data-home-motion] .home-introducao > :nth-child(4) {
-    animation-delay: 180ms;
+    animation-delay: 210ms;
   }
 
   [data-home-motion] .home-produto-inicial {
-    animation: home-entrada 800ms var(--home-ease-out) both;
+    animation: home-entrada 860ms var(--home-ease-out) both;
   }
 
   [data-home-motion] .home-cena img {
-    animation: home-cena-entrada 1200ms var(--home-ease-out) both;
+    animation: home-cena-entrada 1350ms var(--home-ease-out) both;
   }
 
+  [data-home-motion] .home-flutuante-topo {
+    animation: home-flutuante-entrada 780ms var(--home-ease-out) 180ms both;
+  }
+
+  [data-home-motion] .home-flutuante-base {
+    animation: home-flutuante-entrada 840ms var(--home-ease-out) 280ms both;
+  }
+
+  /* Pulso de status ao vivo */
+  [data-home-motion] .home-pulso-anel {
+    animation: home-pulso 2.2s cubic-bezier(0, 0, 0.2, 1) infinite;
+  }
+
+  [data-home-motion] .home-ponto-vivo {
+    animation: home-respiracao 2.6s ease-in-out infinite;
+  }
+
+  /* Progresso e transição entre estágios do cartão ao vivo no Hero */
+  [data-home-motion] .home-barra-ciclo {
+    animation: home-progresso-ciclo 3400ms linear both;
+  }
+
+  [data-home-motion] .home-troca-estagio {
+    animation: home-estagio-entrada 460ms var(--home-ease-out) both;
+  }
+
+  [data-home-motion] .home-icone-vivo {
+    animation: home-icone-pop 420ms var(--home-ease-spring) both;
+  }
+
+  /* Transição entre as 3 cenas da Jornada */
+  [data-home-motion] .home-cena-jornada {
+    animation: home-estagio-entrada 480ms var(--home-ease-out) both;
+  }
+
+  [data-home-motion] .home-chip-selecionado {
+    animation: home-chip-pop 440ms var(--home-ease-spring) both;
+  }
+
+  [data-home-motion] .home-etapa-preenchimento {
+    transform-origin: top;
+    animation: home-trilho-vertical 4200ms linear both;
+  }
+
+  /* Onda sequencial nos passos do Pix */
+  [data-home-motion] .home-passo-pix {
+    animation: home-onda-pix 4.8s ease-in-out infinite;
+  }
+
+  [data-home-motion] .home-passo-pix:nth-child(2) {
+    animation-delay: 1.6s;
+  }
+
+  [data-home-motion] .home-passo-pix:nth-child(3) {
+    animation-delay: 3.2s;
+  }
+
+  /* Brilho periódico sutil no CTA principal */
+  [data-home-motion] .home-cta-principal {
+    position: relative;
+    overflow: hidden;
+  }
+
+  [data-home-motion] .home-cta-principal::after {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      110deg,
+      transparent 25%,
+      color-mix(in oklab, var(--primary-foreground) 22%, transparent) 50%,
+      transparent 75%
+    );
+    content: "";
+    pointer-events: none;
+    transform: translate3d(-130%, 0, 0);
+    animation: home-cta-brilho 6.5s var(--home-ease-out) 1.6s infinite;
+  }
+
+  /* Sistema de Reveal por Scroll (IntersectionObserver) */
   [data-home-motion] [data-home-reveal] {
     --home-reveal-inicio: translate3d(0, var(--home-distancia), 0);
-    --home-reveal-duracao: 640ms;
-    --home-reveal-atraso: 0ms;
+    --home-reveal-duracao: 680ms;
+    --home-reveal-atraso: calc(var(--home-indice, 0) * 70ms);
   }
 
   [data-home-motion] [data-home-reveal="linha"] {
-    --home-reveal-inicio: translate3d(0, 0.75rem, 0);
-    --home-reveal-duracao: 520ms;
+    --home-reveal-inicio: translate3d(0, 0.875rem, 0);
+    --home-reveal-duracao: 560ms;
   }
 
   [data-home-motion] [data-home-reveal="visual"] {
-    --home-reveal-inicio: translate3d(0, var(--home-distancia), 0) scale(0.985);
-    --home-reveal-duracao: 760ms;
-  }
-
-  [data-home-motion] .home-sequencia > [data-home-reveal]:nth-child(2) {
-    --home-reveal-atraso: 60ms;
-  }
-
-  [data-home-motion] .home-sequencia > [data-home-reveal]:nth-child(3) {
-    --home-reveal-atraso: 120ms;
+    --home-reveal-inicio: translate3d(0, var(--home-distancia), 0) scale(0.982);
+    --home-reveal-duracao: 820ms;
   }
 
   [data-home-motion] [data-home-reveal-state="pending"] {
@@ -349,7 +482,7 @@
     opacity: 1;
     transform: none;
     transition:
-      opacity 420ms ease-out var(--home-reveal-atraso),
+      opacity 460ms ease-out var(--home-reveal-atraso),
       transform var(--home-reveal-duracao) var(--home-ease-out) var(--home-reveal-atraso);
   }
 
@@ -359,6 +492,7 @@
     transition: none;
   }
 
+  /* Transições táteis para botões, links e cartões */
   [data-home-motion] :is(a, button)[data-slot="button"],
   [data-home-motion] .home-link {
     transition:
@@ -367,50 +501,133 @@
       border-color 180ms ease,
       box-shadow 180ms ease,
       opacity 180ms ease,
-      scale 150ms var(--home-ease-feedback),
-      transform 160ms var(--home-ease-feedback);
+      scale 160ms var(--home-ease-feedback),
+      transform 180ms var(--home-ease-feedback);
   }
 
   [data-home-motion] main :is(a[data-slot="button"], .home-link) > svg {
-    transition: transform 200ms var(--home-ease-feedback);
+    transition: transform 220ms var(--home-ease-feedback);
   }
 
-  [data-home-motion] .home-plano {
+  [data-home-motion] .home-plano,
+  [data-home-motion] .home-pilula-oficio,
+  [data-home-motion] .home-cartao-vivo {
     transition:
-      transform 200ms var(--home-ease-feedback),
-      box-shadow 200ms ease;
+      transform 240ms var(--home-ease-feedback),
+      border-color 240ms ease,
+      box-shadow 240ms ease;
   }
 
+  /* Calibragem específica para Celular / Telas de toque */
   @media (max-width: 639px) {
     [data-home-motion] {
-      --home-distancia: 0.75rem;
+      --home-distancia: 0.9rem;
     }
 
     [data-home-motion] [data-home-reveal="visual"] {
       --home-reveal-inicio: translate3d(0, var(--home-distancia), 0);
-      --home-reveal-duracao: 600ms;
+      --home-reveal-duracao: 620ms;
+    }
+
+    [data-home-motion] .home-cartao-vivo:active {
+      transform: scale(0.985);
     }
   }
 
+  /* Física espacial de ponteiro para Computador (Mouse / Trackpad) */
   @media (hover: hover) and (pointer: fine) {
+    [data-home-motion] .home-palco-hero .home-cena-camada-foto {
+      transform: translate3d(
+          calc(var(--palco-x, 0) * -7px),
+          calc(var(--palco-y, 0) * -7px),
+          0
+        )
+        scale(1.022);
+      transition: transform 320ms var(--home-ease-out);
+    }
+
+    [data-home-motion] .home-palco-hero .home-flutuante-topo {
+      transform: translate3d(
+        calc(var(--palco-x, 0) * 6px),
+        calc(var(--palco-y, 0) * 5px),
+        0
+      );
+      transition: transform 260ms var(--home-ease-out);
+    }
+
+    [data-home-motion] .home-palco-hero .home-flutuante-base {
+      transform: translate3d(
+        calc(var(--palco-x, 0) * 10px),
+        calc(var(--palco-y, 0) * 8px),
+        0
+      );
+      transition: transform 240ms var(--home-ease-out);
+    }
+
+    [data-home-motion] .home-moldura-palco .home-moldura-corpo {
+      transform: perspective(1200px)
+        rotateX(calc(var(--palco-y, 0) * -1.4deg))
+        rotateY(calc(var(--palco-x, 0) * 1.6deg));
+      transition:
+        transform 280ms var(--home-ease-out),
+        box-shadow 280ms ease;
+    }
+
+    [data-home-motion] .home-moldura-reflexo {
+      background: radial-gradient(
+        32rem circle at var(--spot-x, 50%) var(--spot-y, 50%),
+        color-mix(in oklab, var(--primary) 10%, transparent),
+        transparent 65%
+      );
+    }
+
+    [data-home-motion] .home-plano::before,
+    [data-home-motion] .home-palco-jornada::before {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(
+        26rem circle at var(--spot-x, 50%) var(--spot-y, 50%),
+        color-mix(in oklab, var(--primary) 9%, transparent),
+        transparent 68%
+      );
+      content: "";
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 260ms ease;
+    }
+
+    [data-home-motion] .home-plano:hover::before,
+    [data-home-motion] .home-palco-jornada:hover::before {
+      opacity: 1;
+    }
+
     [data-home-motion] main a[data-slot="button"]:hover:not(:active) {
       transform: translateY(-2px);
     }
 
     [data-home-motion] .home-plano:hover {
-      box-shadow: 0 10px 28px -14px color-mix(in oklab, var(--primary) 45%, transparent);
+      box-shadow: 0 14px 34px -14px
+        color-mix(in oklab, var(--primary) 42%, transparent);
+      transform: translateY(-3px);
+    }
+
+    [data-home-motion] .home-vitrine-oficio:hover .home-pilula-oficio {
+      border-color: color-mix(in oklab, var(--primary) 40%, var(--border));
       transform: translateY(-2px);
     }
 
     [data-home-motion] main :is(a[data-slot="button"], .home-link):hover > svg {
-      transform: translateX(3px);
+      transform: translateX(3.5px);
     }
 
     [data-home-motion] header nav[aria-label="Principal"] a[data-variant="ghost"] {
       position: relative;
     }
 
-    [data-home-motion] header nav[aria-label="Principal"] a[data-variant="ghost"]::after {
+    [data-home-motion]
+      header
+      nav[aria-label="Principal"]
+      a[data-variant="ghost"]::after {
       position: absolute;
       right: 1rem;
       bottom: 0.3rem;
@@ -424,7 +641,10 @@
       transition: transform 220ms var(--home-ease-out);
     }
 
-    [data-home-motion] header nav[aria-label="Principal"] a[data-variant="ghost"]:hover::after {
+    [data-home-motion]
+      header
+      nav[aria-label="Principal"]
+      a[data-variant="ghost"]:hover::after {
       transform: scaleX(1);
     }
   }
@@ -442,10 +662,115 @@
 
 @keyframes home-cena-entrada {
   from {
-    transform: scale(1.025);
+    transform: scale(1.03);
   }
   to {
     transform: none;
+  }
+}
+
+@keyframes home-flutuante-entrada {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 0.75rem, 0) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes home-pulso {
+  75%,
+  100% {
+    opacity: 0;
+    transform: scale(2.2);
+  }
+}
+
+@keyframes home-respiracao {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.55;
+    transform: scale(0.85);
+  }
+}
+
+@keyframes home-progresso-ciclo {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes home-trilho-vertical {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes home-estagio-entrada {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 0.5rem, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes home-icone-pop {
+  0% {
+    transform: scale(0.82);
+  }
+  60% {
+    transform: scale(1.06);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes home-chip-pop {
+  0% {
+    transform: scale(0.94);
+  }
+  60% {
+    transform: scale(1.03);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes home-onda-pix {
+  0%,
+  100% {
+    border-color: var(--border);
+  }
+  25% {
+    border-color: color-mix(in oklab, var(--primary) 55%, var(--border));
+  }
+}
+
+@keyframes home-cta-brilho {
+  0%,
+  72%,
+  100% {
+    transform: translate3d(-130%, 0, 0);
+  }
+  88% {
+    transform: translate3d(130%, 0, 0);
   }
 }
 
