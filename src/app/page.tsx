@@ -97,13 +97,6 @@ export default function PaginaInicial() {
           />
           <div className="relative mx-auto grid max-w-7xl lg:min-h-[34rem] lg:grid-cols-12">
             <div className="home-introducao flex flex-col justify-center px-4 py-8 sm:px-6 sm:py-14 lg:col-span-6 lg:px-8 lg:py-16">
-              <p className="home-selo-editorial mb-4 inline-flex items-center gap-2.5 self-start border-l-2 border-primary pl-3 text-sm font-semibold text-primary sm:mb-6">
-                <span
-                  aria-hidden="true"
-                  className="home-ponto-vivo size-2 rounded-full bg-primary"
-                />
-                agendaJá Hubb7 para barbearias e salões
-              </p>
               <h1 className="max-w-xl text-balance font-display text-[clamp(2.4rem,5vw,4.2rem)] font-semibold leading-[1.06] tracking-[-0.035em] lg:text-[clamp(2.4rem,3.2vw,2.9rem)]">
                 Seu serviço em destaque.
                 <span className="home-subtitulo-hero mt-1.5 block text-muted-foreground sm:mt-2">
