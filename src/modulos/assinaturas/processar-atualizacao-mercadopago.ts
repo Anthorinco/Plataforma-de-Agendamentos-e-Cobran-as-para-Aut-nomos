@@ -7,8 +7,9 @@ type BancoAssinaturas = Pick<Prisma.TransactionClient, "assinatura">;
 
 export async function processarAtualizacaoAssinaturaMercadoPago(
   atualizacao: AtualizacaoAssinaturaMercadoPago,
-  banco: BancoAssinaturas = obterPrisma(),
+  banco?: BancoAssinaturas,
 ): Promise<boolean> {
+  banco ??= await obterPrisma();
   if (!atualizacao.estado) return false;
   const filtrosOr = [
     ...(atualizacao.perfilProfissionalId

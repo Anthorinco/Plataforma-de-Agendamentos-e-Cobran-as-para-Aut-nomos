@@ -14,7 +14,7 @@ const esquema = z.object({ reservaId: z.string().min(1), observacoes: z.string()
 export async function salvarObservacaoClienteAction(input: z.input<typeof esquema>): Promise<ResultadoAction<{ observacoes: string }>> {
   return executarComValidacao(esquema, input, async (dados) => {
     const perfil = await exigirPerfilProfissional(true);
-    const prisma = obterPrisma();
+    const prisma = await obterPrisma();
     const reserva = await prisma.reserva.findFirst({
       where: { id: dados.reservaId, perfilProfissionalId: perfil.id },
       select: { clienteTelefoneWhatsapp: true },

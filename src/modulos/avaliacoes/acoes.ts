@@ -73,7 +73,7 @@ export async function listarAvaliacoesPublicasAction(
   return executarComValidacao(listarAvaliacoesSchema, input, async (dados) => {
     await registrarTentativaPublica("LISTAR_AVALIACOES", 120, 15);
     const perfil = await obterPerfilPublicavelPorSlug(dados.perfilSlug);
-    const prisma = obterPrisma();
+    const prisma = await obterPrisma();
     const skip = (dados.paginacao.pagina - 1) * dados.paginacao.itensPorPagina;
     const [totalItens, avaliacoes] = await prisma.$transaction([
       prisma.avaliacao.count({ where: { perfilProfissionalId: perfil.id } }),
@@ -110,7 +110,7 @@ export async function enviarAvaliacaoAction(
       );
     }
 
-    const prisma = obterPrisma();
+    const prisma = await obterPrisma();
     const reserva = await prisma.reserva.findUnique({
       where: { tokenPublico: dados.tokenReserva },
       select: { id: true, perfilProfissionalId: true, estado: true },
@@ -153,7 +153,7 @@ export async function denunciarAvaliacaoAction(
     async (dados) => {
       await registrarTentativaPublica("DENUNCIAR_AVALIACAO", 5, 60);
       await validarTokenTurnstile(dados.tokenTurnstile);
-      const prisma = obterPrisma();
+      const prisma = await obterPrisma();
       const origemHash = await obterHashOrigemAtual();
       const avaliacao = await prisma.avaliacao.findUnique({
         where: { id: dados.avaliacaoId },

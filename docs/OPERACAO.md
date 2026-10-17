@@ -10,6 +10,26 @@ Este guia descreve configurações do repositório, sem atestar o estado atual d
 - Antes de migração de produção, confirme o banco de destino e a disponibilidade de backup/restauração. Aplique migrações versionadas com `npx prisma migrate deploy` usando `DIRECT_URL`; não use `migrate dev`, `reset` ou `db push` em produção.
 - Em múltiplas instâncias, confira `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` estável conforme o exemplo de ambiente.
 
+## Bancos por profissional
+
+Sem `DATABASE_SHARDS_JSON`, o runtime mantém a conexão única. Com a distribuição habilitada, configure:
+
+- `DATABASE_URL` e `DIRECT_URL`: preservam as conexões principal agrupada e direta.
+- `DATABASE_SHARDS_JSON`: JSON privado com `[{"id":"principal","url":"URL_AGRUPADA_PRINCIPAL"},{"id":"secundario","url":"URL_AGRUPADA_SECUNDARIA"}]`. O primeiro deve coincidir com `DATABASE_URL`; IDs e destinos precisam ser únicos.
+- `DIRECT_DATABASE_SHARDS_JSON`: os mesmos IDs com conexões diretas, usado pelo comando `npm run prisma:migrate:shards`. Confira os destinos antes da execução; ele interrompe no primeiro erro.
+- `SHARD_REGISTRY_PATH`: arquivo SQLite em pasta privada, persistente e compartilhada por todos os processos no mesmo host. Não colocar sob `public/` nem em diretório removido pelo build.
+- `CRON_CACHE_DIR`: continua compartilhado. Cada banco possui sua própria espera, identificada pela conexão e pela configuração do bot.
+
+O endpoint autenticado `/api/cron/lembretes` responde com o vetor `bancos` quando há vários destinos. HTTP 200 pode indicar processamento ou espera; uma falha em um banco produz HTTP 503 com o resultado parcial. A assinatura de autenticação do cron e dos webhooks permanece obrigatória. Use somente o agendador externo atual.
+
+Na primeira execução, o registro é preenchido a partir dos bancos configurados. Cadastro, reservas, avaliações e integrações atualizam suas localizações após persistir; o cron reconcilia pendências. O catálogo é uma projeção local e pode ficar temporariamente desatualizado após uma interrupção. Os perfis existentes mantêm o destino; novos perfis usam o destino com menos atribuições. Alterações manuais via SQL exigem reconciliação antes de usar novos slugs/tokens pela aplicação.
+
+Preserve o arquivo SQLite e sua cópia consistente `.backup.sqlite` nos backups operacionais. O cron gera a cópia após processamento; a inicialização também gera uma cópia. Não copie somente o arquivo principal enquanto houver gravações em WAL: use a cópia consistente. Em perda do índice, restaure seu backup; a inicialização pode reconstruir localizações dos registros confirmados lendo os bancos, mas atribuições ainda sem perfil confirmado não podem ser inferidas somente dos dados.
+
+Para adicionar outro destino, prepare o esquema com as migrações, inclua suas conexões agrupada/direta e só então publique a configuração. Isso não move profissionais existentes. Não altere os IDs nem retire um banco que contenha profissionais. Depois que houver registros no secundário, desabilitar a distribuição ou voltar a uma versão que só consulta `DATABASE_URL` ocultaria esses registros; qualquer reversão deve preservar o roteamento ou migrar os profissionais de volta com validação.
+
+O estudo, os limites do Free e as verificações do piloto estão em [Neon e escala](NEON-E-ESCALA.md). Os testes reais são opt-in com `AGENDAJA_VALIDAR_SHARDS=true`, conexões privadas e `SHARD_REGISTRY_PATH` de validação separado do registro publicado; não usar o registro de produção nesses testes.
+
 ## Identificação HTTP e contato de segurança
 
 - `next.config.ts` desativa o cabeçalho `X-Powered-By` do Next.js. A mudança exige nova compilação/publicação.

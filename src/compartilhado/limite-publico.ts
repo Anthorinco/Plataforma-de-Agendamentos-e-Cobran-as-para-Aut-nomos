@@ -5,6 +5,8 @@ import { headers } from "next/headers";
 import type { AcaoPublica } from "@/gerado/prisma/enums";
 import { ErroAplicacao } from "@/compartilhado/erro-aplicacao";
 import { obterPrisma } from "@/compartilhado/prisma";
+import { variosBancos } from "@/compartilhado/config-bancos";
+import { incrementarLimite } from "@/compartilhado/registro-bancos";
 
 function extrairPrimeiroIpValido(valor: string | null | undefined): string | null {
   if (!valor) return null;
@@ -118,7 +120,12 @@ export async function incrementarContadorPublico({
   const expiraEm = new Date(
     janelaInicio.getTime() + janelaMinutos * 60_000 + 24 * 60 * 60_000,
   );
-  const prisma = obterPrisma();
+  if (variosBancos()) {
+    const quantidade = incrementarLimite(acao, origemHash, janelaInicio.getTime(), expiraEm.getTime(), agora.getTime());
+    if (quantidade > limite) throw new ErroAplicacao("LIMITE_EXCEDIDO", "Muitas tentativas. Aguarde alguns minutos e tente novamente.");
+    return;
+  }
+  const prisma = await obterPrisma();
 
   const [contador] = await prisma.$queryRaw<Array<{ quantidade: number }>>`
     INSERT INTO "ContadorLimitePublico" (

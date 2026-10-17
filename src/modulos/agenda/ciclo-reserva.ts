@@ -31,6 +31,7 @@ import { calcularCombinacaoServicos } from "@/modulos/servicos";
 import { processarNotificacaoImediata } from "@/modulos/notificacoes/processar-lembretes";
 import { calcularHorarioLembrete } from "@/modulos/notificacoes/horario-lembrete";
 import { invalidarEsperaCron } from "@/modulos/notificacoes/espera-cron";
+import { contextoBanco, executarNoBanco } from "@/compartilhado/contexto-banco";
 import { obterCandidatosEquipe } from "@/modulos/equipe/consultas";
 
 export type OrigemCicloReserva = "CLIENTE" | "PROFISSIONAL" | "SISTEMA" | "WHATSAPP";
@@ -133,7 +134,7 @@ function traduzirErroConcorrencia(erro: unknown): never {
 async function executarTransacaoCiclo<T>(
   operacao: (transacao: Transacao) => Promise<T>,
 ): Promise<T> {
-  const prisma = obterPrisma();
+  const prisma = await obterPrisma();
   try {
     const resultado = await prisma.$transaction(operacao, { isolationLevel: "Serializable" });
     await invalidarEsperaCron();
@@ -265,6 +266,7 @@ async function agendarNotificacaoImediata(
 }
 
 function entregarSemInterromperReserva(notificacaoId: string) {
+  const banco = contextoBanco();
   const tarefa = async () => {
     try {
       await processarNotificacaoImediata(notificacaoId);
@@ -273,7 +275,7 @@ function entregarSemInterromperReserva(notificacaoId: string) {
     }
   };
   try {
-    after(tarefa);
+    after(() => banco ? executarNoBanco(banco.bancoId, tarefa, banco.perfilId) : tarefa());
   } catch {
     // Fora de uma requisição, o cron assume a entrega persistida.
   }
@@ -482,7 +484,7 @@ async function informarPagamento({
   origem,
   correlacaoId,
 }: InformarPagamentoNoCicloInput): Promise<ReservaDTO> {
-  const prisma = obterPrisma();
+  const prisma = await obterPrisma();
   const agora = new Date();
   const idCorrelacao = correlacao(correlacaoId);
 

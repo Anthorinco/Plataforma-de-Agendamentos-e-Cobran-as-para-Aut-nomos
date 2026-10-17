@@ -4,6 +4,10 @@ import { NextResponse } from "next/server";
 import { ZodError } from "zod";
 
 import { obterPrisma } from "@/compartilhado/prisma";
+import { variosBancos } from "@/compartilhado/config-bancos";
+import { executarNoBanco } from "@/compartilhado/contexto-banco";
+import { garantirIndicesIniciais } from "@/compartilhado/indices-bancos";
+import { localizar } from "@/compartilhado/registro-bancos";
 import { botWhatsAppEstaHabilitado } from "@/modulos/integracoes/whatsapp/configuracao";
 import { normalizarWebhookEvolution } from "@/modulos/integracoes/whatsapp/esquemas";
 import {
@@ -74,7 +78,8 @@ export async function POST(requisicao: Request) {
   const nomeInstancia =
     evento.tipo === "PROCESSAR" ? evento.mensagem.instancia : evento.instancia;
 
-  const integracao = await obterPrisma().integracaoWhatsApp.findUnique({
+  const executar = async () => {
+  const integracao = await (await obterPrisma()).integracaoWhatsApp.findUnique({
     where: { nomeInstancia },
     select: {
       id: true,
@@ -101,4 +106,10 @@ export async function POST(requisicao: Request) {
     }
     return resposta("repetir_depois", 503);
   }
+  };
+  if (!variosBancos()) return executar();
+  await garantirIndicesIniciais();
+  const local = localizar("instancia", nomeInstancia);
+  if (!local) return resposta("nao_autorizado", 403);
+  return executarNoBanco(local.bancoId, executar, local.perfilId);
 }

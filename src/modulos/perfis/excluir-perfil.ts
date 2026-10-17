@@ -3,7 +3,7 @@ import { obterPrisma } from "@/compartilhado/prisma";
 export async function excluirPerfilProfissionalPorClerkId(
   clerkUsuarioId: string,
 ): Promise<{ excluido: boolean; perfilId?: string; slug?: string }> {
-  const prisma = obterPrisma();
+  const prisma = await obterPrisma();
 
   const perfil = await prisma.perfilProfissional.findUnique({
     where: { clerkUsuarioId },

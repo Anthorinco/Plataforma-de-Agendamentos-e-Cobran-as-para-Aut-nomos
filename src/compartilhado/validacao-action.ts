@@ -6,6 +6,7 @@ import type {
 } from "@/compartilhado/contratos-action";
 import { ErroAplicacao } from "@/compartilhado/erro-aplicacao";
 import { registrarErroOperacional } from "@/compartilhado/log-operacional";
+import { executarAcaoNoBanco } from "@/compartilhado/roteamento-bancos";
 
 function traduzirErro(erro: unknown): ErroActionDTO {
   if (erro instanceof ErroAplicacao) {
@@ -91,6 +92,7 @@ export async function executarComValidacao<
   schema: TSchema,
   input: unknown,
   executar: (dados: z.output<TSchema>) => Promise<TOutput>,
+  opcoes?: { novoPerfil?: boolean },
 ): Promise<ResultadoAction<TOutput>> {
   const resultadoValidacao = schema.safeParse(input);
 
@@ -119,7 +121,7 @@ export async function executarComValidacao<
   try {
     return {
       sucesso: true,
-      dados: await executar(resultadoValidacao.data),
+      dados: await executarAcaoNoBanco(resultadoValidacao.data, () => executar(resultadoValidacao.data), opcoes?.novoPerfil),
     };
   } catch (erro) {
     return { sucesso: false, erro: traduzirErro(erro) };

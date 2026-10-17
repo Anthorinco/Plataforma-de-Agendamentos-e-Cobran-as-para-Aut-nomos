@@ -24,7 +24,7 @@ import { obterPerfilPublicavelPorSlug } from "@/modulos/perfis/consultas";
 async function carregarMinhaEquipe(
   perfilProfissionalId: string,
 ): Promise<readonly MembroEquipeDTO[]> {
-  const membros = await obterPrisma().membroEquipe.findMany({
+  const membros = await (await obterPrisma()).membroEquipe.findMany({
     where: { perfilProfissionalId },
     orderBy: [{ ativo: "desc" }, { nome: "asc" }, { id: "asc" }],
     include: {
@@ -81,7 +81,7 @@ export async function salvarMembroEquipeAction(
     input,
     async ({ membroEquipeId, servicoIds, ...dados }) => {
       const perfil = await exigirPerfilProfissional(true);
-      await obterPrisma().$transaction(
+      await (await obterPrisma()).$transaction(
         async (banco) => {
           if (membroEquipeId)
             await exigirMembroDoPerfil(banco, perfil.id, membroEquipeId);
@@ -132,7 +132,7 @@ export async function listarEquipePublicaAction(input: {
     async ({ perfilSlug }) => {
       await registrarTentativaPublica("LISTAR_SERVICOS_PUBLICOS", 120, 15);
       const perfil = await obterPerfilPublicavelPorSlug(perfilSlug);
-      const equipe = await obterPrisma().membroEquipe.findMany({
+      const equipe = await (await obterPrisma()).membroEquipe.findMany({
         where: { perfilProfissionalId: perfil.id },
         select: {
           id: true,

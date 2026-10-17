@@ -12,7 +12,7 @@ export type ResultadoManutencaoOperacional = Readonly<{
 export async function executarManutencaoOperacional(
   agora = new Date(),
 ): Promise<ResultadoManutencaoOperacional> {
-  const prisma = obterPrisma();
+  const prisma = await obterPrisma();
   const reservas = await prisma.reserva.findMany({
     where: {
       estado: "AGUARDANDO_PAGAMENTO",

@@ -37,6 +37,8 @@ import { assinaturaPermiteReservas } from "@/modulos/perfis/regras";
 import { CATEGORIAS_ANTIGAS_SALAO, CATEGORIAS_NEGOCIO_PERMITIDAS, normalizarCategoriaNegocio } from "@/modulos/perfis/categorias";
 import { botWhatsAppEstaHabilitado } from "@/modulos/integracoes/whatsapp/configuracao";
 import { FILTRO_PERFIS_VISIVEIS } from "@/modulos/perfis/visibilidade";
+import { variosBancos } from "@/compartilhado/config-bancos";
+import { buscarDiretorioDoRegistro } from "@/modulos/perfis/diretorio-registro";
 
 type PerfilComSituacao = {
   id: string;
@@ -105,7 +107,7 @@ export async function salvarPerfilProfissionalAction(
     input,
     async (dados) => {
       const usuario = await exigirUsuarioAutenticado();
-      const prisma = obterPrisma();
+      const prisma = await obterPrisma();
       const agora = new Date();
 
       const perfil = await prisma.$transaction(async (transacao) => {
@@ -158,6 +160,7 @@ export async function salvarPerfilProfissionalAction(
 
       return paraPerfilProfissionalDTO(perfil);
     },
+    { novoPerfil: true },
   );
 }
 
@@ -166,7 +169,7 @@ export async function obterMeuPerfilProfissionalAction(): Promise<
 > {
   return executarComValidacao(z.undefined(), undefined, async () => {
     const usuario = await exigirUsuarioAutenticado();
-    const perfil = await obterPrisma().perfilProfissional.findUnique({
+    const perfil = await (await obterPrisma()).perfilProfissional.findUnique({
       where: { clerkUsuarioId: usuario.clerkUsuarioId },
       include: inclusaoSituacaoPerfil,
     });
@@ -179,7 +182,8 @@ export async function buscarDiretorioAction(
 ): Promise<ResultadoAction<PaginaDTO<PerfilDiretorioDTO>>> {
   return executarComValidacao(buscarDiretorioSchema, input, async (dados) => {
     await registrarTentativaPublica("BUSCAR_DIRETORIO", 120, 15);
-    const prisma = obterPrisma();
+    if (variosBancos()) return buscarDiretorioDoRegistro(dados);
+    const prisma = await obterPrisma();
     const agora = new Date();
     const condicoesAnd: Prisma.PerfilProfissionalWhereInput[] = [
       { categoria: { in: CATEGORIAS_NEGOCIO_PERMITIDAS } },
@@ -315,7 +319,7 @@ export async function obterPerfilPublicoAction(
       await registrarTentativaPublica("OBTER_PERFIL_PUBLICO", 120, 15);
       const perfil = await obterPerfilPublicavelPorSlug(slug);
       const [integracao, agregacaoAvaliacoes] = await Promise.all([
-        obterPrisma().integracaoWhatsApp.findUnique({
+        (await obterPrisma()).integracaoWhatsApp.findUnique({
           where: { perfilProfissionalId: perfil.id },
           select: {
             estado: true,
@@ -324,7 +328,7 @@ export async function obterPerfilPublicoAction(
             codigoAtivacaoPublico: true,
           },
         }),
-        obterPrisma().avaliacao.aggregate({
+        (await obterPrisma()).avaliacao.aggregate({
           where: { perfilProfissionalId: perfil.id },
           _avg: { nota: true },
           _count: { _all: true },

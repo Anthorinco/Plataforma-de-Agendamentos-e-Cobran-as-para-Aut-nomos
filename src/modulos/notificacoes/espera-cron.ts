@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { registrarErroOperacional } from "@/compartilhado/log-operacional";
 import { obterPrisma } from "@/compartilhado/prisma";
 import { botWhatsAppEstaHabilitado } from "@/modulos/integracoes/whatsapp/configuracao";
+import { urlBancoAtual } from "@/compartilhado/contexto-banco";
 
 const INTERVALO_CONFERENCIA_MS = 60 * 60_000;
 
@@ -16,7 +17,7 @@ type EsperaCron = Readonly<{
 
 function arquivos() {
   const diretorio = process.env.CRON_CACHE_DIR;
-  const banco = process.env.DATABASE_URL;
+  const banco = urlBancoAtual();
   if (!diretorio || !banco) return null;
   const chave = createHash("sha256").update(`${banco}|${process.env.WHATSAPP_BOT_ENABLED}`).digest("hex").slice(0, 24);
   const pasta = join(diretorio, chave);
@@ -88,7 +89,7 @@ export async function registrarProximaVerificacaoCron(geracao: string, agora = n
   const caminhos = arquivos();
   if (!caminhos) return;
   try {
-    const prisma = obterPrisma();
+    const prisma = await obterPrisma();
     const [notificacao, reserva, mensagem] = await Promise.all([
       prisma.entregaNotificacao.aggregate({
         where: {

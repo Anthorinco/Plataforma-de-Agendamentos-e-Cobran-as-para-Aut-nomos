@@ -3,6 +3,10 @@ import { obterPrisma } from "@/compartilhado/prisma";
 import { URL_BASE_PUBLICA } from "@/compartilhado/seo";
 import { inclusaoSituacaoPerfil, obterPendenciasDoRegistro } from "@/modulos/perfis/consultas";
 import { FILTRO_PERFIS_VISIVEIS } from "@/modulos/perfis/visibilidade";
+import { perfilVisivelNoDiretorio } from "@/modulos/perfis/visibilidade";
+import { variosBancos } from "@/compartilhado/config-bancos";
+import { garantirIndicesIniciais } from "@/compartilhado/indices-bancos";
+import { listarCatalogo } from "@/compartilhado/registro-bancos";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = URL_BASE_PUBLICA;
@@ -41,8 +45,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ];
 
   try {
-    const prisma = obterPrisma();
-    const perfis = await prisma.perfilProfissional.findMany({
+    if (variosBancos()) await garantirIndicesIniciais();
+    const perfis = variosBancos() ? listarCatalogo().filter(perfilVisivelNoDiretorio) : await (await obterPrisma()).perfilProfissional.findMany({
       where: FILTRO_PERFIS_VISIVEIS,
       include: inclusaoSituacaoPerfil,
     });

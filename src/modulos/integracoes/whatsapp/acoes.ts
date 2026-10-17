@@ -144,7 +144,7 @@ export async function obterStatusWhatsAppAction(): Promise<
 > {
   return executarComValidacao(z.undefined(), undefined, async () => {
     const perfil = await exigirPerfilProfissional(false);
-    const integracao = await obterPrisma().integracaoWhatsApp.findUnique({
+    const integracao = await (await obterPrisma()).integracaoWhatsApp.findUnique({
       where: { perfilProfissionalId: perfil.id },
     });
     return paraStatus(integracao);
@@ -157,7 +157,7 @@ export async function iniciarConexaoWhatsAppAction(
   return executarComValidacao(esquemaIniciarConexao, input, async ({ metodo, numero }) => {
     const perfil = await exigirPerfilProfissional(true);
     const configuracao = carregarConfiguracaoEvolution();
-    const prisma = obterPrisma();
+    const prisma = await obterPrisma();
     const segredoWebhook = randomBytes(32).toString("base64url");
     const agora = new Date();
 
@@ -223,7 +223,7 @@ export async function verificarConexaoWhatsAppAction(): Promise<
 > {
   return executarComValidacao(z.undefined(), undefined, async () => {
     const perfil = await exigirPerfilProfissional(false);
-    const prisma = obterPrisma();
+    const prisma = await obterPrisma();
     const integracao = await prisma.integracaoWhatsApp.findUnique({
       where: { perfilProfissionalId: perfil.id },
     });
@@ -277,7 +277,7 @@ export async function alterarBotWhatsAppAction(
 ): Promise<ResultadoAction<StatusWhatsAppDTO>> {
   return executarComValidacao(esquemaAlterarBot, input, async ({ ativo }) => {
     const perfil = await exigirPerfilProfissional(true);
-    const prisma = obterPrisma();
+    const prisma = await obterPrisma();
     const integracao = await prisma.integracaoWhatsApp.findUnique({
       where: { perfilProfissionalId: perfil.id },
     });
@@ -310,7 +310,7 @@ export async function desconectarWhatsAppAction(): Promise<
 > {
   return executarComValidacao(z.undefined(), undefined, async () => {
     const perfil = await exigirPerfilProfissional(true);
-    const prisma = obterPrisma();
+    const prisma = await obterPrisma();
     const integracao = await prisma.integracaoWhatsApp.findUnique({
       where: { perfilProfissionalId: perfil.id },
     });

@@ -81,7 +81,7 @@ export async function obterDesempenhoMensalAction(): Promise<ResultadoAction<{
     const perfil = await exigirPerfilProfissional(false);
     const mes = obterHojeNoFuso(perfil.fusoHorario, new Date()).slice(0, 7);
     const intervalo = obterIntervaloMesNoFuso(mes, perfil.fusoHorario);
-    const reservas = await obterPrisma().reserva.findMany({
+    const reservas = await (await obterPrisma()).reserva.findMany({
       where: { perfilProfissionalId: perfil.id, inicio: { gte: intervalo.inicio, lt: intervalo.fim }, estado: { in: ["CONCLUIDA", "CONFIRMADA"] } },
       select: { estado: true, clienteTelefoneWhatsapp: true, precoTotalCentavos: true, valorAntecipadoCentavos: true, pagamentoConfirmadoEm: true, pagamentoPresencialConfirmado: true, servicos: { select: { nome: true } } },
     });
@@ -120,7 +120,7 @@ export async function salvarGradeSemanalAction(
     input,
     async ({ janelas, membroEquipeId }) => {
       const perfil = await exigirPerfilProfissional(true);
-      const prisma = obterPrisma();
+      const prisma = await obterPrisma();
       const registros = await prisma.$transaction(async (transacao) => {
         if (membroEquipeId) await exigirMembroDoPerfil(transacao, perfil.id, membroEquipeId);
         await transacao.janelaAtendimento.deleteMany({
@@ -163,8 +163,8 @@ export async function obterMinhaGradeSemanalAction(input?: { membroEquipeId: str
 > {
   return executarComValidacao(z.object({ membroEquipeId: z.string().cuid().nullable() }).strict().optional(), input, async (dados) => {
     const perfil = await exigirPerfilProfissional(false);
-    if (dados?.membroEquipeId) await exigirMembroDoPerfil(obterPrisma(), perfil.id, dados.membroEquipeId);
-    const janelas = await obterPrisma().janelaAtendimento.findMany({
+    if (dados?.membroEquipeId) await exigirMembroDoPerfil(await obterPrisma(), perfil.id, dados.membroEquipeId);
+    const janelas = await (await obterPrisma()).janelaAtendimento.findMany({
       where: { perfilProfissionalId: perfil.id, membroEquipeId: dados?.membroEquipeId ?? null },
       orderBy: [{ diaDaSemana: "asc" }, { inicioMinutos: "asc" }],
     });
@@ -187,7 +187,7 @@ export async function criarBloqueioAgendaAction(
     input,
     async (dados) => {
       const perfil = await exigirPerfilProfissional(true);
-      const prisma = obterPrisma();
+      const prisma = await obterPrisma();
       const inicio = new Date(dados.inicio);
       if (dados.membroEquipeId) await exigirMembroDoPerfil(prisma, perfil.id, dados.membroEquipeId);
       const fim = new Date(dados.fim);
@@ -227,7 +227,7 @@ export async function removerBloqueioAgendaAction(
     input,
     async ({ bloqueioId }) => {
       const perfil = await exigirPerfilProfissional(true);
-      const prisma = obterPrisma();
+      const prisma = await obterPrisma();
       const bloqueio = await prisma.bloqueioAgenda.findFirst({
         where: { id: bloqueioId, perfilProfissionalId: perfil.id },
       });
@@ -251,8 +251,8 @@ export async function listarMeusBloqueiosAgendaAction(
     input,
     async (dados) => {
       const perfil = await exigirPerfilProfissional(false);
-      if (dados.membroEquipeId) await exigirMembroDoPerfil(obterPrisma(), perfil.id, dados.membroEquipeId);
-      const bloqueios = await obterPrisma().bloqueioAgenda.findMany({
+      if (dados.membroEquipeId) await exigirMembroDoPerfil(await obterPrisma(), perfil.id, dados.membroEquipeId);
+      const bloqueios = await (await obterPrisma()).bloqueioAgenda.findMany({
         where: {
           perfilProfissionalId: perfil.id,
           membroEquipeId: dados.membroEquipeId ?? null,
@@ -275,7 +275,7 @@ export async function calcularHorariosDisponiveisAction(
     async ({ perfilSlug, servicoIds, dataLocal, membroEquipeId, tokenReserva }) => {
       await registrarTentativaPublica("CONSULTAR_DISPONIBILIDADE", 120, 15);
       if (tokenReserva) {
-        const reserva = await obterPrisma().reserva.findUnique({ where: { tokenPublico: tokenReserva }, include: { perfilProfissional: { select: { slug: true } }, servicos: { select: { servicoId: true } } } });
+        const reserva = await (await obterPrisma()).reserva.findUnique({ where: { tokenPublico: tokenReserva }, include: { perfilProfissional: { select: { slug: true } }, servicos: { select: { servicoId: true } } } });
         if (!reserva || reserva.perfilProfissional.slug !== perfilSlug) throw new ErroAplicacao("NAO_ENCONTRADO", "A reserva não foi encontrada.");
         return calcularHorariosDisponiveis(perfilSlug, reserva.servicos.map(({ servicoId }) => servicoId), dataLocal, reserva.id, reserva.membroEquipeId);
       }
@@ -421,7 +421,7 @@ export async function listarMinhasReservasPendentesAction(): Promise<
 > {
   return executarComValidacao(z.undefined(), undefined, async () => {
     const perfil = await exigirPerfilProfissional(false);
-    const reservas = await obterPrisma().reserva.findMany({
+    const reservas = await (await obterPrisma()).reserva.findMany({
       where: {
         perfilProfissionalId: perfil.id,
         estado: "AGUARDANDO_CONFIRMACAO",
@@ -439,7 +439,7 @@ export async function listarMinhaAgendaAction(
 ): Promise<ResultadoAction<ResumoAgendaDTO>> {
   return executarComValidacao(listarAgendaSchema, input, async (dados) => {
     const perfil = await exigirPerfilProfissional(false);
-    const prisma = obterPrisma();
+    const prisma = await obterPrisma();
     if (dados.membroEquipeId) await exigirMembroDoPerfil(prisma, perfil.id, dados.membroEquipeId);
     const reservas = await prisma.reserva.findMany({
       where: {

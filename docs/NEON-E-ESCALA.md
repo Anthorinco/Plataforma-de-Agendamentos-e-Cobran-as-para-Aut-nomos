@@ -1,6 +1,20 @@
 # Neon: economia e distribuição de dados do AgendaJá
 
-Revisão: 17/10/2026. A economia do cron foi implementada; a distribuição entre projetos é um estudo, sem migração nem criação de bancos adicionais.
+Revisão: 17/10/2026. Implementação de dois projetos com roteamento fixo por profissional, além da economia do cron. A etapa final de ativação deve ser conferida na Hostinger; as regras operacionais estão em [Operação](OPERACAO.md#bancos-por-profissional).
+
+## Distribuição implementada
+
+- `principal`: projeto `mute-heart-11186623`, compute `ep-small-river-b6tjabzz`.
+- `secundario`: projeto `solitary-dream-87441328`, compute `ep-small-math-b6lcfsqb`.
+- Ambos no plano Free, PostgreSQL 18, região AWS São Paulo. O secundário recebeu as mesmas 14 migrações, incluindo a restrição de sobreposição de reservas.
+- Os profissionais anteriores continuam no principal. Um profissional novo é atribuído ao banco com menos profissionais registrados; a atribuição é persistida e não muda quando outro banco é adicionado.
+- Perfil, assinatura, equipe, serviços, reservas e filas permanecem no mesmo banco. O Prisma usa contexto assíncrono isolado por operação e até cinco conexões por pool de banco/processo.
+
+O registro SQLite privado na Hostinger guarda localizações, tokens de reservas, instâncias WhatsApp, referências de assinaturas e IDs de avaliações. O catálogo público e o sitemap usam uma projeção local, evitando consultar todos os Neons por visita. Os contadores de proteção pública também são compartilhados nesse registro, para que trocar de banco não multiplique o limite por origem.
+
+Gravações relevantes deixam uma pendência durável antes da consulta ao Neon e atualizam as projeções após a transação. O cron reconcilia pendências e refaz uma conferência completa por hora. Uma interrupção entre commit e atualização do índice pode exigir recuperação no próximo cron; o mapa não é uma transação distribuída entre SQLite e PostgreSQL. Claims de endereço com resultado de gravação ambíguo são conservados, em vez de permitir dois donos em bancos diferentes.
+
+O mecanismo pressupõe os processos da implantação no mesmo host e um disco privado persistente compartilhado. Não habilitar em funções serverless ou em várias máquinas com discos independentes. A cópia consistente `registro.sqlite.backup.sqlite` é atualizada pelo cron; dados e índices devem fazer parte do backup operacional da hospedagem.
 
 ## Economia implementada
 
@@ -34,16 +48,16 @@ Distribuir **profissionais inteiros**, com equipe, agenda, reservas, assinatura 
 
 Exemplo inicial: grupo de profissionais A no Neon A e grupo B no Neon B. Um mapa persistente de `perfilProfissionalId/slug → shardId` escolhe o banco antes da consulta. As credenciais ficam no servidor. Adicionar um projeto não pode simplesmente mudar um cálculo `hash % quantidade`, pois os dados dos profissionais existentes não se movem junto com o cálculo.
 
-Hoje `src/compartilhado/prisma.ts` possui um cliente global para uma única `DATABASE_URL`. Implementar essa distribuição exigiria:
+O roteamento está em `src/compartilhado/{config-bancos,contexto-banco,registro-bancos,indices-bancos,roteamento-bancos}.ts`. A seleção assíncrona do Prisma foi aplicada aos consumidores. A implementação cobre:
 
-1. Um cadastro durável de localização dos profissionais, fora dos computes que precisam dormir. A VPS existente é uma opção de infraestrutura a avaliar, com armazenamento e backup próprios.
+1. Um cadastro durável de localização dos profissionais, fora dos computes que precisam dormir, na pasta privada compartilhada da Hostinger.
 2. Seleção explícita do cliente Prisma por profissional, mantendo o destino durante toda a transação; pools pequenos e limitados para evitar abrir conexões para todos os projetos.
 3. Índices de localização para webhooks do Mercado Pago, Clerk e instâncias WhatsApp. Os eventos precisam encontrar o banco correto sem varrer todos.
 4. Um catálogo público e um índice das reservas do cliente que evitem consultar todos os bancos em `/profissionais` e na área do cliente. Um cliente pode reservar com profissionais de vários projetos.
-5. Agendamento independente por projeto, acordando somente os que tenham tarefas devidas. O cache de cron desta entrega cobre um banco em um host; não é um coordenador para vários bancos.
+5. Um único cron externo que percorre os destinos configurados, com cache, prazos e tratamento de falha independentes por banco. Um destino com falha não impede a tentativa dos demais.
 6. Migrações versionadas, backup, observabilidade e validação de integridade em cada projeto. Mover um profissional exige bloquear suas gravações, copiar todas as relações, conferir e só então trocar seu destino.
 
-Isso é particionamento por cliente/profissional, conhecido como sharding. O balanceamento HTTP da aplicação é um problema separado. O trabalho inclui roteamento, catálogo e webhooks; não se resume a cadastrar outra URL no pool.
+Isso é particionamento por cliente/profissional, conhecido como sharding. O balanceamento HTTP da aplicação é um problema separado. Nenhum profissional anterior foi repartido ou transferido automaticamente.
 
 ## Alternativas avaliadas
 
@@ -59,10 +73,10 @@ O comportamento das réplicas está descrito em [Read replicas](https://neon.com
 
 ## Sequência recomendada e decisão de upgrade
 
-Começar pela economia do banco atual. Observar um ciclo real de uso, sem repetir o teste de carga de cem usuários. Quando houver necessidade demonstrada, preparar um piloto com dois projetos e profissionais distintos; verificar cadastro, reserva sem sobreposição, área do cliente, webhooks, notificações e restauração antes de ampliar. Só adicionar outro projeto quando o roteamento e o consumo justificarem isso.
+O piloto usa dois projetos. As verificações incluíram contexto concorrente isolado, atribuição estável, proteção global por origem, webhooks existentes e rejeição de reservas sobrepostas nos dois PostgreSQL reais, com rollback. Um rascunho descartável no secundário validou o cadastro, a consulta do próprio perfil, a localização/consulta de uma reserva e a exclusão; a autenticação desse teste foi simulada e não houve envio de notificações. Não foi repetido o teste de carga de cem usuários. Só adicionar outro projeto quando o consumo e a operação justificarem isso.
 
 Como margem operacional proposta, revisar a arquitetura antes de um projeto ultrapassar 70–80 CU-hrs projetadas no mês, aproximar-se de 0,8 GB ou de 4 GB de transferência. Esses são alertas sugeridos, não limites do Neon. Também revisar se houver fila atrasando, erros de conexão, latência sustentada ou compute frequentemente no máximo. Um único profissional muito movimentado não pode ser dividido por sorteio sem redesenhar suas garantias de agenda.
 
 Comparar o custo de operar vários bancos com o Launch antes de expandir muito. O [pricing atual](https://neon.com/pricing) informa US$ 0,106/CU-hr e US$ 0,35/GB-mês de armazenamento. Exemplos calculados: 15 CU-hrs custariam US$ 1,59 de compute, 60 custariam US$ 6,36 e 180 custariam US$ 19,08, além dos demais recursos e tributos aplicáveis. O Launch cobra o uso, não apenas o excedente das cem horas do Free. Nenhum plano pago foi contratado neste trabalho.
 
-Conclusão técnica: o teto publicado é cem projetos Free por organização; a arquitetura apropriada seria distribuir profissionais entre projetos, começando com dois. Não há evidência que sustente configurar cem agora nem prever quando os servidores ficariam sobrecarregados apenas pela franquia de CU-hrs.
+Conclusão técnica: o teto publicado é cem projetos Free por organização; a implementação começa com dois. Não há evidência que sustente configurar cem agora nem prever quando os servidores ficariam sobrecarregados apenas pela franquia de CU-hrs. O piloto não transfere a franquia de um projeto para outro e não implementa failover automático de um profissional para um banco vazio.

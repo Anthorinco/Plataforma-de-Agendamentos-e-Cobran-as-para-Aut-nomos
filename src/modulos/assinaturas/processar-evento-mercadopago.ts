@@ -2,6 +2,7 @@ import { Prisma } from "@/gerado/prisma/client";
 
 import { obterPrisma } from "@/compartilhado/prisma";
 import { normalizarEventoAssinaturaMercadoPago } from "@/compartilhado/mercadopago";
+import type { AtualizacaoAssinaturaMercadoPago } from "@/compartilhado/mercadopago";
 import { processarAtualizacaoAssinaturaMercadoPago } from "@/modulos/assinaturas/processar-atualizacao-mercadopago";
 import { PLANO_ANUAL, PLANO_MENSAL } from "@/modulos/assinaturas/plano";
 
@@ -39,7 +40,7 @@ function extrairObjetoId(evento: EventoMercadoPagoPayload): string | null {
 async function reivindicar(
   evento: EventoMercadoPagoPayload,
 ): Promise<ResultadoReivindicacaoMercadoPago> {
-  const prisma = obterPrisma();
+  const prisma = await obterPrisma();
   const agora = new Date();
   const bloqueadoAte = new Date(agora.getTime() + DURACAO_BLOQUEIO_MS);
   const eventoId = String(evento.id);
@@ -110,6 +111,7 @@ async function reivindicar(
 
 export async function processarEventoMercadoPago(
   evento: EventoMercadoPagoPayload,
+  atualizacaoPrevia?: AtualizacaoAssinaturaMercadoPago | null,
 ): Promise<ResultadoEventoMercadoPago> {
   if (evento.type !== "subscription_preapproval" &&
       evento.type !== "subscription_authorized_payment" && evento.type !== "payment") {
@@ -118,12 +120,12 @@ export async function processarEventoMercadoPago(
   const reivindicacao = await reivindicar(evento);
   if (reivindicacao !== "PROCESSAR") return reivindicacao;
 
-  const prisma = obterPrisma();
+  const prisma = await obterPrisma();
   const eventoId = String(evento.id);
 
   try {
     const objetoId = extrairObjetoId(evento);
-    const atualizacao = objetoId
+    const atualizacao = atualizacaoPrevia !== undefined ? atualizacaoPrevia : objetoId
       ? await normalizarEventoAssinaturaMercadoPago(objetoId, eventoId, evento.type)
       : null;
 

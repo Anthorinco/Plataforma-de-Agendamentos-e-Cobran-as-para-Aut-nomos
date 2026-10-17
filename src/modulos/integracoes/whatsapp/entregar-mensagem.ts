@@ -20,7 +20,7 @@ export async function entregarMensagemWhatsApp(
   agora = new Date(),
 ): Promise<ResultadoEntregaMensagemWhatsApp> {
   if (!botWhatsAppEstaHabilitado()) return "ADIADA";
-  const prisma = obterPrisma();
+  const prisma = await obterPrisma();
   const reivindicada = await prisma.entregaMensagemWhatsApp.updateMany({
     where: {
       id: entregaId,
@@ -103,7 +103,7 @@ export async function processarMensagensWhatsAppPendentes(
   limite = 50,
 ): Promise<number> {
   if (!botWhatsAppEstaHabilitado()) return 0;
-  const prisma = obterPrisma();
+  const prisma = await obterPrisma();
   const pendentes = await prisma.entregaMensagemWhatsApp.findMany({
     where: {
       tentativas: { lt: MAXIMO_TENTATIVAS },

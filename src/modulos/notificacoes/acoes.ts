@@ -20,7 +20,7 @@ export async function obterAtalhoWhatsappAction(
     obterAtalhoWhatsappSchema,
     input,
     async (dados) => {
-      const prisma = obterPrisma();
+      const prisma = await obterPrisma();
       let telefone: string;
       let mensagem: string;
       if (dados.origem === "CLIENTE") {

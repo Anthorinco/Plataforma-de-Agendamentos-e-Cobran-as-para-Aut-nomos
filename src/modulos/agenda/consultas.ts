@@ -249,7 +249,7 @@ export async function calcularHorariosDisponiveis(
   reservaIgnoradaId: string | null = null,
   membroEquipeId: string | null = null,
 ): Promise<readonly HorarioDisponivelDTO[]> {
-  const prisma = obterPrisma();
+  const prisma = await obterPrisma();
   const perfil = await obterPerfilPublicavelPorSlug(perfilSlug);
   const agora = new Date();
   const hojeLocal = dataLocalDaData(agora, perfil.fusoHorario);
@@ -481,7 +481,7 @@ export function paraReservaDTO(
 }
 
 export async function obterReservaPorToken(tokenReserva: string) {
-  const prisma = obterPrisma();
+  const prisma = await obterPrisma({tipo:"token",valor:tokenReserva});
   const reserva = await prisma.reserva.findUnique({
     where: { tokenPublico: tokenReserva },
     include: inclusaoReservaDTO,

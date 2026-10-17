@@ -147,7 +147,7 @@ export async function obterMinhaAssinaturaAction(): Promise<
           );
           if (atualizacao) {
             await processarAtualizacaoAssinaturaMercadoPago(atualizacao);
-            const atualizada = await obterPrisma().assinatura.findUnique({
+            const atualizada = await (await obterPrisma()).assinatura.findUnique({
               where: { id: assinatura.id },
             });
             if (atualizada) {
@@ -164,7 +164,7 @@ export async function obterMinhaAssinaturaAction(): Promise<
             );
             if (atualizacao) {
               await processarAtualizacaoAssinaturaMercadoPago(atualizacao);
-              const atualizada = await obterPrisma().assinatura.findUnique({
+              const atualizada = await (await obterPrisma()).assinatura.findUnique({
                 where: { id: assinatura.id },
               });
               if (atualizada) {
@@ -194,7 +194,7 @@ export async function obterMinhaAssinaturaAction(): Promise<
       !isVitalicio &&
       Boolean(assinatura.fimPeriodoAtual && assinatura.fimPeriodoAtual <= agora);
     if (testeVencido || cancelamentoVencido || periodoMercadoPagoVencido || periodoPixVencido) {
-      const prisma = obterPrisma();
+      const prisma = await obterPrisma();
       await prisma.assinatura.updateMany({
         where: {
           id: assinatura.id,
@@ -303,7 +303,7 @@ export async function iniciarCheckoutAssinaturaAction(
         urlSucesso,
       });
 
-      const vinculadas = await obterPrisma().assinatura.updateMany({
+      const vinculadas = await (await obterPrisma()).assinatura.updateMany({
         where: {
           perfilProfissionalId: perfil.id,
           mercadoPagoPreapprovalId: perfil.assinatura.mercadoPagoPreapprovalId,
@@ -345,7 +345,7 @@ export async function cancelarAssinaturaAction(): Promise<
       }
 
       const fimPeriodoAtual = perfil.assinatura?.fimPeriodoAtual;
-      await obterPrisma().assinatura.update({
+      await (await obterPrisma()).assinatura.update({
         where: { perfilProfissionalId: perfil.id },
         data: {
           estado: fimPeriodoAtual && fimPeriodoAtual > new Date()

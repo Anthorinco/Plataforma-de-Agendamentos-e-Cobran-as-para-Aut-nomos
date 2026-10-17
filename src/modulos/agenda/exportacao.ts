@@ -16,7 +16,7 @@ const regraCobranca = {
 
 export async function exportarAtendimentosCsv(perfil: { id: string; fusoHorario: string }, mes: string): Promise<string> {
   const intervalo = obterIntervaloMesNoFuso(mes, perfil.fusoHorario);
-  const reservas = await obterPrisma().reserva.findMany({
+  const reservas = await (await obterPrisma()).reserva.findMany({
     where: { perfilProfissionalId: perfil.id, inicio: { gte: intervalo.inicio, lt: intervalo.fim } },
     orderBy: { inicio: "asc" },
     select: { inicio: true, membroEquipeNome: true, clienteNome: true, clienteTelefoneWhatsapp: true, precoTotalCentavos: true, estado: true, servicos: { orderBy: { ordem: "asc" }, select: { nome: true, regraCobranca: true } } },

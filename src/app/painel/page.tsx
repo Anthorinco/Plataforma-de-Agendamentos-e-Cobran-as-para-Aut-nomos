@@ -87,7 +87,7 @@ export default async function PaginaInicialPainel() {
     dadosPerfil.fusoHorario,
     agora,
   );
-  const prisma = obterPrisma();
+  const prisma = await obterPrisma();
   const [agenda, agendaProxima, assinatura, pendentes, ativacao, desempenho] = await Promise.all([
     listarMinhaAgendaAction({
       inicio: intervaloSemana.inicio.toISOString(),

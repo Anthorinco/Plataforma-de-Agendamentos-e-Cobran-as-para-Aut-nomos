@@ -8,7 +8,7 @@ const POR_PAGINA = 30;
 
 export async function listarClientesDoProfissional(pagina: number) {
   const perfil = await exigirPerfilProfissional(false);
-  const prisma = obterPrisma();
+  const prisma = await obterPrisma();
   const grupos = await prisma.reserva.groupBy({
     by: ["clienteTelefoneWhatsapp"],
     where: { perfilProfissionalId: perfil.id },
@@ -64,7 +64,7 @@ export async function listarClientesDoProfissional(pagina: number) {
 
 export async function obterHistoricoCliente(reservaId: string) {
   const perfil = await exigirPerfilProfissional(false);
-  const prisma = obterPrisma();
+  const prisma = await obterPrisma();
   const referencia = await prisma.reserva.findFirst({
     where: { id: reservaId, perfilProfissionalId: perfil.id },
     select: { clienteTelefoneWhatsapp: true },

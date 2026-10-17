@@ -1,5 +1,10 @@
 import { ErroAplicacao } from "@/compartilhado/erro-aplicacao";
 import { validarAssinaturaWebhookMercadoPago } from "@/compartilhado/mercadopago";
+import { normalizarEventoAssinaturaMercadoPago } from "@/compartilhado/mercadopago";
+import { bancosConfigurados, variosBancos } from "@/compartilhado/config-bancos";
+import { executarNoBanco } from "@/compartilhado/contexto-banco";
+import { garantirIndicesIniciais } from "@/compartilhado/indices-bancos";
+import { localizar } from "@/compartilhado/registro-bancos";
 import {
   processarEventoMercadoPago,
   type EventoMercadoPagoPayload,
@@ -60,7 +65,16 @@ export async function POST(request: Request): Promise<Response> {
       );
     }
 
-    const resultado = await processarEventoMercadoPago(corpoJson);
+    const resultado = await (async () => {
+      if (!variosBancos() || !["payment", "subscription_preapproval", "subscription_authorized_payment"].includes(corpoJson.type!)) {
+        return processarEventoMercadoPago(corpoJson);
+      }
+      await garantirIndicesIniciais();
+      const atualizacao = await normalizarEventoAssinaturaMercadoPago(idCorpo, String(corpoJson.id), corpoJson.type as "payment" | "subscription_preapproval" | "subscription_authorized_payment");
+      const local = (atualizacao?.perfilProfissionalId ? localizar("perfil", atualizacao.perfilProfissionalId) : null) ??
+        (atualizacao?.mercadoPagoPreapprovalId ? localizar("assinaturaMP", atualizacao.mercadoPagoPreapprovalId) : null);
+      return executarNoBanco(local?.bancoId ?? bancosConfigurados()[0].id, () => processarEventoMercadoPago(corpoJson, atualizacao), local?.perfilId);
+    })();
 
     if (resultado === "EM_PROCESSAMENTO") {
       return Response.json({ recebido: false }, { status: 503 });

@@ -1,6 +1,10 @@
 import { Webhook } from "svix";
 
 import { excluirPerfilProfissionalPorClerkId } from "@/modulos/perfis/excluir-perfil";
+import { variosBancos } from "@/compartilhado/config-bancos";
+import { executarNoBanco } from "@/compartilhado/contexto-banco";
+import { garantirIndicesIniciais } from "@/compartilhado/indices-bancos";
+import { localizar } from "@/compartilhado/registro-bancos";
 
 export const runtime = "nodejs";
 
@@ -67,7 +71,13 @@ export async function POST(request: Request): Promise<Response> {
   if (evento.type === "user.deleted") {
     const clerkUsuarioId = evento.data?.id;
     if (clerkUsuarioId) {
-      await excluirPerfilProfissionalPorClerkId(clerkUsuarioId);
+      if (variosBancos()) {
+        await garantirIndicesIniciais();
+        const local = localizar("usuario", clerkUsuarioId);
+        if (local) await executarNoBanco(local.bancoId, () => excluirPerfilProfissionalPorClerkId(clerkUsuarioId), local.perfilId);
+      } else {
+        await excluirPerfilProfissionalPorClerkId(clerkUsuarioId);
+      }
     }
   }
 

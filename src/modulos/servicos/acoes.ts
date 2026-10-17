@@ -42,7 +42,7 @@ export async function salvarServicoAction(
 ): Promise<ResultadoAction<ServicoDTO>> {
   return executarComValidacao(salvarServicoSchema, input, async (dados) => {
     const perfil = await exigirPerfilProfissional(true);
-    const prisma = obterPrisma();
+    const prisma = await obterPrisma();
     const { servicoId, ...valores } = dados;
 
     let servico;
@@ -85,7 +85,7 @@ export async function alterarStatusServicoAction(
     input,
     async ({ servicoId, ativo }) => {
       const perfil = await exigirPerfilProfissional(true);
-      const prisma = obterPrisma();
+      const prisma = await obterPrisma();
       const existente = await prisma.servico.findFirst({
         where: { id: servicoId, perfilProfissionalId: perfil.id },
       });
@@ -116,7 +116,7 @@ export async function listarMeusServicosAction(): Promise<
 > {
   return executarComValidacao(z.undefined(), undefined, async () => {
     const perfil = await exigirPerfilProfissional(false);
-    const servicos = await obterPrisma().servico.findMany({
+    const servicos = await (await obterPrisma()).servico.findMany({
       where: { perfilProfissionalId: perfil.id },
       orderBy: [{ ativo: "desc" }, { nome: "asc" }],
     });
@@ -134,7 +134,7 @@ export async function listarServicosPublicosAction(
     async ({ perfilSlug }) => {
       await registrarTentativaPublica("LISTAR_SERVICOS_PUBLICOS", 120, 15);
       const perfil = await obterPerfilPublicavelPorSlug(perfilSlug);
-      const servicos = await obterPrisma().servico.findMany({
+      const servicos = await (await obterPrisma()).servico.findMany({
         where: { perfilProfissionalId: perfil.id, ativo: true },
         orderBy: { nome: "asc" },
       });

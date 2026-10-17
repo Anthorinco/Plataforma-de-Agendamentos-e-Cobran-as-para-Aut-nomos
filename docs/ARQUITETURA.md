@@ -8,6 +8,8 @@ Fluxo habitual: página/componente → Server Action (`acoes.ts`) → validaçã
 
 As Server Actions usam contratos de `src/compartilhado/contratos-action.ts`, esquemas Zod e o tratamento central de `validacao-action.ts`. Rotas HTTP em `src/app/api/` tratam webhooks, cron e exportação com suas próprias respostas HTTP.
 
+Com `DATABASE_SHARDS_JSON`, a validação central também escolhe o banco por profissional, slug ou token. `obterPrisma()` é assíncrono; `obterPrismaDoBanco(id)` é reservado a tarefas que já selecionaram explicitamente o destino. O contexto usa `AsyncLocalStorage`, e o registro SQLite privado mantém atribuições estáveis e projeções globais. As transações de negócio ficam inteiras no PostgreSQL de origem; a sincronização dos índices ocorre depois do commit, com pendências recuperáveis pelo cron. Consulte [Neon e escala](NEON-E-ESCALA.md) e [Operação](OPERACAO.md#bancos-por-profissional).
+
 | Local | O que colocar |
 | --- | --- |
 | `src/app/` | Composição de páginas, layouts, metadados e endpoints. |

@@ -7,7 +7,7 @@ import { obterPrisma } from "@/compartilhado/prisma";
 import { cicloReserva } from "@/modulos/agenda/ciclo-reserva";
 import { executarManutencaoOperacional } from "@/modulos/notificacoes/manutencao-operacional";
 
-const prisma = obterPrisma();
+const prisma = await obterPrisma();
 
 async function limparBanco() {
   await prisma.$executeRawUnsafe(`

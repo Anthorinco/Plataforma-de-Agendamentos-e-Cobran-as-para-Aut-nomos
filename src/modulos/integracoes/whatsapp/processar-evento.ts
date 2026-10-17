@@ -391,7 +391,7 @@ function resolverHorarioEscolhido(
 const PERGUNTA_DATA = "Para qual dia você deseja agendar? Digite *HOJE*, *AMANHÃ* ou envie a data (ex.: 25/09 ou 25/09/2026). Para trocar de profissional, envie PROFISSIONAL. Para voltar ao início, envie MENU.";
 
 async function perguntarProfissional(perfilProfissionalId: string, servicoIds: readonly string[]): Promise<RespostaBot> {
-  const candidatos = await obterCandidatosEquipe(obterPrisma(), perfilProfissionalId, servicoIds);
+  const candidatos = await obterCandidatosEquipe(await obterPrisma(), perfilProfissionalId, servicoIds);
   if (candidatos.length === 1 && candidatos[0] === null) {
     return respostaBot(PERGUNTA_DATA, "ESCOLHENDO_DATA", { servicoIds });
   }
@@ -410,7 +410,7 @@ async function responderMenuOuAcao(
   sessao: { etapa: string; dadosTemporarios: Prisma.JsonValue | null },
   mensagem: MensagemEvolutionNormalizada,
 ): Promise<RespostaBot> {
-  const prisma = obterPrisma();
+  const prisma = await obterPrisma();
   const perfil = await prisma.perfilProfissional.findUnique({
     where: { id: integracao.perfilProfissionalId },
     select: { id: true, slug: true, nomePublico: true, fusoHorario: true },
@@ -835,7 +835,7 @@ async function reivindicarEvento(
   | Readonly<{ tipo: "REPETIDO"; id: string }>
   | Readonly<{ tipo: "EM_PROCESSAMENTO" }>
 > {
-  const prisma = obterPrisma();
+  const prisma = await obterPrisma();
   const agora = new Date();
   const bloqueadoAte = new Date(agora.getTime() + DURACAO_BLOQUEIO_EVENTO_MS);
   try {
@@ -899,7 +899,7 @@ export async function processarEventoWhatsApp(
     return { estado: "IGNORADO" };
   }
 
-  const prisma = obterPrisma();
+  const prisma = await obterPrisma();
   const agora = new Date();
   let sessao = await prisma.sessaoWhatsApp.findUnique({
     where: {

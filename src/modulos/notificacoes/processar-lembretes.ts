@@ -42,7 +42,7 @@ function textoLembrete(entrega: EntregaDoLote): string {
 }
 
 async function garantirLembretesFuturos(agora: Date) {
-  const prisma = obterPrisma();
+  const prisma = await obterPrisma();
   const limite = new Date(agora.getTime() + 60 * 24 * 60 * 60_000);
   for (const { tipo, horas, chave } of [
     { tipo: "LEMBRETE_24_HORAS" as const, horas: 24 as const, chave: "24h" },
@@ -91,7 +91,7 @@ async function garantirLembretesFuturos(agora: Date) {
 }
 
 async function buscarEntregas(agora: Date) {
-  return obterPrisma().entregaNotificacao.findMany({
+  return (await obterPrisma()).entregaNotificacao.findMany({
     where: {
       tentativas: { lt: MAXIMO_TENTATIVAS },
       OR: [
@@ -122,7 +122,7 @@ async function buscarEntregas(agora: Date) {
 }
 
 async function atualizarEstadoAgregado(notificacaoReservaId: string) {
-  const prisma = obterPrisma();
+  const prisma = await obterPrisma();
   const entregas = await prisma.entregaNotificacao.findMany({
     where: { notificacaoReservaId },
     select: { estado: true, tentativas: true },
@@ -144,7 +144,7 @@ async function atualizarEstadoAgregado(notificacaoReservaId: string) {
 }
 
 async function processarEntrega(entrega: EntregaDoLote, agora: Date): Promise<boolean> {
-  const prisma = obterPrisma();
+  const prisma = await obterPrisma();
   const reivindicada = await prisma.entregaNotificacao.updateMany({
     where: {
       id: entrega.id,
@@ -266,7 +266,7 @@ async function emailProfissional(clerkUsuarioId: string): Promise<string> {
 }
 
 export async function processarNotificacaoImediata(notificacaoId: string): Promise<void> {
-  const entrega = await obterPrisma().entregaNotificacao.findFirst({
+  const entrega = await (await obterPrisma()).entregaNotificacao.findFirst({
     where: { notificacaoReservaId: notificacaoId, estado: { in: ["PENDENTE", "FALHOU"] } },
     include: { notificacaoReserva: { include: { reserva: { include: { perfilProfissional: { include: { integracaoWhatsApp: true } }, servicos: { orderBy: { ordem: "asc" } } } } } } },
   });

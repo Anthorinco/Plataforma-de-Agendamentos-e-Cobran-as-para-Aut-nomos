@@ -47,7 +47,7 @@ export function obterPendenciasDoRegistro(
 }
 
 export async function obterPerfilPublicavelPorSlug(slug: string) {
-  const perfil = await obterPrisma().perfilProfissional.findUnique({
+  const perfil = await (await obterPrisma({tipo:"slug",valor:slug})).perfilProfissional.findUnique({
     where: { slug },
     include: inclusaoSituacaoPerfil,
   });
@@ -63,10 +63,15 @@ export async function obterPerfilPublicavelPorSlug(slug: string) {
 }
 
 export async function perfilPermiteIndexacao(slug: string): Promise<boolean> {
-  const perfil = await obterPrisma().perfilProfissional.findFirst({
+  try {
+  const perfil = await (await obterPrisma({tipo:"slug",valor:slug})).perfilProfissional.findFirst({
     where: { slug, ...FILTRO_PERFIS_VISIVEIS },
     select: { id: true },
   });
 
   return perfil !== null;
+  } catch (erro) {
+    if (erro instanceof ErroAplicacao && erro.codigo === "NAO_ENCONTRADO") return false;
+    throw erro;
+  }
 }
