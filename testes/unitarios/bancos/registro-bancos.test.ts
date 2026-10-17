@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { alocarProfissional, incrementarLimite, localizar, registrarPerfil, registrarReserva, removerPerfilDoRegistro, type PerfilCatalogo } from "@/compartilhado/registro-bancos";
 import { contextoBanco, executarNoBanco, urlBancoAtual } from "@/compartilhado/contexto-banco";
+import { buscarDiretorioDoRegistro } from "@/modulos/perfis/diretorio-registro";
 
 const bancos=[{id:"principal",url:"postgresql://principal.invalid/db"},{id:"secundario",url:"postgresql://secundario.invalid/db"}];
 function perfil(id:string,usuario:string,slug:string):PerfilCatalogo {
@@ -53,5 +54,18 @@ describe("registro e contexto dos bancos",()=>{
     const incrementar=()=>Promise.resolve(incrementarLimite("CRIAR_RESERVA","origem-hash",1000,2000,1000));
     expect(await executarNoBanco("principal",incrementar)).toBe(1);
     expect(await executarNoBanco("secundario",incrementar)).toBe(2);
+  });
+
+  it("preserva no diretorio a assinatura ativa sem referencia externa",()=>{
+    const registro=perfil("perfil-publico","dono-publico","perfil-publico");
+    registro.servicos=[{regraCobranca:"PRESENCIAL"}];
+    registro.janelasAtendimento=[{id:"janela"}];
+    registro.assinatura={estado:"ATIVA",fimTeste:new Date("2020-01-01"),fimPeriodoAtual:new Date("2020-01-01"),mercadoPagoPreapprovalId:null};
+    registrarPerfil("principal",registro);
+    const consulta={categoria:null,cidade:null,busca:null,paginacao:{pagina:1,itensPorPagina:10}};
+    expect(buscarDiretorioDoRegistro(consulta).totalItens).toBe(1);
+    registro.assinatura.mercadoPagoPreapprovalId="referencia-externa";
+    registrarPerfil("principal",registro);
+    expect(buscarDiretorioDoRegistro(consulta).totalItens).toBe(0);
   });
 });

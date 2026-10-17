@@ -8,8 +8,12 @@ import type { PaginaDTO } from "@/compartilhado/contratos-action";
 export function buscarDiretorioDoRegistro(dados:BuscarDiretorioInput,agora=new Date()):PaginaDTO<PerfilDiretorioDTO>{
   const contem=(valor:string|null,busca:string)=>valor?.toLocaleLowerCase("pt-BR").includes(busca.toLocaleLowerCase("pt-BR"))??false;
   const perfis=listarCatalogo().filter(perfil=>{
+    const assinatura=perfil.assinatura;
+    const assinaturaValida=assinatura?.estado==="ATIVA"
+      ? assinatura.mercadoPagoPreapprovalId===null || Boolean(assinatura.fimPeriodoAtual && assinatura.fimPeriodoAtual>agora)
+      : assinaturaPermiteReservas(assinatura,agora);
     if(!perfilVisivelNoDiretorio(perfil)||!CATEGORIAS_NEGOCIO_PERMITIDAS.some(c=>c===perfil.categoria)||
-      !perfil.servicos.length||!perfil.janelasAtendimento.length||!assinaturaPermiteReservas(perfil.assinatura,agora))return false;
+      !perfil.servicos.length||!perfil.janelasAtendimento.length||!assinaturaValida)return false;
     if(perfil.servicos.some(s=>s.regraCobranca!=="PRESENCIAL")&&perfil.instrucoesCobrancaExterna===null)return false;
     if(dados.categoria){
       const categorias=dados.categoria==="SALAO_BELEZA"?["SALAO_BELEZA",...CATEGORIAS_ANTIGAS_SALAO]:[dados.categoria];
