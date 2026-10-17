@@ -11,6 +11,7 @@ Os guias de manutenção e os caminhos de organização foram revisados em 06/10
 | [Arquitetura](ARQUITETURA.md) | Mapa de módulos, regras e pontos de entrada. |
 | [Contribuição](../CONTRIBUTING.md) | Convenções de implementação e revisão. |
 | [Operação](OPERACAO.md) | Deploy, banco, webhooks, notificações e VPS. |
+| [Neon e escala](NEON-E-ESCALA.md) | Economia do cron, cotas gratuitas e estudo de distribuição dos profissionais entre bancos. |
 | [Organização](ORGANIZACAO.md) | Critérios da limpeza e destinos de arquivos. |
 | [Imagens](IMAGENS.md) | Marca vetorial, ícones e consumidores das imagens preservadas. |
 | [Scripts](../scripts/README.md) | Finalidade das ferramentas e limites de execução. |

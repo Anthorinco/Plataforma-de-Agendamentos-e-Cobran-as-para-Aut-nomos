@@ -2,7 +2,7 @@
 
 | Pasta | Responsabilidade |
 | --- | --- |
-| `agendaja-cron/` | Script, serviço e timer systemd para notificações a cada cinco minutos. |
+| `agendaja-cron/` | Script, serviço e timer systemd alternativo para notificações a cada quinze minutos. Use somente um agendador por implantação. |
 | `evolution-watchdog/` | Verificação periódica e reinício da Evolution API quando indisponível. |
 | `codex-classifier/` | Ferramenta auxiliar de classificação de tarefas de agentes; não integra o runtime do SaaS. |
 

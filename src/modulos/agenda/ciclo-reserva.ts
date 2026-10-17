@@ -30,6 +30,7 @@ import { assinaturaPermiteReservas } from "@/modulos/perfis/regras";
 import { calcularCombinacaoServicos } from "@/modulos/servicos";
 import { processarNotificacaoImediata } from "@/modulos/notificacoes/processar-lembretes";
 import { calcularHorarioLembrete } from "@/modulos/notificacoes/horario-lembrete";
+import { invalidarEsperaCron } from "@/modulos/notificacoes/espera-cron";
 import { obterCandidatosEquipe } from "@/modulos/equipe/consultas";
 
 export type OrigemCicloReserva = "CLIENTE" | "PROFISSIONAL" | "SISTEMA" | "WHATSAPP";
@@ -134,7 +135,9 @@ async function executarTransacaoCiclo<T>(
 ): Promise<T> {
   const prisma = obterPrisma();
   try {
-    return await prisma.$transaction(operacao, { isolationLevel: "Serializable" });
+    const resultado = await prisma.$transaction(operacao, { isolationLevel: "Serializable" });
+    await invalidarEsperaCron();
+    return resultado;
   } catch (erro) {
     traduzirErroConcorrencia(erro);
   }

@@ -2,6 +2,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 
 import { processarLembretesDiarios } from "@/modulos/notificacoes/processar-lembretes";
 import { registrarErroOperacional } from "@/compartilhado/log-operacional";
+import { lerEsperaCron, registrarProximaVerificacaoCron } from "@/modulos/notificacoes/espera-cron";
 
 export const runtime = "nodejs";
 
@@ -23,10 +24,20 @@ export async function GET(request: Request): Promise<Response> {
   }
 
   try {
+    const agora = new Date();
+    const espera = await lerEsperaCron(agora);
+    if (espera && espera.verificarEm > agora.getTime()) {
+      return Response.json(
+        { executado: false, motivo: "SEM_TRABALHO_PREVISTO", proximaVerificacaoEm: new Date(espera.verificarEm).toISOString() },
+        { headers: { "Cache-Control": "no-store" } },
+      );
+    }
     const resultado = await processarLembretesDiarios({
-      executadoEm: new Date().toISOString(),
+      executadoEm: agora.toISOString(),
     });
-    return Response.json({ executado: true, resultado });
+    // Use a geração anterior ao processamento: invalidações concorrentes prevalecem.
+    if (espera) await registrarProximaVerificacaoCron(espera.geracao, agora);
+    return Response.json({ executado: true, resultado }, { headers: { "Cache-Control": "no-store" } });
   } catch (erro) {
     registrarErroOperacional("cron_lembretes_falhou", erro);
     return Response.json({ executado: false }, { status: 503 });

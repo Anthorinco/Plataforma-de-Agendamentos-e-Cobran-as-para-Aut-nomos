@@ -6,6 +6,7 @@ import { executarManutencaoOperacional } from "@/modulos/notificacoes/manutencao
 import { processarMensagensWhatsAppPendentes } from "@/modulos/integracoes/whatsapp/entregar-mensagem";
 import { mensagemDecisaoReserva, mensagemNovaReserva } from "@/modulos/notificacoes/mensagens-reserva";
 import { calcularHorarioLembrete } from "@/modulos/notificacoes/horario-lembrete";
+import { invalidarEsperaCron } from "@/modulos/notificacoes/espera-cron";
 import type {
   ProcessarLembretesInput,
   ProcessarLembretesOutput,
@@ -269,7 +270,13 @@ export async function processarNotificacaoImediata(notificacaoId: string): Promi
     where: { notificacaoReservaId: notificacaoId, estado: { in: ["PENDENTE", "FALHOU"] } },
     include: { notificacaoReserva: { include: { reserva: { include: { perfilProfissional: { include: { integracaoWhatsApp: true } }, servicos: { orderBy: { ordem: "asc" } } } } } } },
   });
-  if (entrega) await processarEntrega(entrega, new Date());
+  if (entrega) {
+    try {
+      await processarEntrega(entrega, new Date());
+    } finally {
+      await invalidarEsperaCron();
+    }
+  }
 }
 
 export async function processarLembretesDiarios(

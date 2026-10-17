@@ -14,6 +14,7 @@ import type { MensagemEvolutionNormalizada } from "@/modulos/integracoes/whatsap
 import { entregarMensagemWhatsApp } from "@/modulos/integracoes/whatsapp/entregar-mensagem";
 import { calcularCombinacaoServicos } from "@/modulos/servicos";
 import { obterCandidatosEquipe } from "@/modulos/equipe/consultas";
+import { invalidarEsperaCron } from "@/modulos/notificacoes/espera-cron";
 
 const DURACAO_SESSAO_MS = 30 * 60_000;
 const DURACAO_BLOQUEIO_EVENTO_MS = 60_000;
@@ -1056,6 +1057,7 @@ export async function processarEventoWhatsApp(
         select: { id: true },
       });
     });
+    await invalidarEsperaCron();
     const resultadoEntrega = await entregarMensagemWhatsApp(
       entrega.id,
       adapter,

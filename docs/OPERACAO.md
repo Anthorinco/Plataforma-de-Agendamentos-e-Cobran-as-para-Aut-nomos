@@ -35,7 +35,9 @@ Não confunda disponibilidade de configuração com sucesso da integração. Par
 
 `GET /api/cron/lembretes` exige `Authorization: Bearer <CRON_SECRET>`. Sem segredo retorna 503; autorização inválida retorna 401. O processamento usa registros persistentes de notificação/entrega, tentativas e bloqueios temporários.
 
-Há um timer adicional em `infra/agendaja-cron/` com intervalo de cinco minutos. O disparo diário configurado na Vercel, isoladamente, não oferece a mesma frequência para lembretes próximos do atendimento. Verifique qual agendador está ativo no ambiente real.
+Há um timer alternativo em `infra/agendaja-cron/` com intervalo de quinze minutos. Use apenas um agendador recorrente por implantação. O disparo diário configurado na Vercel, isoladamente, não oferece a mesma frequência para lembretes próximos do atendimento. Verifique qual agendador está ativo no ambiente real.
+
+Em 17/10/2026, os logs da Hostinger identificaram chamadas do cron-job.org a cada quinze minutos no domínio `agendaja.hubb7.com`. Na VPS, o timer antigo de cinco minutos ainda chamava `agendaja-three.vercel.app`; esse timer foi desativado, preservando o agendador do domínio atual. Não volte a habilitá-lo sem revisar o destino e evitar sobreposição.
 
 Os arquivos systemd esperam:
 
@@ -44,6 +46,18 @@ Os arquivos systemd esperam:
 - Serviço `agendaja-cron.service` e timer `agendaja-cron.timer`.
 
 Os caminhos e usuário são específicos da configuração existente; revise antes de instalar em outro servidor. Após instalação autorizada, confira `systemctl status agendaja-cron.timer` e `journalctl -u agendaja-cron.service`. Não imprima o arquivo privado de ambiente.
+
+### Economia do Neon quando não há tarefas
+
+`CRON_CACHE_DIR` habilita uma espera em disco privado compartilhado entre **todos os processos da mesma implantação no mesmo host**. Deixe vazio em ambientes serverless ou com discos separados. A pasta deve ficar fora de `public/`, ser gravável pelo usuário da aplicação e usar o mesmo caminho em todos os processos. O cache é separado por conexão de banco; trocar a URL não reutiliza a espera do banco anterior.
+
+O cron continua autenticado e pode ser chamado a cada 15 minutos. Depois de processar as filas, registra o primeiro prazo pendente de notificação, mensagem WhatsApp ou pagamento. Até esse prazo, retorna HTTP 200 com `executado: false`, `motivo: SEM_TRABALHO_PREVISTO` e `proximaVerificacaoEm`, sem conectar ao PostgreSQL. A espera nunca ultrapassa uma hora desde a conferência anterior, preservando uma varredura de recuperação e limpeza. Ela não agenda entrega sozinha: mantenha o agendador externo ativo.
+
+As transações do ciclo de reservas e as gravações de saídas WhatsApp invalidam a espera após persistir. Um marcador compartilhado de geração impede que um cron concorrente sobrescreva essa invalidação com um resultado antigo. Novos escritores dessas filas devem invalidar a espera depois do commit. Alterações diretas via SQL ou scripts externos não publicam esse sinal e podem aguardar a conferência de até uma hora. A expiração de uma reserva continua sendo aplicada também no fluxo de consulta da própria reserva.
+
+Sem a variável, sem arquivo válido ou com falha de leitura/gravação, o processamento normal continua. Erros são registrados como `cron_cache_*`; uma falha de invalidação tenta remover a espera anterior. Não habilite a otimização se os processos não compartilham armazenamento ou se a pasta apresenta erros de permissão/espaço.
+
+Estimativa, com compute constante em 0,25 CU e cinco minutos ativos por despertar: consultas a cada 15 minutos representam cerca de 60 CU-hrs em 30 dias; uma conferência por hora no cenário sem tarefas representa cerca de 15 CU-hrs. São estimativas do cron ocioso, não limites do consumo total. Filas devidas, acessos reais, duração do processamento e autoscaling mudam o resultado.
 
 ## Evolution na VPS
 

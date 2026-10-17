@@ -3,6 +3,7 @@ import { normalizarTelefoneParaE164 } from "@/compartilhado/telefone";
 import type { ClienteEvolution } from "@/modulos/integracoes/whatsapp/cliente-evolution";
 import { clienteEvolution } from "@/modulos/integracoes/whatsapp/cliente-evolution";
 import { botWhatsAppEstaHabilitado } from "@/modulos/integracoes/whatsapp/configuracao";
+import { invalidarEsperaCron } from "@/modulos/notificacoes/espera-cron";
 
 const MAXIMO_TENTATIVAS = 3;
 const DURACAO_BLOQUEIO_MS = 60_000;
@@ -92,6 +93,8 @@ export async function entregarMensagemWhatsApp(
       },
     });
     return entrega.tentativas >= MAXIMO_TENTATIVAS ? "ESGOTADA" : "ADIADA";
+  } finally {
+    await invalidarEsperaCron();
   }
 }
 
