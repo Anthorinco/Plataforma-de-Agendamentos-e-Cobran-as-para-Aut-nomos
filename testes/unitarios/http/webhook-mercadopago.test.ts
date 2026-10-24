@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const dependencias = vi.hoisted(() => ({
   validarAssinatura: vi.fn(),
@@ -19,6 +19,25 @@ describe("webhook do Mercado Pago", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     vi.stubEnv("MERCADOPAGO_WEBHOOK_SECRET", "whsec_mp_teste_123");
+  });
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("rejeita data.id divergente entre query assinada e corpo antes de processar", async () => {
+    dependencias.validarAssinatura.mockReturnValue(true);
+    const resposta = await POST(new Request("http://localhost/api/webhooks/mercadopago?data.id=pagamento-assinado", {
+      method: "POST", body: JSON.stringify({ id: "evento", type: "payment", data: { id: "outro-pagamento" } }),
+    }));
+    expect(resposta.status).toBe(400);
+    expect(dependencias.validarAssinatura).not.toHaveBeenCalled();
+    expect(dependencias.processarEventoMercadoPago).not.toHaveBeenCalled();
+  });
+  it("valida o data.id da query e preserva o objeto processado", async () => {
+    dependencias.validarAssinatura.mockReturnValue(true);
+    const payload = { id: "evento", type: "payment", data: { id: "Pagamento-123" } };
+    const resposta = await POST(new Request("http://localhost/api/webhooks/mercadopago?data.id=pagamento-123", { method: "POST", body: JSON.stringify(payload) }));
+    expect(resposta.status).toBe(200);
+    expect(dependencias.validarAssinatura).toHaveBeenCalledWith(expect.objectContaining({ dataId: "pagamento-123" }));
+    expect(dependencias.processarEventoMercadoPago).toHaveBeenCalledWith(payload);
   });
 
   it("valida a assinatura e processa um evento reconhecido", async () => {

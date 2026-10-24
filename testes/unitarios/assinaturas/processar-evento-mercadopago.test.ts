@@ -50,9 +50,41 @@ function erroDuplicado() {
 describe("caixa de entrada de eventos do Mercado Pago", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    dependencias.criarEvento.mockResolvedValue({});
     dependencias.atualizarEvento.mockResolvedValue({});
     dependencias.reivindicarEvento.mockResolvedValue({ count: 1 });
     dependencias.atualizarAssinatura.mockResolvedValue(true);
+  });
+
+  const cartaoValido = {
+    eventoId: "evt-cartao", eventoCriadoEm: new Date("2026-10-24T12:00:00Z"),
+    perfilProfissionalId: "perfil", mercadoPagoPayerId: "payer", mercadoPagoPreapprovalId: "preapproval",
+    estado: "ATIVA" as const, fimPeriodoAtual: new Date("2026-11-24T12:00:00Z"),
+    metodoPagamento: "cartao" as const, planoId: null,
+    valorFaturaCentavos: 3990, moedaFatura: "BRL", valorRecorrenciaCentavos: 3990,
+    moedaRecorrencia: "BRL", frequenciaRecorrencia: 1, tipoFrequenciaRecorrencia: "months",
+  };
+
+  it.each([
+    { planoId: "plano-legado" }, { valorFaturaCentavos: 2999 }, { valorRecorrenciaCentavos: 2999 },
+    { moedaFatura: "USD" }, { moedaRecorrencia: "USD" }, { frequenciaRecorrencia: 2 },
+    { tipoFrequenciaRecorrencia: "days" },
+  ])("não concede acesso a cartão com oferta divergente: %j", async (alteracao) => {
+    await expect(processarEventoMercadoPago(evento, { ...cartaoValido, ...alteracao })).rejects.toThrow("não confere com a oferta");
+    expect(dependencias.atualizarAssinatura).not.toHaveBeenCalled();
+    expect(dependencias.reivindicarEvento).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ estado: "FALHOU" }) }));
+  });
+
+  it.each([[3990, 1], [35880, 12]])("aceita oferta de cartão %i/%i meses", async (preco, meses) => {
+    const atualizacao = { ...cartaoValido, valorFaturaCentavos: preco, valorRecorrenciaCentavos: preco, frequenciaRecorrencia: meses };
+    await expect(processarEventoMercadoPago(evento, atualizacao)).resolves.toBe("PROCESSADO");
+    expect(dependencias.atualizarAssinatura).toHaveBeenCalledWith(atualizacao);
+  });
+  it("ignora tópicos de outro produto antes de reivindicar ou alterar a assinatura", async () => {
+    await expect(processarEventoMercadoPago({ ...evento, type: "merchant_order" })).resolves.toBe("IGNORADO");
+    expect(dependencias.criarEvento).not.toHaveBeenCalled();
+    expect(dependencias.normalizarEvento).not.toHaveBeenCalled();
+    expect(dependencias.atualizarAssinatura).not.toHaveBeenCalled();
   });
 
   it("responde ao replay sem aplicar a assinatura novamente", async () => {

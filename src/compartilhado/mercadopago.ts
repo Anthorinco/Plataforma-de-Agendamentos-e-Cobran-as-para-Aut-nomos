@@ -16,6 +16,7 @@ export type AtualizacaoAssinaturaMercadoPago = Readonly<{
   mercadoPagoPreapprovalId: string | null;
   estado: EstadoAssinaturaSincronizado | null;
   fimPeriodoAtual: Date | null;
+  pagamentoPixId?: string | null;
   diasAdicionaisPix?: number | null;
   metodoPagamento?: "cartao" | "pix";
   planoId?: string | null;
@@ -420,6 +421,7 @@ export async function normalizarEventoAssinaturaMercadoPago(
         mercadoPagoPreapprovalId: null,
         estado: "ATIVA",
         fimPeriodoAtual: null,
+        pagamentoPixId: String(pagamento.id),
         diasAdicionaisPix: dias,
         valorFaturaCentavos: valorCentavos,
         moedaFatura: pagamento.currency_id ?? "BRL",

@@ -1,5 +1,6 @@
 import { Webhook } from "svix";
 
+import { CorpoRequisicaoMuitoGrande, lerCorpoLimitado } from "@/compartilhado/corpo-requisicao";
 import { excluirPerfilProfissionalPorClerkId } from "@/modulos/perfis/excluir-perfil";
 import { variosBancos } from "@/compartilhado/config-bancos";
 import { executarNoBanco } from "@/compartilhado/contexto-banco";
@@ -7,8 +8,6 @@ import { garantirIndicesIniciais } from "@/compartilhado/indices-bancos";
 import { localizar } from "@/compartilhado/registro-bancos";
 
 export const runtime = "nodejs";
-
-const MAX_PAYLOAD_BYTES = 256 * 1_024;
 
 export async function POST(request: Request): Promise<Response> {
   const secret = process.env.CLERK_WEBHOOK_SECRET?.trim();
@@ -30,20 +29,14 @@ export async function POST(request: Request): Promise<Response> {
     );
   }
 
-  const tamanhoHeader = Number(request.headers.get("content-length") ?? 0);
-  if (Number.isFinite(tamanhoHeader) && tamanhoHeader > MAX_PAYLOAD_BYTES) {
-    return Response.json(
-      { recebido: false, erro: "Payload muito grande" },
-      { status: 413 },
-    );
-  }
-
-  const corpoTexto = await request.text();
-  if (Buffer.byteLength(corpoTexto, "utf8") > MAX_PAYLOAD_BYTES) {
-    return Response.json(
-      { recebido: false, erro: "Payload muito grande" },
-      { status: 413 },
-    );
+  let corpoTexto: string;
+  try {
+    corpoTexto = await lerCorpoLimitado(request);
+  } catch (erro) {
+    if (erro instanceof CorpoRequisicaoMuitoGrande) {
+      return Response.json({ recebido: false, erro: "Payload muito grande" }, { status: 413 });
+    }
+    throw erro;
   }
 
   let evento: {

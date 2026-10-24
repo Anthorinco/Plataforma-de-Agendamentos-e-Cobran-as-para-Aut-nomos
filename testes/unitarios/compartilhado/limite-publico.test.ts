@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   calcularInicioJanela,
@@ -11,12 +11,16 @@ function criarCabecalhos(valores: Readonly<Record<string, string>>) {
 }
 
 describe("origem usada no limite público", () => {
-  it("prioriza o IP preservado pela Vercel sobre cabeçalhos falsificáveis", () => {
+  beforeEach(() => vi.stubEnv("ORIGEM_IP_CABECALHO", "x-forwarded-for"));
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("usa o IP da Vercel apenas quando este é o header selecionado", () => {
     const origem = obterOrigemConfiavel(
       criarCabecalhos({
         "x-vercel-forwarded-for": "203.0.113.10",
         "x-forwarded-for": "198.51.100.99, 192.0.2.20",
       }),
+      "x-vercel-forwarded-for",
     );
 
     expect(origem).toBe("203.0.113.10");
@@ -25,12 +29,13 @@ describe("origem usada no limite público", () => {
   it("usa o cabeçalho próprio da Cloudflare quando não está na Vercel", () => {
     const origem = obterOrigemConfiavel(
       criarCabecalhos({ "cf-connecting-ip": "2001:db8::1" }),
+      "cf-connecting-ip",
     );
 
     expect(origem).toBe("2001:db8::1");
   });
 
-  it("usa o último proxy conhecido apenas como fallback", () => {
+  it("usa o último IP no header encaminhado selecionado", () => {
     const origem = obterOrigemConfiavel(
       criarCabecalhos({
         "x-forwarded-for": "198.51.100.99, 192.0.2.20",
@@ -38,6 +43,28 @@ describe("origem usada no limite público", () => {
     );
 
     expect(origem).toBe("192.0.2.20");
+  });
+
+  it("ignora headers de outros provedores e não faz fallback entre eles", () => {
+    const headers = criarCabecalhos({
+      "x-vercel-forwarded-for": "203.0.113.10",
+      "cf-connecting-ip": "203.0.113.20",
+      "x-forwarded-for": "198.51.100.99, 192.0.2.20",
+    });
+    expect(obterOrigemConfiavel(headers, "x-forwarded-for")).toBe("192.0.2.20");
+    expect(obterOrigemConfiavel(headers, "x-real-ip")).toBe("origem-desconhecida");
+    expect(obterOrigemConfiavel(headers, "")).toBe("origem-desconhecida");
+  });
+
+  it("não confia em headers sem seleção de ingress fora da Vercel", () => {
+    vi.stubEnv("ORIGEM_IP_CABECALHO", undefined);
+    vi.stubEnv("VERCEL", undefined);
+    const headers = criarCabecalhos({ "x-vercel-forwarded-for": "203.0.113.10" });
+    expect(obterOrigemConfiavel(headers)).toBe("origem-desconhecida");
+    vi.stubEnv("VERCEL", "1");
+    expect(obterOrigemConfiavel(headers)).toBe("203.0.113.10");
+    vi.stubEnv("ORIGEM_IP_CABECALHO", "");
+    expect(obterOrigemConfiavel(headers)).toBe("203.0.113.10");
   });
 
   it("protege a origem com HMAC e não com hash simples", () => {

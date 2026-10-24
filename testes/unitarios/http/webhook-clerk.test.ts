@@ -179,5 +179,14 @@ describe("excluirPerfilProfissionalPorClerkId", () => {
     expect(dependencias.prisma.perfilProfissional.delete).toHaveBeenCalledWith({
       where: { id: "perfil-123" },
     });
+    expect(dependencias.prisma.$transaction).toHaveBeenCalledTimes(1);
+    expect(dependencias.prisma.$executeRawUnsafe).toHaveBeenCalledWith("SET LOCAL app.permitir_exclusao_historico = 'true'");
+    const ordem = [
+      dependencias.prisma.$executeRawUnsafe,
+      dependencias.prisma.historicoReserva.deleteMany,
+      dependencias.prisma.reserva.deleteMany,
+      dependencias.prisma.perfilProfissional.delete,
+    ].map((operacao) => operacao.mock.invocationCallOrder.at(-1)!);
+    expect(ordem).toEqual([...ordem].sort((a, b) => a - b));
   });
 });

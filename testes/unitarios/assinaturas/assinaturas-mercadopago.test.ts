@@ -6,6 +6,7 @@ import {
   mapearEstadoMercadoPago,
   validarAssinaturaWebhookMercadoPago,
 } from "@/compartilhado/mercadopago";
+import { PLANO_ANUAL, PLANO_MENSAL } from "@/modulos/assinaturas/plano";
 import { processarAtualizacaoAssinaturaMercadoPago } from "@/modulos/assinaturas/processar-atualizacao-mercadopago";
 
 describe("eventos de assinatura do Mercado Pago", () => {
@@ -23,7 +24,8 @@ describe("eventos de assinatura do Mercado Pago", () => {
     const findFirst = vi.fn().mockResolvedValue({ id: "assinatura-1", perfilProfissionalId: "perfil-1", estado: "TESTE_ATIVO", mercadoPagoPreapprovalId: "preapproval_123", fimPeriodoAtual: null });
     const banco = {
       assinatura: { findFirst, updateMany },
-    } as unknown as Pick<Prisma.TransactionClient, "assinatura">;
+      eventoMercadoPagoRecebido: { findFirst: vi.fn().mockResolvedValue(null), create: vi.fn().mockResolvedValue({}) },
+    } as unknown as Pick<Prisma.TransactionClient, "assinatura" | "eventoMercadoPagoRecebido">;
 
     const aplicada = await processarAtualizacaoAssinaturaMercadoPago(
       {
@@ -53,6 +55,7 @@ describe("eventos de assinatura do Mercado Pago", () => {
         mercadoPagoPreapprovalId: true,
         fimPeriodoAtual: true,
         fimTeste: true,
+        ultimoEventoMercadoPagoId: true,
       },
     });
     expect(updateMany).toHaveBeenCalledWith({
@@ -86,7 +89,7 @@ describe("eventos de assinatura do Mercado Pago", () => {
         findFirst: vi.fn().mockResolvedValue({ id: "assinatura-1" }),
         updateMany: vi.fn().mockResolvedValue({ count: 0 }),
       },
-    } as unknown as Pick<Prisma.TransactionClient, "assinatura">;
+    } as unknown as Pick<Prisma.TransactionClient, "assinatura" | "eventoMercadoPagoRecebido">;
 
     await expect(
       processarAtualizacaoAssinaturaMercadoPago(
@@ -161,7 +164,8 @@ describe("eventos de assinatura do Mercado Pago", () => {
     });
     const banco = {
       assinatura: { findFirst, updateMany },
-    } as unknown as Pick<Prisma.TransactionClient, "assinatura">;
+      eventoMercadoPagoRecebido: { findFirst: vi.fn().mockResolvedValue(null), create: vi.fn().mockResolvedValue({}) },
+    } as unknown as Pick<Prisma.TransactionClient, "assinatura" | "eventoMercadoPagoRecebido">;
 
     const aplicada = await processarAtualizacaoAssinaturaMercadoPago(
       {
@@ -172,6 +176,9 @@ describe("eventos de assinatura do Mercado Pago", () => {
         mercadoPagoPreapprovalId: null,
         estado: "ATIVA",
         fimPeriodoAtual: null,
+        pagamentoPixId: "pix-teste",
+        valorFaturaCentavos: PLANO_MENSAL.precoCentavos,
+        moedaFatura: "BRL",
         diasAdicionaisPix: 30,
         metodoPagamento: "pix",
       },
@@ -217,7 +224,8 @@ describe("eventos de assinatura do Mercado Pago", () => {
     });
     const banco = {
       assinatura: { findFirst, updateMany },
-    } as unknown as Pick<Prisma.TransactionClient, "assinatura">;
+      eventoMercadoPagoRecebido: { findFirst: vi.fn().mockResolvedValue(null), create: vi.fn().mockResolvedValue({}) },
+    } as unknown as Pick<Prisma.TransactionClient, "assinatura" | "eventoMercadoPagoRecebido">;
 
     const aplicada = await processarAtualizacaoAssinaturaMercadoPago(
       {
@@ -228,6 +236,9 @@ describe("eventos de assinatura do Mercado Pago", () => {
         mercadoPagoPreapprovalId: null,
         estado: "ATIVA",
         fimPeriodoAtual: null,
+        pagamentoPixId: "pix-teste",
+        valorFaturaCentavos: PLANO_MENSAL.precoCentavos,
+        moedaFatura: "BRL",
         diasAdicionaisPix: 30,
         metodoPagamento: "pix",
       },
@@ -264,7 +275,8 @@ describe("eventos de assinatura do Mercado Pago", () => {
     });
     const banco = {
       assinatura: { findFirst, updateMany },
-    } as unknown as Pick<Prisma.TransactionClient, "assinatura">;
+      eventoMercadoPagoRecebido: { findFirst: vi.fn().mockResolvedValue(null), create: vi.fn().mockResolvedValue({}) },
+    } as unknown as Pick<Prisma.TransactionClient, "assinatura" | "eventoMercadoPagoRecebido">;
 
     const aplicada = await processarAtualizacaoAssinaturaMercadoPago(
       {
@@ -275,6 +287,9 @@ describe("eventos de assinatura do Mercado Pago", () => {
         mercadoPagoPreapprovalId: null,
         estado: "ATIVA",
         fimPeriodoAtual: null,
+        pagamentoPixId: "pix-teste",
+        valorFaturaCentavos: PLANO_MENSAL.precoCentavos,
+        moedaFatura: "BRL",
         diasAdicionaisPix: 30,
         metodoPagamento: "pix",
       },
@@ -313,7 +328,8 @@ describe("eventos de assinatura do Mercado Pago", () => {
     });
     const banco = {
       assinatura: { findFirst, updateMany },
-    } as unknown as Pick<Prisma.TransactionClient, "assinatura">;
+      eventoMercadoPagoRecebido: { findFirst: vi.fn().mockResolvedValue(null), create: vi.fn().mockResolvedValue({}) },
+    } as unknown as Pick<Prisma.TransactionClient, "assinatura" | "eventoMercadoPagoRecebido">;
 
     const aplicada = await processarAtualizacaoAssinaturaMercadoPago(
       {
@@ -324,6 +340,9 @@ describe("eventos de assinatura do Mercado Pago", () => {
         mercadoPagoPreapprovalId: null,
         estado: "ATIVA",
         fimPeriodoAtual: null,
+        pagamentoPixId: "pix-teste-anual",
+        valorFaturaCentavos: PLANO_ANUAL.precoCentavos,
+        moedaFatura: "BRL",
         diasAdicionaisPix: 365,
         metodoPagamento: "pix",
       },

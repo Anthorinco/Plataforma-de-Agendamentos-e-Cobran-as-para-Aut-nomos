@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { renderToStaticMarkup } from "react-dom/server";
 
 import { validarPerfilProfissional } from "@/modulos/perfis";
 
@@ -87,7 +88,9 @@ describe("apresentação de reputação no perfil público", () => {
       erroCarregamento: true,
     });
 
-    expect(elementoErro).toBeDefined();
+    const htmlErro = renderToStaticMarkup(elementoErro);
+    expect(htmlErro).toContain("Não foi possível carregar os comentários recentes");
+    expect(htmlErro).not.toContain("Ainda não há avaliações");
 
     // Renderiza elemento com amostra recente
     const elementoAmostra = SecaoAvaliacoesPublicas({
@@ -105,7 +108,10 @@ describe("apresentação de reputação no perfil público", () => {
       erroCarregamento: false,
     });
 
-    expect(elementoAmostra).toBeDefined();
+    const htmlAmostra = renderToStaticMarkup(elementoAmostra);
+    expect(htmlAmostra).toContain("Mostrando as 1 avaliações mais recentes");
+    expect(htmlAmostra).toContain("Excelente!");
+    expect(htmlAmostra).not.toContain("Não foi possível carregar os comentários");
   });
 });
 

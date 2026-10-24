@@ -202,6 +202,16 @@ describe("estados iniciais dos módulos visuais", () => {
     expect(html).toContain("Assinar anual");
   });
 
+  it("não oferece cancelamento de cobrança para acesso vitalício sem Mercado Pago", () => {
+    const html = renderToStaticMarkup(createElement(PainelAssinatura, {
+      assinatura: { ...criarAssinatura("ATIVA"), cobrancaMercadoPago: false, fimPeriodoAtual: "2099-01-01T00:00:00Z" },
+      ofertaNovaAtiva: true,
+    }));
+    expect(html).not.toContain("Cancelar renovação");
+    expect(html).not.toContain("Abrir portal");
+    expect(html).not.toContain("Assinar mensal");
+  });
+
   it.each(["ATIVA", "PAGAMENTO_ATRASADO", "CANCELAMENTO_AGENDADO"] as const)(
     "mostra a ação adequada para %s sem oferecer outra assinatura",
     (estado) => {
@@ -233,7 +243,9 @@ describe("estados iniciais dos módulos visuais", () => {
     )?.[1];
 
     expect(conteudoMovel).toBeDefined();
-    expect(conteudoMovel?.match(/<a /g)).toHaveLength(6);
+    expect([...conteudoMovel!.matchAll(/href="([^"]+)"/g)].map((link) => link[1])).toEqual([
+      "/painel", "/painel/agenda", "/painel/servicos", "/painel/equipe", "/painel/clientes", "/painel/perfil", "/painel/assinatura",
+    ]);
     expect(conteudoMovel).not.toContain("Integrações");
   });
 
@@ -344,8 +356,8 @@ describe("estados iniciais dos módulos visuais", () => {
 
     expect(html).toContain("data-home-motion");
     expect(html).toContain("data-home-barra-progresso");
-    expect(html).toContain("Agenda ao vivo");
-    expect(html).toContain("Rafael Nunes · Corte e barba");
+    expect(html).toContain("Catálogo público de serviços");
+    expect(html).toContain("01 · Serviços");
     expect(html).toContain("Do primeiro interesse ao horário confirmado.");
     expect(html).toContain("Mostre o que você atende");
     expect(html).toContain("Sinal Pix: R$ 30,00");

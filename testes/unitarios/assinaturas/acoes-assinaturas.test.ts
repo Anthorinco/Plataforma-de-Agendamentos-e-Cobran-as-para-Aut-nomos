@@ -10,6 +10,8 @@ const dependencias = vi.hoisted(() => ({
   currentUser: vi.fn(),
   normalizarEvento: vi.fn().mockResolvedValue(null),
   processarAtualizacao: vi.fn().mockResolvedValue(true),
+  atualizarCondicional: vi.fn(),
+  buscarLocal: vi.fn(),
 }));
 
 vi.mock("@clerk/nextjs/server", () => ({ currentUser: dependencias.currentUser }));
@@ -32,7 +34,8 @@ vi.mock("@/compartilhado/prisma", () => ({
   obterPrisma: () => ({
     assinatura: {
       update: vi.fn().mockResolvedValue({}),
-      updateMany: vi.fn().mockResolvedValue({ count: 1 }),
+      updateMany: dependencias.atualizarCondicional,
+      findUnique: dependencias.buscarLocal,
     },
   }),
 }));
@@ -42,11 +45,13 @@ import {
   consultarStatusPagamentoPixAction,
   gerarPixAssinaturaAction,
   iniciarCheckoutAssinaturaAction,
+  obterMinhaAssinaturaAction,
 } from "@/modulos/assinaturas/acoes";
 
 describe("ciclos de assinatura e URLs seguras com Mercado Pago", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    dependencias.atualizarCondicional.mockResolvedValue({ count: 1 });
     vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://app.agendaja.test");
     vi.stubEnv("MERCADOPAGO_ACCESS_TOKEN", "");
     vi.stubEnv("MERCADOPAGO_WEBHOOK_SECRET", "");
@@ -378,6 +383,36 @@ describe("ciclos de assinatura e URLs seguras com Mercado Pago", () => {
     const resultado = await consultarStatusPagamentoPixAction({ pagamentoId: "pay_123" });
 
     expect(resultado).toMatchObject({ sucesso: true, dados: { status: "pending", pago: false } });
+  });
+
+  it("cancela apenas o checkout excedente quando perde a vinculação concorrente", async () => {
+    vi.stubEnv("MERCADOPAGO_ACCESS_TOKEN", "token_teste");
+    vi.stubEnv("MERCADOPAGO_WEBHOOK_SECRET", "segredo_teste");
+    dependencias.criarCheckout.mockResolvedValue({ preapprovalId: "excedente", url: "https://checkout.example.invalid" });
+    dependencias.atualizarCondicional.mockResolvedValue({ count: 0 });
+    expect(await iniciarCheckoutAssinaturaAction({ ciclo: "MENSAL" })).toMatchObject({ sucesso: false, erro: { codigo: "ESTADO_INVALIDO" } });
+    expect(dependencias.atualizarCondicional).toHaveBeenCalledWith({ where: { perfilProfissionalId: "perfil-1", mercadoPagoPreapprovalId: null }, data: { mercadoPagoPreapprovalId: "excedente" } });
+    expect(dependencias.cancelarAssinatura).toHaveBeenCalledExactlyOnceWith("excedente");
+  });
+
+  it("expiração não sobrescreve uma renovação concorrente", async () => {
+    const antiga = { id: "assinatura", estado: "ATIVA", mercadoPagoPreapprovalId: null, inicioTeste: new Date("2025-12-18"), fimTeste: new Date("2026-01-01"), fimPeriodoAtual: new Date("2026-01-01"), criadoEm: new Date("2026-01-01") };
+    const renovada = { ...antiga, fimPeriodoAtual: new Date("2099-01-01") };
+    dependencias.exigirPerfil.mockResolvedValue({ id: "perfil-1", fusoHorario: "America/Maceio", assinatura: antiga });
+    dependencias.atualizarCondicional.mockImplementation(async ({ where }) => {
+      const vencimento = where.OR?.find((item: { fimPeriodoAtual?: { lte?: Date } }) => item.fimPeriodoAtual?.lte)?.fimPeriodoAtual.lte;
+      expect(where).toMatchObject({ id: antiga.id, estado: "ATIVA" });
+      expect(vencimento).toBeInstanceOf(Date);
+      return { count: renovada.fimPeriodoAtual <= vencimento ? 1 : 0 };
+    });
+    dependencias.buscarLocal.mockResolvedValue(renovada);
+    expect(await obterMinhaAssinaturaAction()).toMatchObject({ sucesso: true, dados: { estado: "ATIVA", fimPeriodoAtual: renovada.fimPeriodoAtual.toISOString() } });
+  });
+
+  it("conta vitalícia sem cobrança externa não tenta cancelamento no provedor", async () => {
+    dependencias.exigirPerfil.mockResolvedValue({ id: "perfil-1", assinatura: { estado: "ATIVA", mercadoPagoPreapprovalId: null, fimPeriodoAtual: new Date("2099-01-01") } });
+    expect(await cancelarAssinaturaAction()).toMatchObject({ sucesso: false, erro: { codigo: "NAO_ENCONTRADO" } });
+    expect(dependencias.cancelarAssinatura).not.toHaveBeenCalled();
   });
 });
 

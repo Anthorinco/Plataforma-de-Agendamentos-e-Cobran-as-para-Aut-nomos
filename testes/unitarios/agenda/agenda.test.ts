@@ -5,9 +5,18 @@ import {
   dataEstaNaJanelaAgendamento,
   intervaloTerminaNoMesmoDia,
   intervalosSeSobrepoem,
+  respeitaAntecedenciaMinima,
 } from "@/modulos/agenda/regras";
 
 describe("horários disponíveis", () => {
+  it("permite hoje às 17h com antecedência de 30 minutos e respeita configuração de 120", () => {
+    const agora = new Date("2026-09-25T18:12:00Z"); // 15:12 em Maceió
+    const inicio = new Date("2026-09-25T20:00:00Z");
+    expect(respeitaAntecedenciaMinima(agora, inicio, 30)).toBe(true);
+    expect(respeitaAntecedenciaMinima(agora, inicio, 120)).toBe(false);
+    expect(respeitaAntecedenciaMinima(agora, new Date(agora.getTime() + 30 * 60_000), 30)).toBe(true);
+    expect(respeitaAntecedenciaMinima(agora, new Date(agora.getTime() + 30 * 60_000 - 1), 30)).toBe(false);
+  });
   it("remove horários que cruzam bloqueios ou ocupações", () => {
     const horarios = gerarHorariosDisponiveis({
       janelas: [{ inicioMinutos: 8 * 60, fimMinutos: 12 * 60 }],

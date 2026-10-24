@@ -1,9 +1,12 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createHash } from "node:crypto";
 
 const d = vi.hoisted(() => ({
   sessao: vi.fn(), perfil: vi.fn(), servicos: vi.fn(), horarios: vi.fn(),
   atualizarSessao: vi.fn(), criarEntrega: vi.fn(), criarReserva: vi.fn(), reservas: vi.fn(),
   equipe: vi.fn(),
+  erroTransacao: null as unknown,
+  buscarIntegracao: vi.fn(),
 }));
 vi.mock("@/compartilhado/prisma", () => {
   const prisma = {
@@ -13,10 +16,13 @@ vi.mock("@/compartilhado/prisma", () => {
     membroEquipe: { findMany: d.equipe },
     reserva: { findMany: d.reservas },
     eventoWhatsAppRecebido: { create: vi.fn(async () => ({ id: "evento" })), update: vi.fn(), updateMany: vi.fn() },
-    integracaoWhatsApp: { update: vi.fn() },
+    integracaoWhatsApp: { update: vi.fn(), findUnique: d.buscarIntegracao },
     entregaMensagemWhatsApp: { create: d.criarEntrega },
   };
-  return { obterPrisma: () => ({ ...prisma, $transaction: async (fn: (tx: typeof prisma) => unknown) => fn(prisma) }) };
+  return { obterPrisma: () => ({ ...prisma, $transaction: async (fn: (tx: typeof prisma) => unknown) => {
+    if (d.erroTransacao) { const erro = d.erroTransacao; d.erroTransacao = null; throw erro; }
+    return fn(prisma);
+  } }) };
 });
 vi.mock("@/modulos/agenda/consultas", () => ({ calcularHorariosDisponiveis: d.horarios }));
 vi.mock("@/modulos/agenda/ciclo-reserva", () => ({ cicloReserva: { criar: d.criarReserva } }));
@@ -35,6 +41,9 @@ async function enviar(etapa: string, texto: string, dadosTemporarios: object = {
 describe("conversa de agendamento", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    d.erroTransacao = null;
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-09-25T18:12:00Z"));
     d.perfil.mockResolvedValue({ id: "perfil", slug: "perfil", nomePublico: "Studio", fusoHorario: "America/Maceio" });
     d.atualizarSessao.mockResolvedValue({ count: 1 });
     d.criarEntrega.mockResolvedValue({ id: "entrega" });
@@ -42,6 +51,7 @@ describe("conversa de agendamento", () => {
     d.servicos.mockResolvedValue([]);
     d.equipe.mockResolvedValue([]);
   });
+  afterEach(() => { vi.useRealTimers(); vi.unstubAllEnvs(); });
   it("pergunta o profissional depois de escolher os serviços", async () => {
     d.servicos.mockResolvedValue([{ id: "corte", nome: "Corte", duracaoMinutos: 30, intervaloAposMinutos: 0, precoCentavos: 3000, regraCobranca: "PRESENCIAL", tipoLocal: "ENDERECO_FIXO" }]);
     d.equipe.mockResolvedValue([{ id: "ana", nome: "Ana", ativo: true, atendeTodosServicos: true, servicos: [] }]);
@@ -95,13 +105,13 @@ describe("conversa de agendamento", () => {
   it.each(["hoje", "HOJE", "hj", "pra hoje"])("aceita %s e consulta horários de hoje", async (texto) => {
     d.horarios.mockResolvedValue([{ inicio: "2026-09-25T20:00:00.000Z" }]);
     const resposta = await enviar("ESCOLHENDO_DATA", texto, { servicoIds: ["servico"] });
-    expect(d.horarios).toHaveBeenCalled();
+    expect(d.horarios).toHaveBeenCalledWith("perfil", ["servico"], "2026-09-25", null, null);
     expect(resposta).toContain("Escolha um dos horários disponíveis");
   });
   it.each(["amanhã", "amanha", "pra amanhã"])("aceita %s e consulta horários de amanhã", async (texto) => {
     d.horarios.mockResolvedValue([{ inicio: "2026-09-26T20:00:00.000Z" }]);
     const resposta = await enviar("ESCOLHENDO_DATA", texto, { servicoIds: ["servico"] });
-    expect(d.horarios).toHaveBeenCalled();
+    expect(d.horarios).toHaveBeenCalledWith("perfil", ["servico"], "2026-09-26", null, null);
     expect(resposta).toContain("Escolha um dos horários disponíveis");
   });
   it("oferece amanhã proativamente quando não há mais horários hoje", async () => {
@@ -281,5 +291,51 @@ describe("conversa de agendamento", () => {
     const resposta = await enviar("CONFIRMANDO_ARREDONDAMENTO", "10:30", dados);
     expect(resposta).toContain("Horário escolhido: 26/09/2026, 10:30");
     expect(resposta).toContain("informe seu nome completo");
+  });
+
+  it("entende data sem ano usando o calendário local do profissional", async () => {
+    await enviar("ESCOLHENDO_DATA", "25/09", { servicoIds: ["servico"] });
+    expect(d.horarios).toHaveBeenCalledWith("perfil", ["servico"], "2026-09-25", null, null);
+  });
+  it("mantém a grade inteira para escolher um horário além das primeiras 16 opções", async () => {
+    const horarios = Array.from({ length: 20 }, (_, indice) => ({ inicio: new Date(Date.UTC(2026, 8, 26, 12, indice * 30)).toISOString() }));
+    d.horarios.mockResolvedValue(horarios);
+    await enviar("ESCOLHENDO_DATA", "26/09", { servicoIds: ["servico"] });
+    const dados = d.atualizarSessao.mock.calls[0][0].data.dadosTemporarios;
+    expect(dados.horariosDisponiveis).toEqual(horarios.map(({ inicio }) => inicio));
+    d.atualizarSessao.mockClear(); d.criarEntrega.mockClear();
+    expect(await enviar("ESCOLHENDO_HORARIO", "18h", dados)).toContain("18:00");
+    expect(d.atualizarSessao).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ etapa: "SOLICITANDO_NOME", dadosTemporarios: expect.objectContaining({ inicio: "2026-09-26T21:00:00.000Z" }) }) }));
+  });
+  it.each(["NÃO", "OUTRO"])("%s recusa arredondamento sem criar reserva", async (texto) => {
+    await enviar("CONFIRMANDO_ARREDONDAMENTO", texto, { servicoIds: ["servico"], horarioSugerido: "2026-09-26T13:00:00Z", horariosDisponiveis: ["2026-09-26T13:00:00Z"] });
+    expect(d.atualizarSessao).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ etapa: "ESCOLHENDO_HORARIO" }) }));
+    expect(d.criarReserva).not.toHaveBeenCalled();
+  });
+
+  it.each(["23P01", "40P01", "40001"])("conflito Prisma %s no ciclo real vira resposta do bot e HTTP 200", async (code) => {
+    d.perfil.mockResolvedValue({
+      id: "perfil", slug: "studio", nomePublico: "Studio", categoria: "BARBEARIA", telefoneWhatsapp: "5579999999999", cidade: "Lagarto", estado: "SE", fusoHorario: "America/Maceio",
+      instrucoesCobrancaExterna: null, servicos: [{ regraCobranca: "PRESENCIAL" }], janelasAtendimento: [{ id: "janela" }],
+      assinatura: { estado: "ATIVA", fimTeste: new Date("2026-01-01"), fimPeriodoAtual: new Date("2099-01-01") },
+    });
+    const real = await vi.importActual<typeof import("@/modulos/agenda/ciclo-reserva")>("@/modulos/agenda/ciclo-reserva");
+    d.erroTransacao = { code: "P2010", meta: { code } };
+    d.criarReserva.mockImplementationOnce(real.cicloReserva.criar);
+    vi.stubEnv("WHATSAPP_BOT_ENABLED", "true");
+    const segredo = "segredo_sintetico_do_webhook_1234567890";
+    d.buscarIntegracao.mockResolvedValue({ id: "integracao", perfilProfissionalId: "perfil", nomeInstancia: "instancia", codigoAtivacaoPublico: "codigo_correto", estado: "CONECTADA", botAtivo: true, segredoWebhookHash: createHash("sha256").update(segredo).digest("hex") });
+    d.sessao.mockResolvedValue({ id: "sessao", etapa: "SOLICITANDO_NOME", dadosTemporarios: { servicoIds: ["servico"], inicio: "2026-09-26T13:00:00Z" }, atualizadoEm: new Date(), expiraEm: new Date(Date.now() + 60_000) });
+    const { POST } = await import("@/app/api/webhooks/whatsapp/route");
+    const resposta = await POST(new Request("https://app.example.invalid/api/webhooks/whatsapp", {
+      method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${segredo}` },
+      body: JSON.stringify({ event: "messages.upsert", instance: "instancia", data: { key: { remoteJid: "5579999999999@s.whatsapp.net", fromMe: false, id: "mensagem" }, message: { conversation: "Ana Silva" } } }),
+    }));
+    expect(resposta.status).toBe(200);
+    expect(await resposta.json()).toEqual({ estado: "processado" });
+    const texto = d.criarEntrega.mock.calls[0][0].data.texto;
+    expect(texto).toMatch(/horário não está mais disponível|dados mudaram/);
+    expect(texto).not.toMatch(/P2010|23P01|40P01|40001/);
+    expect(d.criarEntrega).toHaveBeenCalledOnce();
   });
 });

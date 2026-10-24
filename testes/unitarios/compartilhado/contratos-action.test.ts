@@ -32,4 +32,20 @@ describe("contrato compartilhado das Actions", () => {
       },
     });
   });
+
+  // Regressões P2010 registradas nos testes de fogo do Antigravity.
+  it.each([
+    { code: "P2010", meta: { code: "23P01" } },
+    { code: "P2010", meta: { database_error: "Reserva_sem_sobreposicao_ativa" } },
+    { code: "P2010", meta: { code: "40P01" } },
+    { code: "P2010", meta: { code: "40001" } },
+    { code: "P2034" },
+  ])("traduz conflito do banco %j em erro recuperável", async (erro) => {
+    const resultado = await executarComValidacao(z.object({}), {}, async () => { throw erro; });
+    expect(resultado).toMatchObject({ sucesso: false, erro: { codigo: "CONFLITO" } });
+    if (!resultado.sucesso) {
+      expect(resultado.erro.mensagem).toMatch(/horário|tente novamente/);
+      expect(resultado.erro.mensagem).not.toMatch(/P2010|23P01|40P01|40001|P2034/);
+    }
+  });
 });

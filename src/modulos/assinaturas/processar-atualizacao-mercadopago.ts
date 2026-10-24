@@ -2,15 +2,36 @@ import type { Prisma } from "@/gerado/prisma/client";
 
 import { obterPrisma } from "@/compartilhado/prisma";
 import type { AtualizacaoAssinaturaMercadoPago } from "@/compartilhado/mercadopago";
+import { PLANO_ANUAL, PLANO_MENSAL } from "@/modulos/assinaturas/plano";
 
-type BancoAssinaturas = Pick<Prisma.TransactionClient, "assinatura">;
+type BancoAssinaturas = Pick<Prisma.TransactionClient, "assinatura" | "eventoMercadoPagoRecebido">;
 
 export async function processarAtualizacaoAssinaturaMercadoPago(
   atualizacao: AtualizacaoAssinaturaMercadoPago,
   banco?: BancoAssinaturas,
 ): Promise<boolean> {
-  banco ??= await obterPrisma();
   if (!atualizacao.estado) return false;
+  const isPix = atualizacao.metodoPagamento === "pix";
+  if (isPix) {
+    const precoEsperado = atualizacao.diasAdicionaisPix === 30
+      ? PLANO_MENSAL.precoCentavos
+      : atualizacao.diasAdicionaisPix === 365 ? PLANO_ANUAL.precoCentavos : null;
+    if (!atualizacao.pagamentoPixId || atualizacao.estado !== "ATIVA" ||
+        !precoEsperado || atualizacao.moedaFatura !== "BRL" ||
+        atualizacao.valorFaturaCentavos !== precoEsperado) {
+      throw new Error("Identificador, valor ou moeda do pagamento Pix da assinatura inválido.");
+    }
+  }
+  if (!banco) {
+    const prisma = await obterPrisma();
+    if (isPix) {
+      return prisma.$transaction(
+        (transacao) => processarAtualizacaoAssinaturaMercadoPago(atualizacao, transacao),
+        { isolationLevel: "Serializable" },
+      );
+    }
+    banco = prisma;
+  }
   const filtrosOr = [
     ...(atualizacao.perfilProfissionalId
       ? [{ perfilProfissionalId: atualizacao.perfilProfissionalId }]
@@ -33,6 +54,7 @@ export async function processarAtualizacaoAssinaturaMercadoPago(
       mercadoPagoPreapprovalId: true,
       fimPeriodoAtual: true,
       fimTeste: true,
+      ultimoEventoMercadoPagoId: true,
     },
   });
 
@@ -48,8 +70,6 @@ export async function processarAtualizacaoAssinaturaMercadoPago(
     return false;
   }
 
-  const isPix = atualizacao.metodoPagamento === "pix";
-
   if (!isPix) {
     if (
       !assinatura.mercadoPagoPreapprovalId &&
@@ -64,6 +84,31 @@ export async function processarAtualizacaoAssinaturaMercadoPago(
     assinatura.perfilProfissionalId !== atualizacao.perfilProfissionalId
   ) {
     return false;
+  }
+
+  const reciboPix = isPix ? {
+    id: `credito_pix:${atualizacao.pagamentoPixId}`,
+    tipo: "credito_pix",
+    objetoId: atualizacao.pagamentoPixId!,
+    estado: "PROCESSADO" as const,
+    criadoMercadoPagoEm: atualizacao.eventoCriadoEm,
+    processadoEm: new Date(),
+    tentativas: 1,
+  } : null;
+  if (reciboPix) {
+    const jaProcessado = await banco.eventoMercadoPagoRecebido.findFirst({
+      where: { OR: [
+        { id: reciboPix.id },
+        { tipo: "payment", objetoId: reciboPix.objetoId, estado: "PROCESSADO" },
+      ] },
+      select: { id: true },
+    });
+    if (jaProcessado) return false;
+    // Preserva créditos feitos pelo polling anterior à existência do recibo durável.
+    if (assinatura.ultimoEventoMercadoPagoId === `payment_${reciboPix.objetoId}`) {
+      await banco.eventoMercadoPagoRecebido.create({ data: reciboPix });
+      return false;
+    }
   }
 
   if (
@@ -133,5 +178,9 @@ export async function processarAtualizacaoAssinaturaMercadoPago(
     },
   });
 
+  if (atualizadas.count === 1 && reciboPix) {
+    // A PK do recibo e o crédito são persistidos na mesma transação serializável.
+    await banco.eventoMercadoPagoRecebido.create({ data: reciboPix });
+  }
   return atualizadas.count === 1;
 }

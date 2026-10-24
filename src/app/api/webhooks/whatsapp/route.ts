@@ -3,6 +3,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { ZodError } from "zod";
 
+import { CorpoRequisicaoMuitoGrande, lerCorpoLimitado } from "@/compartilhado/corpo-requisicao";
 import { obterPrisma } from "@/compartilhado/prisma";
 import { variosBancos } from "@/compartilhado/config-bancos";
 import { executarNoBanco } from "@/compartilhado/contexto-banco";
@@ -14,8 +15,6 @@ import {
   ErroTemporarioWhatsApp,
   processarEventoWhatsApp,
 } from "@/modulos/integracoes/whatsapp/processar-evento";
-
-const LIMITE_CORPO_BYTES = 256 * 1_024;
 
 export const runtime = "nodejs";
 
@@ -39,24 +38,28 @@ export async function POST(requisicao: Request) {
     return resposta("indisponivel", 503);
   }
 
+  const autorizacao = requisicao.headers.get("authorization");
+  if (!autorizacao) return resposta("nao_autenticado", 401);
+  if (!/^Bearer [A-Za-z0-9_-]{32,128}$/.test(autorizacao)) {
+    return resposta("nao_autorizado", 403);
+  }
+
   const tipoConteudo = requisicao.headers.get("content-type")?.split(";", 1)[0].trim();
   if (tipoConteudo !== "application/json") {
     return resposta("tipo_de_conteudo_invalido", 400);
   }
 
-  const tamanhoDeclarado = Number(requisicao.headers.get("content-length") ?? 0);
-  if (Number.isFinite(tamanhoDeclarado) && tamanhoDeclarado > LIMITE_CORPO_BYTES) {
-    return resposta("corpo_muito_grande", 413);
-  }
-
-  const bytes = await requisicao.arrayBuffer();
-  if (bytes.byteLength > LIMITE_CORPO_BYTES) {
-    return resposta("corpo_muito_grande", 413);
+  let corpoTexto: string;
+  try {
+    corpoTexto = await lerCorpoLimitado(requisicao);
+  } catch (erro) {
+    if (erro instanceof CorpoRequisicaoMuitoGrande) return resposta("corpo_muito_grande", 413);
+    throw erro;
   }
 
   let payload: unknown;
   try {
-    payload = JSON.parse(new TextDecoder().decode(bytes)) as unknown;
+    payload = JSON.parse(corpoTexto) as unknown;
   } catch {
     return resposta("json_invalido", 400);
   }
@@ -67,12 +70,6 @@ export async function POST(requisicao: Request) {
   } catch (erro) {
     if (erro instanceof ZodError) return resposta("evento_invalido", 422);
     return resposta("evento_invalido", 400);
-  }
-
-  const autorizacao = requisicao.headers.get("authorization");
-  if (!autorizacao) return resposta("nao_autenticado", 401);
-  if (!/^Bearer [A-Za-z0-9_-]{32,128}$/.test(autorizacao)) {
-    return resposta("nao_autorizado", 403);
   }
 
   const nomeInstancia =

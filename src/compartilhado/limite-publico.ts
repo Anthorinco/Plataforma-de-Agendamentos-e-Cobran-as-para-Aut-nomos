@@ -25,20 +25,20 @@ function extrairUltimoIpValido(valor: string | null | undefined): string | null 
 
 export function obterOrigemConfiavel(
   cabecalhos: Pick<Headers, "get">,
+  cabecalhoConfiavel = process.env.ORIGEM_IP_CABECALHO?.trim() ||
+    (process.env.VERCEL === "1" ? "x-vercel-forwarded-for" : ""),
 ): string {
-  const ipVercel = extrairPrimeiroIpValido(cabecalhos.get("x-vercel-forwarded-for"));
-  if (ipVercel) return ipVercel;
-
-  const ipCloudflare = extrairPrimeiroIpValido(cabecalhos.get("cf-connecting-ip"));
-  if (ipCloudflare) return ipCloudflare;
-
-  const ipReal = extrairPrimeiroIpValido(cabecalhos.get("x-real-ip"));
-  if (ipReal) return ipReal;
-
-  const ipForwarded = extrairUltimoIpValido(cabecalhos.get("x-forwarded-for"));
-  if (ipForwarded) return ipForwarded;
-
-  return "origem-desconhecida";
+  const nome = cabecalhoConfiavel.trim().toLowerCase();
+  if (!["x-vercel-forwarded-for", "cf-connecting-ip", "x-real-ip", "x-forwarded-for"].includes(nome)) {
+    return "origem-desconhecida";
+  }
+  // O ingress deve sobrescrever este header e impedir acesso direto à origem.
+  // Nunca troca para outro header fornecido pelo cliente se o selecionado faltar.
+  const valor = cabecalhos.get(nome);
+  const ip = nome === "x-forwarded-for"
+    ? extrairUltimoIpValido(valor)
+    : extrairPrimeiroIpValido(valor);
+  return ip ?? "origem-desconhecida";
 }
 
 export function calcularInicioJanela(

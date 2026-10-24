@@ -1,4 +1,5 @@
 import { ErroAplicacao } from "@/compartilhado/erro-aplicacao";
+import { CorpoRequisicaoMuitoGrande, lerCorpoLimitado } from "@/compartilhado/corpo-requisicao";
 import { validarAssinaturaWebhookMercadoPago } from "@/compartilhado/mercadopago";
 import { normalizarEventoAssinaturaMercadoPago } from "@/compartilhado/mercadopago";
 import { bancosConfigurados, variosBancos } from "@/compartilhado/config-bancos";
@@ -12,19 +13,9 @@ import {
 
 export const runtime = "nodejs";
 
-const MAX_PAYLOAD_BYTES = 256 * 1_024;
-
 export async function POST(request: Request): Promise<Response> {
   try {
-    const tamanhoHeader = Number(request.headers.get("content-length") ?? 0);
-    if (Number.isFinite(tamanhoHeader) && tamanhoHeader > MAX_PAYLOAD_BYTES) {
-      return Response.json({ recebido: false, erro: "Payload muito grande" }, { status: 413 });
-    }
-
-    const corpoTexto = await request.text();
-    if (Buffer.byteLength(corpoTexto, "utf8") > MAX_PAYLOAD_BYTES) {
-      return Response.json({ recebido: false, erro: "Payload muito grande" }, { status: 413 });
-    }
+    const corpoTexto = await lerCorpoLimitado(request);
 
     let corpoJson: EventoMercadoPagoPayload;
     try {
@@ -85,6 +76,9 @@ export async function POST(request: Request): Promise<Response> {
       processado: resultado === "PROCESSADO" || resultado === "REPETIDO",
     });
   } catch (erro) {
+    if (erro instanceof CorpoRequisicaoMuitoGrande) {
+      return Response.json({ recebido: false, erro: "Payload muito grande" }, { status: 413 });
+    }
     if (erro instanceof ErroAplicacao) {
       const status = erro.codigo === "DADOS_INVALIDOS" ? 400 : 503;
       return Response.json({ recebido: false, erro: erro.message }, { status });

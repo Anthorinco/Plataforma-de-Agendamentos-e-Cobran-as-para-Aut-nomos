@@ -1,0 +1,448 @@
+{
+  "versao": 1,
+  "fontes": {
+    "codex-auditoria": {
+      "origem": "Codex",
+      "referencia": "/home/anthoni/.codex/memories/rollout_summaries/2026-10-10T01-38-51-WyRN-agendaja_auditoria_correcoes_pix_painel_formulario.md",
+      "linhas": "15-58"
+    },
+    "codex-seguranca": {
+      "origem": "Codex",
+      "referencia": "/home/anthoni/.codex/memories/rollout_summaries/2026-09-28T17-38-58-NsUH-agendaja_seguranca_dependencias_e_503_hostinger.md",
+      "linhas": "14-21"
+    },
+    "codex-dependencias": {
+      "origem": "Codex",
+      "referencia": "/home/anthoni/.codex/memories/MEMORY.md",
+      "linhas": "1666-1671"
+    },
+    "codex-classificador": {
+      "origem": "Codex",
+      "referencia": "/home/anthoni/.codex/memories/rollout_summaries/2026-10-01T18-56-14-0y9h-codex_classifier_codex_only_routing_and_mcp_activation.md"
+    },
+    "codex-unicode": {
+      "origem": "Codex",
+      "referencia": "/home/anthoni/.codex/memories/rollout_summaries/2026-10-05T02-55-34-9guP-codex_classifier_explicit_fast_mode.md",
+      "linhas": "29"
+    },
+    "antigravity-pagamentos": {
+      "origem": "Antigravity",
+      "referencia": "/home/anthoni/.gemini/antigravity/brain/38a82fa8-11f4-4214-bcc1-ec005454c24d/backup-planejamento/Planejamento/MIGRACAO-STRIPE-PARA-MERCADOPAGO.md",
+      "linhas": "12-30"
+    },
+    "antigravity-concorrencia": {
+      "origem": "Antigravity",
+      "referencia": "/home/anthoni/.gemini/antigravity/brain/38a82fa8-11f4-4214-bcc1-ec005454c24d/backup-planejamento/Planejamento/Relatorio-Testes-De-Fogo-e-Desempenho.md",
+      "linhas": "185-191"
+    },
+    "ai-datas": {
+      "origem": "ai-memory",
+      "workspace": "default",
+      "project": "agendaja",
+      "referencia": "decisions/agendamento-mesmo-dia-e-antecedencia-minima.md"
+    },
+    "ai-grade": {
+      "origem": "ai-memory",
+      "workspace": "default",
+      "project": "agendaja",
+      "referencia": "decisions/fluxo-whatsapp-grade-e-arredondamento.md"
+    },
+    "ai-24h": {
+      "origem": "ai-memory",
+      "workspace": "default",
+      "project": "agendaja",
+      "referencia": "decisions/padronizacao-horarios-24h.md"
+    },
+    "ai-clerk": {
+      "origem": "ai-memory",
+      "workspace": "default",
+      "project": "agendaja",
+      "referencia": "decisions/webhook-clerk-exclusao-perfil.md"
+    },
+    "ai-metricas": {
+      "origem": "ai-memory",
+      "workspace": "default",
+      "project": "agendaja",
+      "referencia": "decisions/metricas-ga4-clarity-consentimento.md"
+    },
+    "ai-whatsapp": {
+      "origem": "ai-memory",
+      "workspace": "default",
+      "project": "agendaja",
+      "referencia": "modules/whatsapp-integration.md"
+    },
+    "auditoria-atual": {
+      "origem": "Auditoria desta conversa",
+      "referencia": "/home/anthoni/security-audit-skill/AgendaJA/run-1/CORRECOES.md"
+    }
+  },
+  "casos": [
+    {
+      "id": "PIX-01",
+      "tipo": "bug",
+      "problema": "Pix sem identificação do proprietário era aceito",
+      "fonte": "codex-auditoria",
+      "testes": [
+        "testes/unitarios/assinaturas/acoes-assinaturas.test.ts"
+      ],
+      "verifica": "pending/approved sem dono, outro perfil e dono correto"
+    },
+    {
+      "id": "PIX-02",
+      "tipo": "bug",
+      "problema": "Polling e webhook podiam creditar o mesmo Pix novamente",
+      "fonte": "auditoria-atual",
+      "testes": [
+        "testes/unitarios/assinaturas/credito-pix-idempotente.test.ts"
+      ],
+      "verifica": "duas ordens de entrega, pagamentos intercalados e rollback do recibo"
+    },
+    {
+      "id": "UI-01",
+      "tipo": "bug",
+      "problema": "React 19.3 apagava o formulário após falha lógica ou de rede",
+      "fonte": "codex-auditoria",
+      "testes": [
+        "testes/regressoes/browser/fluxos.spec.ts"
+      ],
+      "verifica": "campos preservados, Enter, validação nativa, pendência, foco, token captcha e destino de sucesso"
+    },
+    {
+      "id": "PAINEL-01",
+      "tipo": "bug",
+      "problema": "Próximos atendimentos misturavam recorte financeiro e agenda futura",
+      "fonte": "codex-auditoria",
+      "testes": [
+        "testes/unitarios/interface/reservas-pendentes-painel.test.ts"
+      ],
+      "verifica": "janela móvel de sete dias, ativos não expirados, ordem, limite quatro e falha distinta de vazio"
+    },
+    {
+      "id": "AVAL-01",
+      "tipo": "bug",
+      "problema": "Mais de uma avaliação por atendimento",
+      "fonte": "codex-seguranca",
+      "testes": [
+        "testes/unitarios/perfis/avaliacao-unica-regressoes.test.ts",
+        "testes/unitarios/perfis/perfis.test.ts"
+      ],
+      "verifica": "vínculo reservaId, P2002 concorrente, reserva concluída do perfil e comprovante obrigatório"
+    },
+    {
+      "id": "SEO-01",
+      "tipo": "bug",
+      "problema": "Sitemap anunciava perfis sem condições de publicação",
+      "fonte": "codex-seguranca",
+      "testes": [
+        "testes/unitarios/perfis/sitemap-regressoes.test.ts"
+      ],
+      "verifica": "sem serviço/grade/assinatura, teste ou período vencido; banco único e catálogo de shards"
+    },
+    {
+      "id": "SEO-02",
+      "tipo": "invariante",
+      "problema": "Contas de demonstração não devem aparecer no catálogo público",
+      "fonte": "codex-seguranca",
+      "testes": [
+        "testes/unitarios/perfis/sitemap-regressoes.test.ts"
+      ],
+      "verifica": "filtro SQL e slugs de demonstração, inclusive maiúsculas, no catálogo"
+    },
+    {
+      "id": "OPS-01",
+      "tipo": "bug",
+      "problema": "Restauração dependia de segredos fixos e SSH sem host verificado",
+      "fonte": "codex-seguranca",
+      "testes": [
+        "testes/regressoes/operacao.test.mjs"
+      ],
+      "verifica": "arquivos externos obrigatórios, modo 600, StrictHostKeyChecking=yes e known_hosts; SSH/SCP falsos"
+    },
+    {
+      "id": "OPS-02",
+      "tipo": "invariante",
+      "problema": "Scanner deve detectar os formatos históricos de credenciais",
+      "fonte": "codex-seguranca",
+      "testes": [
+        "testes/regressoes/operacao.test.mjs"
+      ],
+      "verifica": "Stripe, Mercado Pago, Resend, cloudflared e PostgreSQL sintéticos; placeholders permitidos"
+    },
+    {
+      "id": "DEPS-01",
+      "tipo": "bug",
+      "problema": "Versões vulneráveis históricas de brace-expansion na árvore",
+      "fonte": "codex-dependencias",
+      "testes": [
+        "testes/regressoes/operacao.test.mjs"
+      ],
+      "verifica": "lock mantém correções históricas 1.1.21/5.0.12 ou versão posterior revisável; não é auditoria de CVEs atuais"
+    },
+    {
+      "id": "TOOL-01",
+      "tipo": "bug",
+      "problema": "Classificador ocultava model_not_found enviado como JSON no stdout",
+      "fonte": "codex-classificador",
+      "testes": [
+        "testes/regressoes/operacao.test.mjs"
+      ],
+      "verifica": "smoke existente com CLI falsa: erro explícito, sem fallback para outro modelo"
+    },
+    {
+      "id": "TOOL-02",
+      "tipo": "bug",
+      "problema": "URL.pathname deixava Á codificado e quebrava o subprocesso",
+      "fonte": "codex-unicode",
+      "testes": [
+        "testes/regressoes/operacao.test.mjs"
+      ],
+      "verifica": "smoke executa hook por fileURLToPath no checkout AgendaJÁ"
+    },
+    {
+      "id": "CONC-01",
+      "tipo": "bug",
+      "problema": "P2010/23P01 vazava do ciclo ao bot como falha temporária",
+      "fonte": "antigravity-concorrencia",
+      "testes": [
+        "testes/unitarios/integracoes/fluxo-whatsapp.test.ts",
+        "testes/unitarios/compartilhado/contratos-action.test.ts"
+      ],
+      "verifica": "rota HTTP real → bot real → ciclo real recebe P2010; produz resposta amigável e HTTP 200"
+    },
+    {
+      "id": "CONC-02",
+      "tipo": "bug",
+      "problema": "Deadlock/serialization P2010 não viravam conflito recuperável",
+      "fonte": "antigravity-concorrencia",
+      "testes": [
+        "testes/unitarios/integracoes/fluxo-whatsapp.test.ts",
+        "testes/unitarios/compartilhado/contratos-action.test.ts"
+      ],
+      "verifica": "40P01/40001 no ciclo real chegam a HTTP 200; tradução das Actions e P2034 preservados"
+    },
+    {
+      "id": "MP-01",
+      "tipo": "bug",
+      "problema": "Checkout usava fluxo com plano associado incompatível",
+      "fonte": "antigravity-pagamentos",
+      "testes": [
+        "testes/unitarios/assinaturas/contratos-mercadopago-regressoes.test.ts"
+      ],
+      "verifica": "POST /preapproval sem plano, status pending e validação da resposta"
+    },
+    {
+      "id": "MP-02",
+      "tipo": "bug",
+      "problema": "Valor anunciado e cobrado divergiam; pagador precisava ser o autenticado",
+      "fonte": "antigravity-pagamentos",
+      "testes": [
+        "testes/unitarios/assinaturas/acoes-assinaturas.test.ts",
+        "testes/unitarios/assinaturas/contratos-mercadopago-regressoes.test.ts",
+        "testes/unitarios/interface/componentes-frontend.test.ts"
+      ],
+      "verifica": "mensal 3990/anual 35880 centavos, ciclos 1/12 meses, e-mail autenticado e preço na tela"
+    },
+    {
+      "id": "MP-03",
+      "tipo": "bug",
+      "problema": "Checkouts simultâneos podiam vincular contratações concorrentes",
+      "fonte": "antigravity-pagamentos",
+      "testes": [
+        "testes/unitarios/assinaturas/acoes-assinaturas.test.ts"
+      ],
+      "verifica": "vinculação condicional perdida cancela somente checkout excedente; reuso pendente e troca de ciclo"
+    },
+    {
+      "id": "MP-04",
+      "tipo": "bug",
+      "problema": "Cancelamento precisava usar canceled e aguardar confirmação",
+      "fonte": "antigravity-pagamentos",
+      "testes": [
+        "testes/unitarios/assinaturas/contratos-mercadopago-regressoes.test.ts",
+        "testes/unitarios/assinaturas/acoes-assinaturas.test.ts"
+      ],
+      "verifica": "PUT com canceled; resposta divergente não é sucesso"
+    },
+    {
+      "id": "MP-05",
+      "tipo": "bug",
+      "problema": "Fatura e assinatura precisavam ser correlacionadas pelos IDs corretos",
+      "fonte": "antigravity-pagamentos",
+      "testes": [
+        "testes/unitarios/assinaturas/contratos-mercadopago-regressoes.test.ts"
+      ],
+      "verifica": "authorized_payments/id e busca payment_id, ignora resultado de outro pagamento"
+    },
+    {
+      "id": "MP-06",
+      "tipo": "bug",
+      "problema": "Autorização ou retorno de checkout não comprovam período pago",
+      "fonte": "antigravity-pagamentos",
+      "testes": [
+        "testes/unitarios/assinaturas/contratos-mercadopago-regressoes.test.ts"
+      ],
+      "verifica": "authorized sem fatura, pending/rejected/refunded não ativam; approved exige fim do período"
+    },
+    {
+      "id": "MP-07",
+      "tipo": "bug",
+      "problema": "Ativação precisava conferir oferta, moeda e recorrência",
+      "fonte": "antigravity-pagamentos",
+      "testes": [
+        "testes/unitarios/assinaturas/processar-evento-mercadopago.test.ts"
+      ],
+      "verifica": "rejeita plano legado, valor de fatura/recorrência, USD, ciclo e unidade incorretos; aceita mensal/anual"
+    },
+    {
+      "id": "MP-08",
+      "tipo": "bug",
+      "problema": "Rotina de expiração podia sobrescrever renovação concorrente",
+      "fonte": "antigravity-pagamentos",
+      "testes": [
+        "testes/unitarios/assinaturas/acoes-assinaturas.test.ts"
+      ],
+      "verifica": "guarda de estado/vencimento e releitura da assinatura renovada"
+    },
+    {
+      "id": "MP-09",
+      "tipo": "bug",
+      "problema": "Vitalício sem cobrança externa recebia ação de cancelamento inadequada",
+      "fonte": "antigravity-pagamentos",
+      "testes": [
+        "testes/unitarios/assinaturas/acoes-assinaturas.test.ts",
+        "testes/unitarios/interface/componentes-frontend.test.ts"
+      ],
+      "verifica": "UI sem cancelar renovação nem portal falso; Action não chama provedor"
+    },
+    {
+      "id": "WA-01",
+      "tipo": "bug",
+      "problema": "Bot rejeitava hoje/hj/amanhã e data sem ano",
+      "fonte": "ai-datas",
+      "testes": [
+        "testes/unitarios/integracoes/fluxo-whatsapp.test.ts"
+      ],
+      "verifica": "relógio fixo, datas exatas no fuso, data+hora combinadas e sugestão de amanhã"
+    },
+    {
+      "id": "WA-02",
+      "tipo": "bug",
+      "problema": "Antecedência padrão excessiva bloqueava a tarde do mesmo dia",
+      "fonte": "ai-datas",
+      "testes": [
+        "testes/unitarios/agenda/agenda.test.ts"
+      ],
+      "verifica": "caso 15:12→17:00 com 30 min; respeita 120 explícitos e fronteira exata de 30 min"
+    },
+    {
+      "id": "WA-03",
+      "tipo": "bug",
+      "problema": "Grade truncada impedia escolher horários da tarde",
+      "fonte": "ai-grade",
+      "testes": [
+        "testes/unitarios/integracoes/fluxo-whatsapp.test.ts"
+      ],
+      "verifica": "salva 20 horários e escolhe 18h fora das primeiras 16 opções; entrada livre e 5 horas"
+    },
+    {
+      "id": "WA-04",
+      "tipo": "invariante",
+      "problema": "Arredondamento exige aceitação explícita do cliente",
+      "fonte": "ai-grade",
+      "testes": [
+        "testes/unitarios/integracoes/fluxo-whatsapp.test.ts"
+      ],
+      "verifica": "10:10→10:00 pede confirmação; SIM, NÃO/OUTRO e outro horário"
+    },
+    {
+      "id": "HORA-01",
+      "tipo": "bug",
+      "problema": "Formato 12h variava entre ambientes e superfícies",
+      "fonte": "ai-24h",
+      "testes": [
+        "testes/unitarios/compartilhado/formatacao.test.ts",
+        "testes/unitarios/agenda/exportacao-regressoes.test.ts",
+        "testes/unitarios/integracoes/fluxo-whatsapp.test.ts",
+        "testes/regressoes/browser/fluxos.spec.ts"
+      ],
+      "verifica": "00:00 e 17:00 em helpers/CSV/bot; seleção de 17:00 com navegador en-US"
+    },
+    {
+      "id": "CLERK-01",
+      "tipo": "invariante",
+      "problema": "Exclusão deve respeitar histórico → reservas → perfil na transação",
+      "fonte": "ai-clerk",
+      "testes": [
+        "testes/unitarios/http/webhook-clerk.test.ts"
+      ],
+      "verifica": "ordem de operações, permissão local do trigger, transação e rejeição de assinatura inválida"
+    },
+    {
+      "id": "METRICA-01",
+      "tipo": "invariante",
+      "problema": "Métricas só após opt-in institucional e revogação efetiva",
+      "fonte": "ai-metricas",
+      "testes": [
+        "testes/regressoes/browser/fluxos.spec.ts",
+        "testes/unitarios/interface/consentimento-metricas.test.ts"
+      ],
+      "verifica": "sem scripts antes de aceitar, fora de rotas sensíveis/query, navegação SPA forçada a documento, revogação/limpeza/reload"
+    },
+    {
+      "id": "WA-05",
+      "tipo": "invariante",
+      "problema": "Contato público permanece disponível sem bot",
+      "fonte": "ai-whatsapp",
+      "testes": [
+        "testes/unitarios/perfis/whatsapp-publico-regressoes.test.ts"
+      ],
+      "verifica": "sem integração, desconectado ou bot off mantém link e botão; conectado usa número/código da instância"
+    },
+    {
+      "id": "WA-06",
+      "tipo": "invariante",
+      "problema": "Notificação tem fallback de WhatsApp para e-mail",
+      "fonte": "ai-whatsapp",
+      "testes": [
+        "testes/unitarios/notificacoes/notificacoes-entregas.test.ts",
+        "testes/unitarios/notificacoes/novas-notificacoes.test.ts"
+      ],
+      "verifica": "transporte simulado; entrega/falha/retentativa e canais preservados"
+    },
+    {
+      "id": "HTTP-01",
+      "tipo": "bug",
+      "problema": "Cabeçalhos arbitrários podiam variar a identidade usada na quota",
+      "fonte": "auditoria-atual",
+      "testes": [
+        "testes/unitarios/compartilhado/limite-publico.test.ts"
+      ],
+      "verifica": "apenas header explicitamente confiável ou Vercel; ausência usa quota compartilhada"
+    },
+    {
+      "id": "HTTP-02",
+      "tipo": "bug",
+      "problema": "Webhooks carregavam corpo inteiro antes de limitar o tamanho",
+      "fonte": "auditoria-atual",
+      "testes": [
+        "testes/unitarios/compartilhado/corpo-requisicao.test.ts",
+        "testes/unitarios/http/webhook-clerk.test.ts",
+        "testes/unitarios/http/webhook-mercadopago.test.ts",
+        "testes/unitarios/http/webhook-whatsapp.test.ts"
+      ],
+      "verifica": "stream sem Content-Length cancela no limite, UTF8 íntegro e rejeição HTTP 413"
+    },
+    {
+      "id": "MP-10",
+      "tipo": "bug",
+      "problema": "Webhook precisava vincular data.id assinado ao objeto do corpo e filtrar tópicos",
+      "fonte": "antigravity-pagamentos",
+      "testes": [
+        "testes/unitarios/http/webhook-mercadopago.test.ts",
+        "testes/unitarios/assinaturas/assinaturas-mercadopago.test.ts",
+        "testes/unitarios/assinaturas/processar-evento-mercadopago.test.ts"
+      ],
+      "verifica": "query divergente rejeitada antes do processamento; query compatível usada na assinatura; HMAC/tolerância e tópico alheio ignorado"
+    }
+  ]
+}

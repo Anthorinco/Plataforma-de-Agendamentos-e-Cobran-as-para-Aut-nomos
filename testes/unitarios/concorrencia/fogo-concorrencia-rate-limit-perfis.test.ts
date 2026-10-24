@@ -131,7 +131,7 @@ describe("TESTE DE FOGO — Concorrência e Resiliência em Rate Limiting e Perf
         },
       };
       // Vercel / Cloudflare tem precedência prioritária
-      expect(obterOrigemConfiavel(headersVercel)).toBe("203.0.113.195");
+      expect(obterOrigemConfiavel(headersVercel, "x-vercel-forwarded-for")).toBe("203.0.113.195");
 
       // Cenário 2: Cloudflare connecting ip
       const headersCF = {
@@ -140,7 +140,7 @@ describe("TESTE DE FOGO — Concorrência e Resiliência em Rate Limiting e Perf
           return null;
         },
       };
-      expect(obterOrigemConfiavel(headersCF)).toBe("198.51.100.42");
+      expect(obterOrigemConfiavel(headersCF, "cf-connecting-ip")).toBe("198.51.100.42");
 
       // Cenário 3: Proxy padrão com múltiplos IPs
       const headersProxy = {
@@ -149,7 +149,7 @@ describe("TESTE DE FOGO — Concorrência e Resiliência em Rate Limiting e Perf
           return null;
         },
       };
-      expect(obterOrigemConfiavel(headersProxy)).toBe("172.16.0.2");
+      expect(obterOrigemConfiavel(headersProxy, "x-forwarded-for")).toBe("172.16.0.2");
     });
   });
 

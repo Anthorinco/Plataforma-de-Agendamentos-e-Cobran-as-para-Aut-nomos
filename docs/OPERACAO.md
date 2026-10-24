@@ -41,6 +41,16 @@ O estudo, os limites do Free e as verificações do piloto estão em [Neon e esc
 
 ## Integrações
 
+### Origem dos limites públicos
+
+Antes de publicar fora da Vercel, configure `ORIGEM_IP_CABECALHO` com o único header que o ingress realmente remove e sobrescreve: `x-forwarded-for`, `x-real-ip` ou `cf-connecting-ip`. Para `x-forwarded-for`, a aplicação usa o último IP; os demais usam o primeiro. Não escolha um header apenas por ele aparecer nas requisições. Confira a política do proxy e impeça acesso direto à origem; um header vindo livremente do cliente não autentica o IP.
+
+Na Vercel, `VERCEL=1` seleciona `x-vercel-forwarded-for` por padrão. A aplicação não alterna entre headers se o selecionado estiver ausente ou inválido. Sem seleção confiável, usa `origem-desconhecida`: a proteção permanece ativa, mas os visitantes compartilham a cota. Portanto a configuração do ingress é necessária para preservar cotas individuais fora da Vercel.
+
+Os três webhooks impõem o teto de 256 KiB durante a leitura e cancelam o stream no primeiro bloco que ultrapassa esse limite, mesmo sem `Content-Length`. Mantenha também um teto e timeout no ingress, que pode receber dados antes de o handler começar a lê-los.
+
+No Pix, o normalizador fornece o ID autoritativo do pagamento. O crédito e um recibo `credito_pix:<id>` em `EventoMercadoPagoRecebido` são gravados na mesma transação serializável. A chave primária desse recibo evita novo crédito por outra entrega, consulta ou contingência. Recibos de webhook já processados e o último crédito conhecido do polling anterior são reconhecidos. A mudança usa a tabela existente e não exige migração; não recalcula nem reduz créditos históricos.
+
 | Entrada | Configuração e verificação |
 | --- | --- |
 | Clerk | Webhook em `/api/webhooks/clerk`; conferir assinatura e sincronização do usuário. |

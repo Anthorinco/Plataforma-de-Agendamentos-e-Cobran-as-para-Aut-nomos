@@ -1,0 +1,30 @@
+name: Regressões históricas
+on: [push, pull_request]
+permissions:
+  contents: read
+concurrency:
+  group: regressoes-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  regressoes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      # Só permite carregar a configuração no prisma generate; nenhum banco é iniciado.
+      DIRECT_URL: postgresql://ci:ci@127.0.0.1:5432/agendaja_ci
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run lint
+      - run: npm run test:regressoes
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: resultados-regressoes
+          path: test-results/
+          retention-days: 7
