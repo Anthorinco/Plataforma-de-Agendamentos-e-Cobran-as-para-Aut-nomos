@@ -55,6 +55,7 @@ export async function processarAtualizacaoAssinaturaMercadoPago(
       fimPeriodoAtual: true,
       fimTeste: true,
       ultimoEventoMercadoPagoId: true,
+      ultimoEventoMercadoPagoCriadoEm: true,
     },
   });
 
@@ -155,16 +156,16 @@ export async function processarAtualizacaoAssinaturaMercadoPago(
               { mercadoPagoPreapprovalId: null },
               { mercadoPagoPreapprovalId: atualizacao.mercadoPagoPreapprovalId },
             ],
+            NOT: { ultimoEventoMercadoPagoId: atualizacao.eventoId },
+            AND: [
+              {
+                OR: [
+                  { ultimoEventoMercadoPagoCriadoEm: null },
+                  { ultimoEventoMercadoPagoCriadoEm: { lte: atualizacao.eventoCriadoEm } },
+                ],
+              },
+            ],
           }),
-      NOT: { ultimoEventoMercadoPagoId: atualizacao.eventoId },
-      AND: [
-        {
-          OR: [
-            { ultimoEventoMercadoPagoCriadoEm: null },
-            { ultimoEventoMercadoPagoCriadoEm: { lte: atualizacao.eventoCriadoEm } },
-          ],
-        },
-      ],
     },
     data: {
       ...(atualizacao.mercadoPagoPayerId
@@ -173,8 +174,14 @@ export async function processarAtualizacaoAssinaturaMercadoPago(
       mercadoPagoPreapprovalId: isPix ? null : atualizacao.mercadoPagoPreapprovalId,
       ...(estado ? { estado } : {}),
       ...(fimPeriodoAtual ? { fimPeriodoAtual } : {}),
-      ultimoEventoMercadoPagoId: atualizacao.eventoId,
-      ultimoEventoMercadoPagoCriadoEm: atualizacao.eventoCriadoEm,
+      ...(!isPix ||
+      !assinatura.ultimoEventoMercadoPagoCriadoEm ||
+      atualizacao.eventoCriadoEm >= assinatura.ultimoEventoMercadoPagoCriadoEm
+        ? {
+            ultimoEventoMercadoPagoId: atualizacao.eventoId,
+            ultimoEventoMercadoPagoCriadoEm: atualizacao.eventoCriadoEm,
+          }
+        : {}),
     },
   });
 

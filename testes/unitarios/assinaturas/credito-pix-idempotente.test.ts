@@ -98,5 +98,17 @@ describe("crédito Pix entre webhook e consulta", () => {
     banco.eventoMercadoPagoRecebido.create.mockRejectedValueOnce(new Error("falha de gravação"));
     await expect(atualizar("evento-falha", { ...pagamento, pagamentoPixId: "789" })).rejects.toThrow("falha de gravação");
     expect(assinatura.fimPeriodoAtual.getTime()).toBe(periodoInicial + 60 * 86_400_000);
+
+    const maisRecente = new Date(pagamento.eventoCriadoEm.getTime() + 2_000);
+    const maisAntigo = new Date(pagamento.eventoCriadoEm.getTime() + 1_000);
+    const pixB = { ...pagamento, pagamentoPixId: "B", eventoCriadoEm: maisRecente };
+    const pixA = { ...pagamento, pagamentoPixId: "A", eventoCriadoEm: maisAntigo };
+    expect(await atualizar("evento-B", pixB)).toBe(true);
+    expect(await atualizar("evento-A", pixA)).toBe(true);
+    expect(await atualizar("evento-B", pixB)).toBe(false);
+    expect(await atualizar("evento-A", pixA)).toBe(false);
+    expect(assinatura.fimPeriodoAtual.getTime()).toBe(periodoInicial + 120 * 86_400_000);
+    expect(assinatura.ultimoEventoMercadoPagoId).toBe("evento-B");
+    expect(assinatura.ultimoEventoMercadoPagoCriadoEm).toEqual(maisRecente);
   });
 });

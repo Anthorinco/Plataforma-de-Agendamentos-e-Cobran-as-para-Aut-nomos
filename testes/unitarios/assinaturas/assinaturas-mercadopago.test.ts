@@ -56,6 +56,7 @@ describe("eventos de assinatura do Mercado Pago", () => {
         fimPeriodoAtual: true,
         fimTeste: true,
         ultimoEventoMercadoPagoId: true,
+        ultimoEventoMercadoPagoCriadoEm: true,
       },
     });
     expect(updateMany).toHaveBeenCalledWith({
@@ -189,11 +190,6 @@ describe("eventos de assinatura do Mercado Pago", () => {
     expect(updateMany).toHaveBeenCalledWith({
       where: {
         id: "assinatura-pix-1",
-        NOT: { ultimoEventoMercadoPagoId: "evt_pix_123" },
-        AND: [{ OR: [
-          { ultimoEventoMercadoPagoCriadoEm: null },
-          { ultimoEventoMercadoPagoCriadoEm: { lte: agora } },
-        ] }],
       },
       data: {
         mercadoPagoPayerId: "payer_pix_1",
