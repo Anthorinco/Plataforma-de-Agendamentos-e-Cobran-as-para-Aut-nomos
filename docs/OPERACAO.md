@@ -5,6 +5,7 @@ Este guia descreve configurações do repositório, sem atestar o estado atual d
 ## Publicação e banco
 
 - A aplicação usa Node.js 24.x. Instalação: `npm ci`; compilação: `npm run build`; execução local de produção: `npm start`.
+- Tailwind e `@tailwindcss/postcss` estão temporariamente fixados em `4.3.3`: em 02/11/2026, a versão `4.3.4` referenciava `@tailwindcss/oxide-wasm32-wasi@4.3.4`, ausente no registro npm, e bloqueava `npm ci`. Antes de atualizar esse par, valide o lockfile sem `node_modules` preexistente e confirme uma instalação limpa; não remova a verificação de `npm ci` da CI.
 - `vercel.json` define a região `gru1` e uma chamada diária de `/api/cron/lembretes` às 06:00 UTC.
 - Configure variáveis no ambiente de destino. Variáveis `NEXT_PUBLIC_*` são incorporadas ao build; mudanças exigem nova compilação/publicação.
 - Antes de migração de produção, confirme o banco de destino e a disponibilidade de backup/restauração. Aplique migrações versionadas com `npx prisma migrate deploy` usando `DIRECT_URL`; não use `migrate dev`, `reset` ou `db push` em produção.
