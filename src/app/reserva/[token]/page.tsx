@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { CabecalhoPublico } from "@/componentes/publico/cabecalho-publico";
+import { obterEstadoCabecalhoPublico } from "@/componentes/publico/estado-cabecalho-publico";
 import { ErroConteudo } from "@/componentes/estado-conteudo";
 import { obterReservaPublicaAction } from "@/modulos/agenda/acoes";
 import { PainelReservaCliente } from "@/modulos/agenda/componentes/painel-reserva-cliente";
@@ -24,7 +25,10 @@ type PaginaReservaProps = Readonly<{
 
 export default async function PaginaReserva({ params }: PaginaReservaProps) {
   const { token } = await params;
-  const resultado = await obterReservaPublicaAction({ tokenReserva: token });
+  const [resultado, estadoCabecalho] = await Promise.all([
+    obterReservaPublicaAction({ tokenReserva: token }),
+    obterEstadoCabecalhoPublico(),
+  ]);
 
   if (!resultado.sucesso) {
     if (
@@ -35,7 +39,7 @@ export default async function PaginaReserva({ params }: PaginaReservaProps) {
     }
     return (
       <div className="min-h-[100dvh]">
-        <CabecalhoPublico />
+        <CabecalhoPublico {...estadoCabecalho} />
         <main id="conteudo-principal" className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
           <ErroConteudo erro={resultado.erro} />
         </main>
@@ -45,7 +49,7 @@ export default async function PaginaReserva({ params }: PaginaReservaProps) {
 
   return (
     <div className="min-h-[100dvh]">
-      <CabecalhoPublico />
+      <CabecalhoPublico {...estadoCabecalho} />
       <main id="conteudo-principal" className="mx-auto w-full max-w-6xl 2xl:max-w-7xl px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
         <PainelReservaCliente
           reservaInicial={resultado.dados}

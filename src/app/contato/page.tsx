@@ -2,8 +2,14 @@ import { ClockIcon, MailIcon, ShieldCheckIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { criarMetadadosPagina } from "@/compartilhado/seo";
+import {
+  EMAIL_SUPORTE,
+  HORARIO_SUPORTE_COMPLETO,
+  MAILTO_SUPORTE,
+} from "@/compartilhado/suporte";
 
 import { CabecalhoPublico } from "@/componentes/publico/cabecalho-publico";
+import { obterEstadoCabecalhoPublico } from "@/componentes/publico/estado-cabecalho-publico";
 import { RodapePublico } from "@/componentes/publico/rodape-publico";
 import { Button } from "@/componentes/ui/button";
 import {
@@ -20,10 +26,12 @@ export const metadata: Metadata = criarMetadadosPagina({
     "Fale com a equipe do agendaJá. Informações de contato, suporte técnico e atendimento aos assinantes.",
 });
 
-export default function PaginaContato() {
+export default async function PaginaContato() {
+  const estadoCabecalho = await obterEstadoCabecalhoPublico();
+
   return (
     <div className="min-h-[100dvh] bg-background text-foreground flex flex-col justify-between">
-      <CabecalhoPublico />
+      <CabecalhoPublico {...estadoCabecalho} />
 
       <main id="conteudo-principal" className="flex-1 py-12 sm:py-16 lg:py-20">
         <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
@@ -53,10 +61,10 @@ export default function PaginaContato() {
                 </p>
                 <p className="pt-2 font-medium text-foreground">
                   <a
-                    href="mailto:agendajahubb7.com@gmail.com"
+                    href={MAILTO_SUPORTE}
                     className="text-primary hover:underline text-base"
                   >
-                    agendajahubb7.com@gmail.com
+                    {EMAIL_SUPORTE}
                   </a>
                 </p>
                 <p className="text-xs text-muted-foreground">
@@ -77,7 +85,7 @@ export default function PaginaContato() {
               <CardContent className="space-y-2 text-sm text-muted-foreground">
                 <p>Atendimento aos assinantes e profissionais:</p>
                 <ul className="space-y-1 pt-1 font-medium text-foreground">
-                  <li>Segunda a Sexta-feira: 09:00 às 18:00 (BRT)</li>
+                  <li>{HORARIO_SUPORTE_COMPLETO}</li>
                 </ul>
                 <p className="text-xs text-muted-foreground">
                   Mensagens enviadas fora do horário comercial são respondidas no dia útil seguinte.

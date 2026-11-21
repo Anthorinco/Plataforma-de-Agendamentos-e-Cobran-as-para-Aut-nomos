@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { criarMetadadosPagina, ROBOTS_NAO_INDEXAR } from "@/compartilhado/seo";
 
 import { CabecalhoPublico } from "@/componentes/publico/cabecalho-publico";
+import { obterEstadoCabecalhoPublico } from "@/componentes/publico/estado-cabecalho-publico";
 import { RodapePublico } from "@/componentes/publico/rodape-publico";
 import { buscarDiretorioAction } from "@/modulos/perfis/acoes";
 import { ehCategoriaPadrao } from "@/modulos/perfis/categorias";
@@ -67,17 +68,20 @@ export default async function PaginaProfissionais({
         : 1,
   };
 
-  const resultado = await buscarDiretorioAction({
-    categoria: filtrosIniciais.categoria,
-    cidade: filtrosIniciais.cidade || null,
-    busca: filtrosIniciais.busca || null,
-    paginacao: { pagina: filtrosIniciais.pagina, itensPorPagina: 12 },
-  });
+  const [resultado, estadoCabecalho] = await Promise.all([
+    buscarDiretorioAction({
+      categoria: filtrosIniciais.categoria,
+      cidade: filtrosIniciais.cidade || null,
+      busca: filtrosIniciais.busca || null,
+      paginacao: { pagina: filtrosIniciais.pagina, itensPorPagina: 12 },
+    }),
+    obterEstadoCabecalhoPublico(),
+  ]);
 
   return (
     <div className="min-h-[100dvh] flex flex-col justify-between">
       <div>
-        <CabecalhoPublico />
+        <CabecalhoPublico {...estadoCabecalho} />
         <main
           id="conteudo-principal"
           className="mx-auto w-full max-w-7xl 2xl:max-w-[1536px] px-4 py-8 sm:px-6 lg:px-8 lg:py-14"

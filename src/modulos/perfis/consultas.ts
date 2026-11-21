@@ -1,7 +1,14 @@
+import { variosBancos } from "@/compartilhado/config-bancos";
 import { ErroAplicacao } from "@/compartilhado/erro-aplicacao";
 import { obterPrisma } from "@/compartilhado/prisma";
+import type { Prisma } from "@/gerado/prisma/client";
+import { CATEGORIAS_NEGOCIO_PERMITIDAS } from "@/modulos/perfis/categorias";
+import { buscarDiretorioDoRegistro } from "@/modulos/perfis/diretorio-registro";
 import { calcularPendenciasPerfil } from "@/modulos/perfis/regras";
 import { FILTRO_PERFIS_VISIVEIS } from "@/modulos/perfis/visibilidade";
+
+const TTL_CACHE_DIRETORIO_MS = 30_000;
+let cacheDiretorioPublicado: { valor: boolean; expiraEm: number } | null = null;
 
 export const inclusaoSituacaoPerfil = {
   servicos: {
@@ -11,6 +18,89 @@ export const inclusaoSituacaoPerfil = {
   janelasAtendimento: { select: { id: true } },
   assinatura: true,
 } as const;
+
+export function criarFiltroPerfisDiretorio(
+  agora = new Date(),
+): Prisma.PerfilProfissionalWhereInput[] {
+  return [
+    { categoria: { in: CATEGORIAS_NEGOCIO_PERMITIDAS } },
+    { servicos: { some: { ativo: true } } },
+    { janelasAtendimento: { some: {} } },
+    FILTRO_PERFIS_VISIVEIS,
+    {
+      OR: [
+        {
+          servicos: {
+            none: {
+              ativo: true,
+              regraCobranca: { in: ["SINAL", "INTEGRAL_ANTECIPADO"] },
+            },
+          },
+        },
+        { instrucoesCobrancaExterna: { not: null } },
+      ],
+    },
+    {
+      assinatura: {
+        is: {
+          OR: [
+            {
+              estado: "ATIVA",
+              OR: [
+                { mercadoPagoPreapprovalId: null },
+                { fimPeriodoAtual: { gt: agora } },
+              ],
+            },
+            { estado: "TESTE_ATIVO", fimTeste: { gt: agora } },
+            {
+              estado: "CANCELAMENTO_AGENDADO",
+              fimPeriodoAtual: { gt: agora },
+            },
+          ],
+        },
+      },
+    },
+  ];
+}
+
+export function limparCacheDiretorioPublicado(): void {
+  cacheDiretorioPublicado = null;
+}
+
+export async function possuiPerfisPublicadosNoDiretorio(): Promise<boolean> {
+  const agoraMs = Date.now();
+  if (cacheDiretorioPublicado && cacheDiretorioPublicado.expiraEm > agoraMs) {
+    return cacheDiretorioPublicado.valor;
+  }
+
+  try {
+    const agora = new Date(agoraMs);
+    const possui = variosBancos()
+      ? buscarDiretorioDoRegistro(
+          {
+            categoria: null,
+            cidade: null,
+            busca: null,
+            paginacao: { pagina: 1, itensPorPagina: 1 },
+          },
+          agora,
+        ).totalItens > 0
+      : (await (
+          await obterPrisma()
+        ).perfilProfissional.findFirst({
+          where: { AND: criarFiltroPerfisDiretorio(agora) },
+          select: { id: true },
+        })) !== null;
+
+    cacheDiretorioPublicado = {
+      valor: possui,
+      expiraEm: agoraMs + TTL_CACHE_DIRETORIO_MS,
+    };
+    return possui;
+  } catch {
+    return false;
+  }
+}
 
 export function obterPendenciasDoRegistro(
   perfil: {

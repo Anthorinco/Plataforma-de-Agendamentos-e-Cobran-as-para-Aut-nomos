@@ -47,9 +47,13 @@ import { GerenciadorServicos } from "@/modulos/servicos/componentes/gerenciador-
 import type { ServicoDTO } from "@/modulos/servicos/contratos";
 import { CenaHeroViva } from "@/componentes/landing/cena-hero-viva";
 import { DemonstracaoJornada } from "@/componentes/landing/demonstracao-jornada";
+import { FaqHome } from "@/componentes/landing/faq-home";
 import { MovimentoHome } from "@/componentes/landing/movimento-home";
+import { PreviaPainelMobile } from "@/componentes/landing/previa-painel-mobile";
 import { Marca } from "@/componentes/marca";
 import { NavegacaoPainel } from "@/componentes/painel/navegacao-painel";
+import { CabecalhoPublico } from "@/componentes/publico/cabecalho-publico";
+import { RodapePublico } from "@/componentes/publico/rodape-publico";
 import { GerenciarIntegracoes } from "@/modulos/integracoes/componentes/gerenciar-integracoes";
 
 const servico: ServicoDTO = {
@@ -361,5 +365,61 @@ describe("estados iniciais dos módulos visuais", () => {
     expect(html).toContain("Do primeiro interesse ao horário confirmado.");
     expect(html).toContain("Mostre o que você atende");
     expect(html).toContain("Sinal Pix: R$ 30,00");
+    expect(html).toContain('role="tablist"');
+    expect(html).toContain('role="tab"');
+    expect(html).toContain('role="tabpanel"');
+    expect(html).toContain('aria-pressed="true"');
+  });
+
+  it("controla exibição do diretório e estado autenticado no cabeçalho público sem Clerk client", () => {
+    const htmlPadrao = renderToStaticMarkup(createElement(CabecalhoPublico));
+    expect(htmlPadrao).not.toContain("Barbearias e salões");
+    expect(htmlPadrao).not.toContain("/profissionais");
+    expect(htmlPadrao).toContain("Entrar");
+    expect(htmlPadrao).toContain("Criar meu perfil grátis");
+    expect(htmlPadrao).toContain("Criar perfil");
+
+    const htmlComDiretorio = renderToStaticMarkup(
+      createElement(CabecalhoPublico, {
+        autenticado: false,
+        exibirDiretorio: true,
+      }),
+    );
+    expect(htmlComDiretorio).toContain("Barbearias e salões");
+    expect(htmlComDiretorio).toContain('href="/profissionais"');
+
+    const htmlAutenticado = renderToStaticMarkup(
+      createElement(CabecalhoPublico, {
+        autenticado: true,
+        exibirDiretorio: false,
+      }),
+    );
+    expect(htmlAutenticado).toContain("Abrir painel");
+    expect(htmlAutenticado).not.toContain(">Entrar<");
+  });
+
+  it("renderiza prévia móvel interativa sem duplicar nome da dona nem cortar abas", () => {
+    const html = renderToStaticMarkup(createElement(PreviaPainelMobile));
+    expect(html).toContain("Lucas Ferreira");
+    expect(html).toContain("Camila Rocha");
+    expect(html).toContain("Rafael Nunes");
+    expect(html).toContain("Confirmar");
+    expect(html).toContain("Recusar");
+    expect(html).not.toContain("Design de sobrancelhas");
+    expect(html).not.toContain(">Plano<");
+  });
+
+  it("renderiza FAQ da home e rodapé com ortografia e links padronizados", () => {
+    const htmlFaq = renderToStaticMarkup(createElement(FaqHome));
+    expect(htmlFaq).toContain('id="duvidas"');
+    expect(htmlFaq).toContain("Dúvidas frequentes");
+    expect(htmlFaq.match(/<details/g)?.length).toBe(6);
+
+    const htmlRodape = renderToStaticMarkup(createElement(RodapePublico));
+    expect(htmlRodape).toContain("Seg a sex, 09h às 18h (horário de Brasília)");
+    expect(htmlRodape).not.toContain("Seg à Sex");
+    expect(htmlRodape).not.toContain("(BRT)");
+    expect(htmlRodape).toContain("Dúvidas frequentes");
+    expect(htmlRodape).toContain("Plano e preço");
   });
 });

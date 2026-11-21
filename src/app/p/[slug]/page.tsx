@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { criarMetadadosPagina, ROBOTS_NAO_INDEXAR } from "@/compartilhado/seo";
 
 import { CabecalhoPublico } from "@/componentes/publico/cabecalho-publico";
+import { obterEstadoCabecalhoPublico } from "@/componentes/publico/estado-cabecalho-publico";
 import { ErroConteudo } from "@/componentes/estado-conteudo";
 import { listarAvaliacoesPublicasAction } from "@/modulos/avaliacoes/acoes";
 import { FluxoReserva } from "@/modulos/agenda/componentes/fluxo-reserva";
@@ -55,7 +56,10 @@ export default async function PaginaPerfil({ params }: PaginaPerfilProps) {
   const { slug } = await params;
 
   // Busca o perfil primeiro para validar a existência antes de consultas paralelas
-  const perfil = await obterPerfilPublicoAction({ slug });
+  const [perfil, estadoCabecalho] = await Promise.all([
+    obterPerfilPublicoAction({ slug }),
+    obterEstadoCabecalhoPublico(),
+  ]);
 
   if (!perfil.sucesso) {
     if (perfil.erro.codigo === "NAO_ENCONTRADO") {
@@ -63,7 +67,7 @@ export default async function PaginaPerfil({ params }: PaginaPerfilProps) {
     }
     return (
       <div className="min-h-[100dvh]">
-        <CabecalhoPublico />
+        <CabecalhoPublico {...estadoCabecalho} />
         <main
           id="conteudo-principal"
           className="mx-auto max-w-3xl px-4 py-12 sm:px-6"
@@ -91,7 +95,7 @@ export default async function PaginaPerfil({ params }: PaginaPerfilProps) {
 
   return (
     <div className={cor ? "perfil-publico-tema min-h-[100dvh]" : "min-h-[100dvh]"} style={cor ? { "--marca-light": cor.claro, "--marca-dark": cor.escuro } as CSSProperties : undefined}>
-      <CabecalhoPublico />
+      <CabecalhoPublico {...estadoCabecalho} />
       <main
         id="conteudo-principal"
         className="mx-auto grid w-full max-w-7xl 2xl:max-w-[1536px] gap-6 lg:gap-10 2xl:gap-14 px-4 py-6 sm:px-6 lg:grid-cols-[minmax(0,0.75fr)_minmax(32rem,1.25fr)] lg:px-8 lg:py-14"

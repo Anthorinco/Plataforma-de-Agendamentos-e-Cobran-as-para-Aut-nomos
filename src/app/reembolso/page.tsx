@@ -2,8 +2,14 @@ import { CheckCircle2Icon, RotateCcwIcon, ShieldCheckIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { criarMetadadosPagina } from "@/compartilhado/seo";
+import {
+  EMAIL_SUPORTE,
+  HORARIO_SUPORTE_COMPLETO,
+  MAILTO_SUPORTE,
+} from "@/compartilhado/suporte";
 
 import { CabecalhoPublico } from "@/componentes/publico/cabecalho-publico";
+import { obterEstadoCabecalhoPublico } from "@/componentes/publico/estado-cabecalho-publico";
 import { RodapePublico } from "@/componentes/publico/rodape-publico";
 import { Button } from "@/componentes/ui/button";
 import {
@@ -20,10 +26,12 @@ export const metadata: Metadata = criarMetadadosPagina({
     "Conheça as regras de cancelamento e a política de reembolso com prazo de 7 dias da agendaJá.",
 });
 
-export default function PaginaReembolso() {
+export default async function PaginaReembolso() {
+  const estadoCabecalho = await obterEstadoCabecalhoPublico();
+
   return (
     <div className="min-h-[100dvh] bg-background text-foreground flex flex-col justify-between">
-      <CabecalhoPublico />
+      <CabecalhoPublico {...estadoCabecalho} />
 
       <main id="conteudo-principal" className="flex-1 py-12 sm:py-16 lg:py-20">
         <article className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
@@ -144,10 +152,10 @@ export default function PaginaReembolso() {
               <p>
                 Para exercer esse direito, basta enviar um e-mail para{" "}
                 <a
-                  href="mailto:agendajahubb7.com@gmail.com"
+                  href={MAILTO_SUPORTE}
                   className="text-primary font-medium hover:underline"
                 >
-                  agendajahubb7.com@gmail.com
+                  {EMAIL_SUPORTE}
                 </a>{" "}
                 com o assunto{" "}
                 <em className="text-foreground">
@@ -262,15 +270,14 @@ export default function PaginaReembolso() {
                 <p className="mt-1">
                   E-mail:{" "}
                   <a
-                    href="mailto:agendajahubb7.com@gmail.com"
+                    href={MAILTO_SUPORTE}
                     className="text-primary hover:underline"
                   >
-                    agendajahubb7.com@gmail.com
+                    {EMAIL_SUPORTE}
                   </a>
                 </p>
                 <p className="text-sm">
-                  Horário de Suporte: Segunda a Sexta-feira, das 09h às 18h
-                  (Horário de Brasília).
+                  Horário de Suporte: {HORARIO_SUPORTE_COMPLETO}.
                 </p>
                 <p className="text-sm">
                   Prazo de Resposta: Até 24 horas úteis.

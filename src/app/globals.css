@@ -5,34 +5,35 @@
 
 :root {
   color-scheme: light;
-  --background: oklch(0.985 0.005 240);
-  --foreground: oklch(0.26 0.06 250);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.26 0.06 250);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.26 0.06 250);
-  --primary: oklch(0.33 0.08 250);
-  --primary-foreground: oklch(1 0 0);
-  --secondary: oklch(0.965 0.01 240);
-  --secondary-foreground: oklch(0.26 0.06 250);
-  --muted: oklch(0.965 0.01 240);
-  --muted-foreground: oklch(0.5 0.04 245);
-  --accent: oklch(0.945 0.015 240);
-  --accent-foreground: oklch(0.26 0.06 250);
+  --background: oklch(0.982 0.008 82);
+  --foreground: oklch(0.22 0.045 250);
+  --card: oklch(0.996 0.004 82);
+  --card-foreground: oklch(0.22 0.045 250);
+  --popover: oklch(0.996 0.004 82);
+  --popover-foreground: oklch(0.22 0.045 250);
+  --primary: oklch(0.285 0.088 252);
+  --primary-foreground: oklch(0.99 0.004 82);
+  --secondary: oklch(0.952 0.014 80);
+  --secondary-foreground: oklch(0.22 0.045 250);
+  --muted: oklch(0.955 0.012 80);
+  --muted-foreground: oklch(0.45 0.028 70);
+  --accent: oklch(0.935 0.022 80);
+  --accent-foreground: oklch(0.22 0.045 250);
   --destructive: oklch(0.46 0.18 25);
   --destructive-foreground: oklch(1 0 0);
   --destructive-muted: oklch(0.96 0.02 20);
-  --border: oklch(0.9 0.015 240);
-  --input: oklch(0.9 0.015 240);
-  --ring: oklch(0.48 0.1 250);
+  --border: oklch(0.89 0.016 78);
+  --input: oklch(0.88 0.016 78);
+  --ring: oklch(0.42 0.095 252);
   /* Controles: md (8px), agrupadores: lg (10px), destaques: xl (14px).
      Superfícies usam borda; sombra fica reservada a overlays. */
   --radius: 0.625rem;
   --attention: oklch(0.48 0.12 55);
-  --attention-muted: oklch(0.97 0.02 65);
+  --attention-muted: oklch(0.96 0.024 72);
   --success: oklch(0.48 0.09 165);
   --success-muted: oklch(0.96 0.02 165);
-  --shadow-popover: 0 8px 24px -4px rgba(20, 43, 69, 0.12);
+  --brand-gold: oklch(0.68 0.095 78);
+  --shadow-popover: 0 8px 24px -4px rgba(24, 28, 38, 0.10);
   --shadow-dialog: 0 16px 48px -8px rgba(0, 0, 0, 0.24);
 }
 
@@ -62,6 +63,7 @@
   --attention-muted: oklch(0.27 0.03 65);
   --success: oklch(0.79 0.08 160);
   --success-muted: oklch(0.28 0.03 160);
+  --brand-gold: oklch(0.86 0.055 80);
   --shadow-popover: 0 8px 24px -4px rgba(0, 0, 0, 0.45);
   --shadow-dialog: 0 16px 48px -8px rgba(0, 0, 0, 0.65);
 }
@@ -107,6 +109,7 @@
   --color-attention-muted: var(--attention-muted);
   --color-success: var(--success);
   --color-success-muted: var(--success-muted);
+  --color-brand-gold: var(--brand-gold);
   --shadow-popover: var(--shadow-popover);
   --shadow-dialog: var(--shadow-dialog);
   --radius-xl: calc(var(--radius) + 4px);
@@ -157,7 +160,8 @@
   select:focus-visible,
   textarea:focus-visible,
   summary:focus-visible,
-  [role="button"]:focus-visible {
+  [role="button"]:focus-visible,
+  [role="tab"]:focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 2px;
   }

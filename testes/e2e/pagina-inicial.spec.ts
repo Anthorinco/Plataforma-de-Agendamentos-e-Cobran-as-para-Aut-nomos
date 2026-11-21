@@ -1,38 +1,46 @@
 import { expect, test } from "@playwright/test";
 
-test("conta a jornada do autônomo com telas reais do produto", async ({
+test("apresenta proposta clara, hierarquia tipográfica, jornada estável e preços sem Clerk na home", async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const requisicoesSdkClerk: string[] = [];
+  page.on("request", (req) => {
+    const url = req.url();
+    if (
+      url.includes("/npm/@clerk/") ||
+      url.includes("clerk.browser") ||
+      url.includes("ui.browser") ||
+      url.includes("/v1/environment") ||
+      (url.includes("/v1/client") && !url.includes("/v1/client/handshake"))
+    ) {
+      requisicoesSdkClerk.push(url);
+    }
+  });
+
   await page.goto("/");
-  await expect(
-    page.getByRole("heading", {
-      name: /Sua agenda organizada/,
-    }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("img", {
-      name: /Visão geral do painel da agendaJá/i,
-    }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("img", { name: /Agenda semanal da agendaJá/i }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("img", {
-      name: /Reserva aguardando conferência do pagamento Pix/i,
-    }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("img", {
-      name: /Serviços cadastrados na agendaJá/i,
-    }),
-  ).toBeVisible();
-  await expect(
-    page
-      .locator("#precos")
-      .getByText(/R\$\s*(29,99|39,90)/)
-      .first(),
-  ).toBeVisible();
+
+  const h1 = page.getByRole("heading", {
+    level: 1,
+    name: /Agenda online para barbearias e salões/,
+  });
+  await expect(h1).toBeVisible();
+
+  const tamanhosTitulos = await page.evaluate(() => {
+    const h1El = document.querySelector("h1");
+    const h2Els = Array.from(document.querySelectorAll("h2"));
+    const h1Px = h1El ? parseFloat(getComputedStyle(h1El).fontSize) : 0;
+    const maxH2Px = Math.max(
+      0,
+      ...h2Els.map((el) => parseFloat(getComputedStyle(el).fontSize)),
+    );
+    return { h1Px, maxH2Px };
+  });
+  expect(tamanhosTitulos.h1Px).toBeGreaterThan(tamanhosTitulos.maxH2Px);
+
+  expect(requisicoesSdkClerk).toEqual([]);
+  await expect(page.locator('script[src*="clerk"]')).toHaveCount(0);
+
   await expect(
     page.getByRole("link", { name: "Criar meu perfil grátis" }).first(),
   ).toHaveAttribute("href", "/cadastro");
@@ -40,23 +48,46 @@ test("conta a jornada do autônomo com telas reais do produto", async ({
     page.getByRole("link", { name: "Ver como funciona" }),
   ).toHaveAttribute("href", "#jornada");
 
-  const imagensClaras = page.locator(
-    'img[src*="-claro-v2.webp"], img[src*="-claro-v3.webp"]',
-  );
-  await expect(imagensClaras).toHaveCount(4);
-  await imagensClaras.last().scrollIntoViewIfNeeded();
-  await expect
-    .poll(() =>
-      imagensClaras.evaluateAll((imagens) =>
-        imagens.every(
-          (imagem) =>
-            imagem instanceof HTMLImageElement &&
-            imagem.complete &&
-            imagem.naturalWidth > 0,
-        ),
-      ),
-    )
-    .toBe(true);
+  // Jornada interativa mantém altura estável entre todas as etapas
+  const secaoJornada = page.locator("#jornada");
+  await secaoJornada.scrollIntoViewIfNeeded();
+  const alturas: number[] = [];
+  for (const rotuloAba of ["01 · Serviços", "02 · Horário", "03 · Confirmação"]) {
+    await page.getByRole("tab", { name: rotuloAba }).click();
+    const box = await secaoJornada.boundingBox();
+    expect(box).not.toBeNull();
+    alturas.push(Math.round(box!.height));
+  }
+  expect(Math.max(...alturas) - Math.min(...alturas)).toBeLessThanOrEqual(1);
+  await expect(secaoJornada.getByText("agendaja.hubb7.com/painel")).toBeVisible();
+
+  // Prévia do painel e modal de ampliação
+  const printPainel = page
+    .locator('img[src="/prints/dashboard-claro-v3.webp"], img[src*="dashboard-claro-v3.webp"]')
+    .first();
+  await printPainel.scrollIntoViewIfNeeded();
+  await page.getByRole("button", { name: "Ampliar prévia" }).click();
+  await expect(
+    page.getByRole("dialog", { name: "Prévia do painel agendaJá" }),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  // Preços e FAQ
+  await expect(
+    page.locator("#precos").getByText(/R\$\s*29,90/).first(),
+  ).toBeVisible();
+  await expect(
+    page.locator("#precos").getByText(/R\$\s*39,90/).first(),
+  ).toBeVisible();
+
+  const primeiraDuvida = page
+    .locator("#duvidas summary")
+    .filter({ hasText: "O valor do plano é por estabelecimento" });
+  await primeiraDuvida.scrollIntoViewIfNeeded();
+  await primeiraDuvida.click();
+  await expect(
+    page.locator("#duvidas").getByText("Painel → Equipe"),
+  ).toBeVisible();
 });
 
 test("alterna entre os temas claro e escuro", async ({ page }) => {
@@ -67,15 +98,35 @@ test("alterna entre os temas claro e escuro", async ({ page }) => {
   await expect(page.locator("html")).toHaveClass(/dark/);
 });
 
-test("abre o menu público no celular", async ({ page }) => {
+test("abre o menu público no celular e permite testar prévia do painel", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  await page.getByRole("button", { name: "Abrir menu" }).click();
 
-  await expect(page.getByRole("dialog")).toBeVisible();
   await expect(
-    page.getByRole("link", { name: "Barbearias e salões" }),
-  ).toHaveAttribute("href", "/profissionais");
+    page.getByRole("link", { name: "Criar perfil" }),
+  ).toHaveAttribute("href", "/cadastro");
+
+  await page.getByRole("button", { name: "Abrir menu" }).click();
+  const dialogMenu = page.getByRole("dialog");
+  await expect(dialogMenu).toBeVisible();
+  await expect(
+    dialogMenu.getByRole("link", { name: "Como funciona" }),
+  ).toHaveAttribute("href", "/#jornada");
+  await expect(
+    dialogMenu.getByRole("link", { name: "Dúvidas" }),
+  ).toHaveAttribute("href", "/#duvidas");
+  await page.keyboard.press("Escape");
+
+  const previaMobile = page.locator(".home-painel-mobile-vivo");
+  await previaMobile.scrollIntoViewIfNeeded();
+  await previaMobile.getByRole("button", { name: "Confirmar" }).click();
+  await expect(
+    previaMobile.getByText("Reserva confirmada (prévia interativa)"),
+  ).toBeVisible();
+  await previaMobile.getByRole("button", { name: "Restaurar prévia" }).click();
+  await expect(previaMobile.getByText("Rafael Nunes")).toBeVisible();
 });
 
 test("mantém os filtros do diretório na URL", async ({ page }) => {

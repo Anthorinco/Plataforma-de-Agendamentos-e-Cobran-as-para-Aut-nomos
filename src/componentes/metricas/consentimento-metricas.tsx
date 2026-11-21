@@ -113,12 +113,40 @@ export function ConsentimentoMetricas() {
       <Script src={`https://www.googletagmanager.com/gtag/js?id=${ga}`} strategy="afterInteractive" onReady={() => setGaPronto(true)} />
     </>}
     {escolha === "accepted" && /^[a-z0-9]+$/i.test(clarity ?? "") && <Script id="clarity-config" strategy="lazyOnload">{`(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y)})(window,document,"clarity","script","${clarity}");window.clarity("consentv2",{ad_Storage:"denied",analytics_Storage:"granted"});`}</Script>}
-    {aberto && <section role="region" aria-label="Preferências de métricas" className="fixed inset-x-3 bottom-3 z-50 mx-auto max-w-3xl rounded-xl border bg-card p-4 text-card-foreground shadow-lg sm:bottom-6 sm:p-5">
-      <p className="text-sm leading-relaxed">Usamos Google Analytics e Microsoft Clarity para entender o uso das páginas institucionais. Eles só são ativados se você aceitar. <a href="/privacidade" className="font-medium underline underline-offset-4">Saiba mais</a>.</p>
-      <div className="mt-4 flex flex-wrap gap-2">
-        <button type="button" onClick={() => decidir("accepted")} className="min-h-11 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">Aceitar métricas</button>
-        <button type="button" onClick={() => decidir("rejected")} className="min-h-11 rounded-md border px-4 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">Recusar métricas</button>
-      </div>
-    </section>}
+    {aberto && (
+      <section
+        role="region"
+        aria-label="Preferências de métricas"
+        className="fixed inset-x-3 bottom-3 z-50 rounded-xl border bg-card/95 p-3.5 text-card-foreground shadow-popover backdrop-blur sm:left-auto sm:right-5 sm:bottom-5 sm:w-[25rem] sm:p-4"
+      >
+        <p className="text-xs leading-relaxed text-muted-foreground sm:text-sm">
+          Usamos Google Analytics e Microsoft Clarity apenas para medir páginas
+          institucionais, somente se você aceitar.{" "}
+          <a
+            href="/privacidade"
+            className="font-medium text-foreground underline underline-offset-4"
+          >
+            Saiba mais
+          </a>
+          .
+        </p>
+        <div className="mt-3 flex gap-2">
+          <button
+            type="button"
+            onClick={() => decidir("accepted")}
+            className="min-h-11 flex-1 rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:text-sm"
+          >
+            Aceitar métricas
+          </button>
+          <button
+            type="button"
+            onClick={() => decidir("rejected")}
+            className="min-h-11 flex-1 rounded-md border bg-background px-3 text-xs font-medium text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:text-sm"
+          >
+            Recusar métricas
+          </button>
+        </div>
+      </section>
+    )}
   </>;
 }

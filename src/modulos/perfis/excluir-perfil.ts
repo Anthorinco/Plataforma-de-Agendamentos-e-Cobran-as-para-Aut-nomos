@@ -1,4 +1,5 @@
 import { obterPrisma } from "@/compartilhado/prisma";
+import { limparCacheDiretorioPublicado } from "@/modulos/perfis/consultas";
 
 export async function excluirPerfilProfissionalPorClerkId(
   clerkUsuarioId: string,
@@ -40,6 +41,8 @@ export async function excluirPerfilProfissionalPorClerkId(
       where: { id: perfil.id },
     });
   });
+
+  limparCacheDiretorioPublicado();
 
   return { excluido: true, perfilId: perfil.id, slug: perfil.slug };
 }

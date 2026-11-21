@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { criarMetadadosPagina } from "@/compartilhado/seo";
+import { EMAIL_SUPORTE, MAILTO_SUPORTE } from "@/compartilhado/suporte";
 
 import { CabecalhoPublico } from "@/componentes/publico/cabecalho-publico";
+import { obterEstadoCabecalhoPublico } from "@/componentes/publico/estado-cabecalho-publico";
 import { RodapePublico } from "@/componentes/publico/rodape-publico";
 
 export const metadata: Metadata = criarMetadadosPagina({
@@ -11,10 +13,12 @@ export const metadata: Metadata = criarMetadadosPagina({
     "Informações sobre a coleta, uso, tratamento e proteção de dados pessoais na plataforma agendaJá conforme a LGPD.",
 });
 
-export default function PaginaPrivacidade() {
+export default async function PaginaPrivacidade() {
+  const estadoCabecalho = await obterEstadoCabecalhoPublico();
+
   return (
     <div className="min-h-[100dvh] bg-background text-foreground flex flex-col justify-between">
-      <CabecalhoPublico />
+      <CabecalhoPublico {...estadoCabecalho} />
 
       <main id="conteudo-principal" className="flex-1 py-12 sm:py-16 lg:py-20">
         <article className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
@@ -255,10 +259,10 @@ export default function PaginaPrivacidade() {
                 nossa política de privacidade, envie um e-mail para nosso canal
                 oficial de privacidade:{" "}
                 <a
-                  href="mailto:agendajahubb7.com@gmail.com"
+                  href={MAILTO_SUPORTE}
                   className="text-primary hover:underline"
                 >
-                  agendajahubb7.com@gmail.com
+                  {EMAIL_SUPORTE}
                 </a>
                 . Responderemos à sua solicitação em até 2 (dois) dias úteis.
               </p>

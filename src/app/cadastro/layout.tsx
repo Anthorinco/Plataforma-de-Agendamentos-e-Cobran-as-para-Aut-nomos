@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
+import { ProvedorClerk } from "@/componentes/autenticacao/provedor-clerk";
 import { ROBOTS_NAO_INDEXAR } from "@/compartilhado/seo";
 
 export const metadata: Metadata = {
@@ -9,5 +10,5 @@ export const metadata: Metadata = {
 };
 
 export default function LayoutCadastro({ children }: Readonly<{ children: ReactNode }>) {
-  return children;
+  return <ProvedorClerk>{children}</ProvedorClerk>;
 }

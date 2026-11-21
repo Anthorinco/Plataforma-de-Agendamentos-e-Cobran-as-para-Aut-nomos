@@ -24,7 +24,9 @@ import {
   type SalvarPerfilProfissionalInput,
 } from "@/modulos/perfis/contratos";
 import {
+  criarFiltroPerfisDiretorio,
   inclusaoSituacaoPerfil,
+  limparCacheDiretorioPublicado,
   obterPendenciasDoRegistro,
   obterPerfilPublicavelPorSlug,
 } from "@/modulos/perfis/consultas";
@@ -34,9 +36,8 @@ import {
   salvarPerfilProfissionalSchema,
 } from "@/modulos/perfis/esquemas";
 import { assinaturaPermiteReservas } from "@/modulos/perfis/regras";
-import { CATEGORIAS_ANTIGAS_SALAO, CATEGORIAS_NEGOCIO_PERMITIDAS, normalizarCategoriaNegocio } from "@/modulos/perfis/categorias";
+import { CATEGORIAS_ANTIGAS_SALAO, normalizarCategoriaNegocio } from "@/modulos/perfis/categorias";
 import { botWhatsAppEstaHabilitado } from "@/modulos/integracoes/whatsapp/configuracao";
-import { FILTRO_PERFIS_VISIVEIS } from "@/modulos/perfis/visibilidade";
 import { variosBancos } from "@/compartilhado/config-bancos";
 import { buscarDiretorioDoRegistro } from "@/modulos/perfis/diretorio-registro";
 
@@ -154,6 +155,8 @@ export async function salvarPerfilProfissionalAction(
         });
       });
 
+      limparCacheDiretorioPublicado();
+      revalidatePath("/");
       revalidatePath("/painel/perfil");
       revalidatePath(`/p/${perfil.slug}`);
       revalidatePath("/profissionais");
@@ -185,45 +188,8 @@ export async function buscarDiretorioAction(
     if (variosBancos()) return buscarDiretorioDoRegistro(dados);
     const prisma = await obterPrisma();
     const agora = new Date();
-    const condicoesAnd: Prisma.PerfilProfissionalWhereInput[] = [
-      { categoria: { in: CATEGORIAS_NEGOCIO_PERMITIDAS } },
-      { servicos: { some: { ativo: true } } },
-      { janelasAtendimento: { some: {} } },
-      FILTRO_PERFIS_VISIVEIS,
-      {
-        OR: [
-          {
-            servicos: {
-              none: {
-                ativo: true,
-                regraCobranca: { in: ["SINAL", "INTEGRAL_ANTECIPADO"] },
-              },
-            },
-          },
-          { instrucoesCobrancaExterna: { not: null } },
-        ],
-      },
-      {
-        assinatura: {
-          is: {
-            OR: [
-              {
-                estado: "ATIVA",
-                OR: [
-                  { mercadoPagoPreapprovalId: null },
-                  { fimPeriodoAtual: { gt: agora } },
-                ],
-              },
-              { estado: "TESTE_ATIVO", fimTeste: { gt: agora } },
-              {
-                estado: "CANCELAMENTO_AGENDADO",
-                fimPeriodoAtual: { gt: agora },
-              },
-            ],
-          },
-        },
-      },
-    ];
+    const condicoesAnd: Prisma.PerfilProfissionalWhereInput[] =
+      criarFiltroPerfisDiretorio(agora);
 
     if (dados.categoria) {
       condicoesAnd.push({

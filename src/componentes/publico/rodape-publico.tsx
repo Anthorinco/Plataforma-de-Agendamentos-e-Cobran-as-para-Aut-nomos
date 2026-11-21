@@ -1,6 +1,11 @@
 import { ShieldCheckIcon } from "lucide-react";
 import Link from "next/link";
 
+import {
+  EMAIL_SUPORTE,
+  HORARIO_SUPORTE_CURTO,
+  MAILTO_SUPORTE,
+} from "@/compartilhado/suporte";
 import { Marca } from "@/componentes/marca";
 import { BotaoPreferenciasMetricas } from "@/componentes/metricas/botao-preferencias-metricas";
 
@@ -9,7 +14,7 @@ export function RodapePublico() {
 
   return (
     <footer className="border-t bg-card text-card-foreground">
-      <div className="mx-auto max-w-7xl 2xl:max-w-[1536px] px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
+      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16 2xl:max-w-[1536px]">
         <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-5">
           {/* Coluna da Marca */}
           <div className="space-y-4 lg:col-span-2">
@@ -24,10 +29,13 @@ export function RodapePublico() {
                   className="size-4 shrink-0 text-primary"
                   aria-hidden="true"
                 />
-                <span className="font-medium text-foreground">Assinatura da plataforma processada via Mercado Pago</span>
+                <span className="font-medium text-foreground">
+                  Assinatura da plataforma processada via Mercado Pago
+                </span>
               </div>
               <p className="text-xs text-muted-foreground">
-                Os pagamentos dos serviços (Pix) são acertados e conferidos diretamente pelo profissional.
+                Os pagamentos dos serviços (Pix) são acertados e conferidos
+                diretamente pelo profissional.
               </p>
             </div>
           </div>
@@ -43,7 +51,7 @@ export function RodapePublico() {
                   href="/#jornada"
                   className="text-muted-foreground transition-colors hover:text-foreground"
                 >
-                  Como Funciona
+                  Como funciona
                 </Link>
               </li>
               <li>
@@ -51,7 +59,15 @@ export function RodapePublico() {
                   href="/#precos"
                   className="text-muted-foreground transition-colors hover:text-foreground"
                 >
-                  Planos e Preços
+                  Plano e preço
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/#duvidas"
+                  className="text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  Dúvidas frequentes
                 </Link>
               </li>
               <li>
@@ -76,7 +92,7 @@ export function RodapePublico() {
           {/* Coluna Legal / Mercado Pago Compliance */}
           <div>
             <h3 className="text-sm font-semibold tracking-wider text-foreground uppercase">
-              Legal e Políticas
+              Legal e políticas
             </h3>
             <ul className="mt-4 space-y-2.5 text-sm">
               <li>
@@ -84,7 +100,7 @@ export function RodapePublico() {
                   href="/termos"
                   className="text-muted-foreground transition-colors hover:text-foreground"
                 >
-                  Termos de Uso
+                  Termos de uso
                 </Link>
               </li>
               <li>
@@ -92,7 +108,7 @@ export function RodapePublico() {
                   href="/privacidade"
                   className="text-muted-foreground transition-colors hover:text-foreground"
                 >
-                  Política de Privacidade
+                  Política de privacidade
                 </Link>
               </li>
               <li>
@@ -100,10 +116,12 @@ export function RodapePublico() {
                   href="/reembolso"
                   className="text-muted-foreground transition-colors hover:text-foreground"
                 >
-                  Cancelamento e Reembolso
+                  Cancelamento e reembolso
                 </Link>
               </li>
-              <li><BotaoPreferenciasMetricas /></li>
+              <li>
+                <BotaoPreferenciasMetricas />
+              </li>
             </ul>
           </div>
 
@@ -123,20 +141,20 @@ export function RodapePublico() {
               </li>
               <li>
                 <a
-                  href="mailto:agendajahubb7.com@gmail.com"
-                  className="text-muted-foreground transition-colors hover:text-foreground"
+                  href={MAILTO_SUPORTE}
+                  className="break-all text-muted-foreground transition-colors hover:text-foreground"
                 >
-                  agendajahubb7.com@gmail.com
+                  {EMAIL_SUPORTE}
                 </a>
               </li>
               <li className="text-xs text-muted-foreground">
-                Atendimento: Seg à Sex, 09h às 18h (BRT)
+                Atendimento: {HORARIO_SUPORTE_CURTO}
               </li>
             </ul>
           </div>
         </div>
 
-        <div className="mt-12 border-t pt-8 flex flex-col items-center justify-between gap-4 sm:flex-row text-xs text-muted-foreground">
+        <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t pt-8 text-xs text-muted-foreground sm:flex-row">
           <p>
             © {anoAtual} <span translate="no">agendaJá</span>. Todos os direitos
             reservados.

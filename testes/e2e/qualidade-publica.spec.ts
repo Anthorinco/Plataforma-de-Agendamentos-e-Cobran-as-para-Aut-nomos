@@ -118,7 +118,10 @@ for (const configuracao of [
       width: configuracao.largura,
       height: configuracao.altura,
     });
-    await page.emulateMedia({ colorScheme: configuracao.tema });
+    await page.emulateMedia({
+      colorScheme: configuracao.tema,
+      reducedMotion: "reduce",
+    });
     await page.goto("/");
     await expect(
       page.getByRole("link", { name: "Criar meu perfil grátis" }).first(),
@@ -199,6 +202,18 @@ test.describe("identidade na autenticação", () => {
           page.getByRole("link", { name: "Voltar ao site" }),
         ).toHaveAttribute("href", "/");
         await expect(page.locator(".cl-card").first()).toBeVisible();
+        await expect
+          .poll(() =>
+            page.evaluate(() =>
+              Array.from(document.querySelectorAll(".cl-cardBox img")).every(
+                (imagem) =>
+                  imagem instanceof HTMLImageElement &&
+                  imagem.complete &&
+                  imagem.naturalWidth > 0,
+              ),
+            ),
+          )
+          .toBe(true);
         for (const largura of [320, 390, 768, 1024, 1440]) {
           await page.setViewportSize({ width: largura, height: 900 });
           expect(
