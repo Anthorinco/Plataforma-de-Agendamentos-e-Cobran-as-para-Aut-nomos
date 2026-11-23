@@ -1,5 +1,6 @@
 import { variosBancos } from "@/compartilhado/config-bancos";
 import { ErroAplicacao } from "@/compartilhado/erro-aplicacao";
+import { garantirIndicesIniciais } from "@/compartilhado/indices-bancos";
 import { obterPrisma } from "@/compartilhado/prisma";
 import type { Prisma } from "@/gerado/prisma/client";
 import { CATEGORIAS_NEGOCIO_PERMITIDAS } from "@/modulos/perfis/categorias";
@@ -9,6 +10,7 @@ import { FILTRO_PERFIS_VISIVEIS } from "@/modulos/perfis/visibilidade";
 
 const TTL_CACHE_DIRETORIO_MS = 30_000;
 let cacheDiretorioPublicado: { valor: boolean; expiraEm: number } | null = null;
+let versaoCacheDiretorio = 0;
 
 export const inclusaoSituacaoPerfil = {
   servicos: {
@@ -64,6 +66,7 @@ export function criarFiltroPerfisDiretorio(
 }
 
 export function limparCacheDiretorioPublicado(): void {
+  versaoCacheDiretorio += 1;
   cacheDiretorioPublicado = null;
 }
 
@@ -73,9 +76,16 @@ export async function possuiPerfisPublicadosNoDiretorio(): Promise<boolean> {
     return cacheDiretorioPublicado.valor;
   }
 
+  const versaoInicial = versaoCacheDiretorio;
+
   try {
     const agora = new Date(agoraMs);
-    const possui = variosBancos()
+    const emVariosBancos = variosBancos();
+    if (emVariosBancos) {
+      await garantirIndicesIniciais();
+    }
+
+    const possui = emVariosBancos
       ? buscarDiretorioDoRegistro(
           {
             categoria: null,
@@ -92,10 +102,12 @@ export async function possuiPerfisPublicadosNoDiretorio(): Promise<boolean> {
           select: { id: true },
         })) !== null;
 
-    cacheDiretorioPublicado = {
-      valor: possui,
-      expiraEm: agoraMs + TTL_CACHE_DIRETORIO_MS,
-    };
+    if (versaoInicial === versaoCacheDiretorio) {
+      cacheDiretorioPublicado = {
+        valor: possui,
+        expiraEm: Date.now() + TTL_CACHE_DIRETORIO_MS,
+      };
+    }
     return possui;
   } catch {
     return false;
