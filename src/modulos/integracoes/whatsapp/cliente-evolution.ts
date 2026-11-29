@@ -36,6 +36,7 @@ export type ClienteEvolution = Readonly<{
     input: PrepararInstanciaEvolutionInput,
   ): Promise<DadosPareamentoEvolution>;
   obterEstado(nomeInstancia: string): Promise<StatusEvolution>;
+  listarEstadosInstancias(): Promise<ReadonlyMap<string, "open" | "close">>;
   desconectar(nomeInstancia: string): Promise<void>;
   enviarTexto(
     nomeInstancia: string,
@@ -125,7 +126,7 @@ function criarClienteReal(configuracao: ConfiguracaoEvolution): ClienteEvolution
           url: configuracao.webhookPublicUrl,
           byEvents: false,
           base64: false,
-          events: ["MESSAGES_UPSERT"],
+          events: ["MESSAGES_UPSERT", "CONNECTION_UPDATE"],
           headers: { Authorization: `Bearer ${segredoWebhook}` },
         },
       }),
@@ -225,6 +226,18 @@ function criarClienteReal(configuracao: ConfiguracaoEvolution): ClienteEvolution
       return { estado: estadoNormalizado, numeroConectado };
     },
 
+    async listarEstadosInstancias() {
+      const instancias = await requisitar("/instance/fetchInstances");
+      if (!Array.isArray(instancias)) throw new ErroEvolution("EVOLUTION_RESPOSTA_INVALIDA");
+      const estados = new Map<string, "open" | "close">();
+      for (const instancia of instancias) {
+        const estado = buscarTexto(instancia, [["connectionStatus"], ["instance", "state"]]);
+        const nome = buscarTexto(instancia, [["name"], ["instance", "instanceName"]]);
+        if (nome && (estado === "open" || estado === "close")) estados.set(nome, estado);
+      }
+      return estados;
+    },
+
     async desconectar(nomeInstancia) {
       await requisitar(`/instance/delete/${encodeURIComponent(nomeInstancia)}`, {
         method: "DELETE",
@@ -258,6 +271,9 @@ function criarClienteSimulado(): ClienteEvolution {
     async obterEstado() {
       return { estado: "open", numeroConectado: null };
     },
+    async listarEstadosInstancias() {
+      return new Map<string, "open" | "close">();
+    },
     async desconectar() {},
     async enviarTexto() {
       return { identificadorExterno: `simulado-${randomUUID()}` };
@@ -279,6 +295,9 @@ export const clienteEvolution: ClienteEvolution = {
   },
   obterEstado(nomeInstancia) {
     return criarClienteEvolution().obterEstado(nomeInstancia);
+  },
+  listarEstadosInstancias() {
+    return criarClienteEvolution().listarEstadosInstancias();
   },
   desconectar(nomeInstancia) {
     return criarClienteEvolution().desconectar(nomeInstancia);

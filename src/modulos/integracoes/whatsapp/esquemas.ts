@@ -22,6 +22,17 @@ export const esquemaWebhookEvolution = z.looseObject({
   }),
 });
 
+const esquemaAtualizacaoConexao = z.looseObject({
+  event: z.literal("connection.update"),
+  instance: esquemaWebhookEvolution.shape.instance,
+  data: z.looseObject({ state: z.string().trim().min(1).max(32) }),
+});
+
+const esquemaEventoEvolution = z.discriminatedUnion("event", [
+  esquemaWebhookEvolution,
+  esquemaAtualizacaoConexao,
+]);
+
 export type MensagemEvolutionNormalizada = Readonly<{
   instancia: string;
   mensagemId: string;
@@ -31,6 +42,7 @@ export type MensagemEvolutionNormalizada = Readonly<{
 
 export type ResultadoNormalizacaoWebhook =
   | Readonly<{ tipo: "PROCESSAR"; mensagem: MensagemEvolutionNormalizada }>
+  | Readonly<{ tipo: "CONEXAO"; instancia: string; estado: string }>
   | Readonly<{
       tipo: "IGNORAR";
       motivo: "GRUPO" | "ENVIADA_POR_MIM" | "NAO_PRIVADA" | "SEM_TEXTO";
@@ -40,7 +52,11 @@ export type ResultadoNormalizacaoWebhook =
 export function normalizarWebhookEvolution(
   payload: unknown,
 ): ResultadoNormalizacaoWebhook {
-  const dados = esquemaWebhookEvolution.parse(payload);
+  const dados = esquemaEventoEvolution.parse(payload);
+  if (dados.event === "connection.update") {
+    return { tipo: "CONEXAO", instancia: dados.instance, estado: dados.data.state };
+  }
+
   const jid = dados.data.key.remoteJid;
   if (dados.data.key.fromMe) {
     return { tipo: "IGNORAR", motivo: "ENVIADA_POR_MIM", instancia: dados.instance };

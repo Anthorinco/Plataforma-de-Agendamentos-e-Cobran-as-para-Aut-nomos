@@ -7,6 +7,7 @@ import { bancosConfigurados, variosBancos } from "@/compartilhado/config-bancos"
 import { executarNoBanco } from "@/compartilhado/contexto-banco";
 import { garantirIndicesIniciais, sincronizarBancoCompleto } from "@/compartilhado/indices-bancos";
 import { bancoSincronizado, copiarRegistro, temPendencias } from "@/compartilhado/registro-bancos";
+import { reconciliarConexoesWhatsApp } from "@/modulos/integracoes/whatsapp/reconciliar-conexao";
 
 export const runtime = "nodejs";
 
@@ -21,6 +22,11 @@ async function processarBanco(agora: Date, forcar = false) {
   const espera = await lerEsperaCron(agora);
   if (!forcar && espera && espera.verificarEm > agora.getTime()) {
     return { executado: false, motivo: "SEM_TRABALHO_PREVISTO", proximaVerificacaoEm: new Date(espera.verificarEm).toISOString() };
+  }
+  try {
+    await reconciliarConexoesWhatsApp();
+  } catch (erro) {
+    registrarErroOperacional("cron_whatsapp_conexao_falhou", erro);
   }
   const resultado = await processarLembretesDiarios({ executadoEm: agora.toISOString() });
   if (espera) await registrarProximaVerificacaoCron(espera.geracao, agora);

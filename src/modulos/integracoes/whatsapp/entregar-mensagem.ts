@@ -16,7 +16,7 @@ export type ResultadoEntregaMensagemWhatsApp =
 
 export async function entregarMensagemWhatsApp(
   entregaId: string,
-  adapter: ClienteEvolution = clienteEvolution,
+  adapter: Pick<ClienteEvolution, "enviarTexto"> = clienteEvolution,
   agora = new Date(),
 ): Promise<ResultadoEntregaMensagemWhatsApp> {
   if (!botWhatsAppEstaHabilitado()) return "ADIADA";

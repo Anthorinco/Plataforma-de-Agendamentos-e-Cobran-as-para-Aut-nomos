@@ -9,12 +9,11 @@ import { variosBancos } from "@/compartilhado/config-bancos";
 import { executarNoBanco } from "@/compartilhado/contexto-banco";
 import { garantirIndicesIniciais } from "@/compartilhado/indices-bancos";
 import { localizar } from "@/compartilhado/registro-bancos";
+import { clienteEvolution } from "@/modulos/integracoes/whatsapp/cliente-evolution";
 import { botWhatsAppEstaHabilitado } from "@/modulos/integracoes/whatsapp/configuracao";
 import { normalizarWebhookEvolution } from "@/modulos/integracoes/whatsapp/esquemas";
-import {
-  ErroTemporarioWhatsApp,
-  processarEventoWhatsApp,
-} from "@/modulos/integracoes/whatsapp/processar-evento";
+import { processarEventoWhatsApp } from "@/modulos/integracoes/whatsapp/processar-evento";
+import { estadoWhatsAppConfirmado, registrarEstadoWhatsApp } from "@/modulos/integracoes/whatsapp/reconciliar-conexao";
 
 export const runtime = "nodejs";
 
@@ -76,33 +75,47 @@ export async function POST(requisicao: Request) {
     evento.tipo === "PROCESSAR" ? evento.mensagem.instancia : evento.instancia;
 
   const executar = async () => {
-  const integracao = await (await obterPrisma()).integracaoWhatsApp.findUnique({
-    where: { nomeInstancia },
-    select: {
-      id: true,
-      perfilProfissionalId: true,
-      nomeInstancia: true,
-      codigoAtivacaoPublico: true,
-      segredoWebhookHash: true,
-      estado: true,
-      botAtivo: true,
-    },
-  });
-  if (!integracao || !autenticarSegredo(autorizacao, integracao.segredoWebhookHash)) {
-    return resposta("nao_autorizado", 403);
-  }
+    const prisma = await obterPrisma();
+    const integracao = await prisma.integracaoWhatsApp.findUnique({
+      where: { nomeInstancia },
+      select: {
+        id: true,
+        perfilProfissionalId: true,
+        nomeInstancia: true,
+        codigoAtivacaoPublico: true,
+        segredoWebhookHash: true,
+        estado: true,
+        botAtivo: true,
+        atualizadoEm: true,
+      },
+    });
+    if (!integracao || !autenticarSegredo(autorizacao, integracao.segredoWebhookHash)) {
+      return resposta("nao_autorizado", 403);
+    }
 
-  if (evento.tipo === "IGNORAR") return resposta("ignorado", 200);
+    if (evento.tipo === "IGNORAR") return resposta("ignorado", 200);
 
-  try {
-    const resultado = await processarEventoWhatsApp(integracao, evento.mensagem);
-    return resposta(resultado.estado.toLowerCase(), 200);
-  } catch (erro) {
-    if (erro instanceof ErroTemporarioWhatsApp) {
+    try {
+      if (evento.tipo === "CONEXAO") {
+        if (!estadoWhatsAppConfirmado(evento.estado) ||
+          (integracao.estado !== "CONECTADA" && integracao.estado !== "DESCONECTADA")) {
+          return resposta("ignorado", 200);
+        }
+        // O evento sinaliza a mudança; a Evolution confirma o estado atual.
+        const atual = await clienteEvolution.obterEstado(integracao.nomeInstancia);
+        const estado = estadoWhatsAppConfirmado(atual.estado);
+        if (!estado) return resposta("ignorado", 200);
+
+        const atualizada = await registrarEstadoWhatsApp(prisma, integracao, estado, new Date());
+        if (!atualizada) return resposta("repetir_depois", 503);
+        return resposta(estado === integracao.estado ? "ignorado" : estado.toLowerCase(), 200);
+      }
+
+      const resultado = await processarEventoWhatsApp(integracao, evento.mensagem);
+      return resposta(resultado.estado.toLowerCase(), 200);
+    } catch {
       return resposta("repetir_depois", 503);
     }
-    return resposta("repetir_depois", 503);
-  }
   };
   if (!variosBancos()) return executar();
   await garantirIndicesIniciais();

@@ -127,7 +127,7 @@ describe("configuração Evolution", () => {
     expect(() => carregarConfiguracaoEvolution()).toThrow(ErroAplicacao);
   });
 
-  it("configura somente messages.upsert, base64 desligado e segredo próprio", async () => {
+  it("assina mensagens e conexão com base64 desligado e segredo próprio", async () => {
     const fetchSimulado = vi
       .fn()
       .mockResolvedValueOnce(
@@ -162,11 +162,34 @@ describe("configuração Evolution", () => {
         url: "https://app.agendaja.test/api/webhooks/whatsapp",
         byEvents: false,
         base64: false,
-        events: ["MESSAGES_UPSERT"],
+        events: ["MESSAGES_UPSERT", "CONNECTION_UPDATE"],
         headers: { Authorization: "Bearer segredo-individual-webhook" },
       },
     });
     expect(corpo).not.toHaveProperty("webhookBase64");
+  });
+
+  it("identifica instâncias abertas e fechadas, sem presumir o estado das demais", async () => {
+    const fetchSimulado = vi.fn().mockResolvedValue(
+      Response.json([
+        { name: "legada-fechada", connectionStatus: "close" },
+        { name: "legada-conectada", connectionStatus: "open" },
+        { name: "legada-sem-estado" },
+      ]),
+    );
+    vi.stubGlobal("fetch", fetchSimulado);
+    const cliente = criarClienteEvolution({
+      apiUrl: "https://evolution.agendaja.test",
+      apiKey: "chave-global-segura",
+      webhookPublicUrl: "https://app.agendaja.test/api/webhooks/whatsapp",
+      maximoInstancias: 1,
+      simulacaoAtiva: false,
+    });
+
+    expect(await cliente.listarEstadosInstancias()).toEqual(new Map([
+      ["legada-fechada", "close"],
+      ["legada-conectada", "open"],
+    ]));
   });
 
   it("solicita código de pareamento ao criar a instância com número", async () => {

@@ -248,7 +248,7 @@ export async function verificarConexaoWhatsAppAction(): Promise<
           estado,
           numeroConectado:
             statusEvolution.numeroConectado ?? integracao.numeroConectado,
-          botAtivo: estado === "CONECTADA" ? integracao.botAtivo : false,
+          botAtivo: estado === "CONECTADA" ? undefined : false,
           ultimaVerificacaoEm: agora,
           ultimoFuncionamentoEm: estado === "CONECTADA" ? agora : undefined,
           erroCodigo: estado === "ERRO" ? "EVOLUTION_ESTADO_DESCONHECIDO" : null,

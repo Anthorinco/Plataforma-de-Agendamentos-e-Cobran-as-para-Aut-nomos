@@ -889,7 +889,7 @@ async function reivindicarEvento(
 export async function processarEventoWhatsApp(
   integracao: IntegracaoDoWebhook,
   mensagem: MensagemEvolutionNormalizada,
-  adapter: ClienteEvolution = clienteEvolution,
+  adapter: Pick<ClienteEvolution, "enviarTexto"> = clienteEvolution,
 ): Promise<ResultadoProcessamentoWhatsApp> {
   if (
     mensagem.instancia !== integracao.nomeInstancia ||

@@ -4,6 +4,11 @@ const dependencias = vi.hoisted(() => ({
   processarLembretesDiarios: vi.fn(),
   lerEsperaCron: vi.fn(),
   registrarProximaVerificacaoCron: vi.fn(),
+  reconciliarConexoesWhatsApp: vi.fn(),
+}));
+
+vi.mock("@/modulos/integracoes/whatsapp/reconciliar-conexao", () => ({
+  reconciliarConexoesWhatsApp: dependencias.reconciliarConexoesWhatsApp,
 }));
 
 vi.mock("@/modulos/notificacoes/processar-lembretes", () => ({
@@ -73,6 +78,7 @@ describe("cron de lembretes", () => {
     expect(dependencias.processarLembretesDiarios).toHaveBeenCalledWith({
       executadoEm: "2026-08-15T06:00:00.000Z",
     });
+    expect(dependencias.reconciliarConexoesWhatsApp).toHaveBeenCalledTimes(1);
   });
 
   it("não executa consultas de lembretes durante uma espera válida", async () => {
@@ -87,5 +93,6 @@ describe("cron de lembretes", () => {
     expect(resposta.headers.get("cache-control")).toBe("no-store");
     expect(await resposta.json()).toMatchObject({ executado: false, motivo: "SEM_TRABALHO_PREVISTO" });
     expect(dependencias.processarLembretesDiarios).not.toHaveBeenCalled();
+    expect(dependencias.reconciliarConexoesWhatsApp).not.toHaveBeenCalled();
   });
 });
